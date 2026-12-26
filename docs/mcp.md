@@ -39,6 +39,8 @@ For a split message, `related` links the primary contributor or matching request
 
 Try `["mcp", "--pcap", "/absolute/censorate/sample/streams.pcap"]` on the synthetic trace. For `packet:12` the decoded line is `GET /order HTTP/1.1`. `memory_neighbors` links `packet:10` and `packet:11`. Frame 11 arrived ahead of five bytes. Frame 12 supplied those bytes.
 
+For QUIC traces, search `{"kind":"packet","query":"QUIC_INITIAL"}`. Report only the supported version and visible long-header metadata. Identifier and token lengths are available. Their values and any encrypted application data are omitted. A handshake attempt cannot establish the HTTP operation or even that the handshake completed.
+
 ## Change the input locally
 
 Replace the `args` array with one of the following. Only the local launcher can select a file or device. No tool changes capture settings.

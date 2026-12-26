@@ -13,3 +13,4 @@ Dns 12 id 0 2 flags 2 2 questions 4 2 answers 6 2
 Tls 5 kind 0 1 major 1 1 minor 2 1 length 3 2
 Dhcp 240 op 0 1 hardware 1 1 hwlen 2 1 xid 4 4 cookie 236 4
 Ntp 48 flags 0 1 stratum 1 1 origin_hi 24 4 origin_lo 28 4 transmit_hi 40 4 transmit_lo 44 4
+QuicLong 6 flags 0 1 version 1 4 destination_length 5 1

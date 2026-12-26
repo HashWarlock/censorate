@@ -6,6 +6,7 @@ An operator wants to distinguish a failed DNS lookup, a refused connection and a
 - The C++23 host serves [[component:Viewer]] over a key-protected loopback session. The browser runs the decoder as WebAssembly and displays the original [[data:Packet]]. The separate stdio server runs the native decoder and answers questions about [[data:Event]] through [[mcp:exposes:Censorate]].
 - The capture helper reports session counters separately from the packet stream. The viewer tracks its own queue drops. The local operator can run `profile` to measure native throughput and inspect counters without retaining a trace.
 - The viewer and graph own separate sessions. To inspect the same window, save a classic PCAP in the viewer and start the server on that file. Frame numbers restart at one.
+- The [cloud device suite](build.md#validate-a-live-virtual-interface) runs the release binaries on a private virtual Ethernet bridge. Physical hardware verification requires a separately authorized port and independent device inventory.
 - The development catalog contains technical decisions and contracts. It never ingests captures. Its local index can be rebuilt from Git.
 
 The [data path](network.mmd) and [technical contract](TAD.md) describe where privileges and retained data live.

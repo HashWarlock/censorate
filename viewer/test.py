@@ -130,7 +130,7 @@ def browser_test(p):
     assert p.evaluate("current.op==='HTTP_GET' && document.querySelectorAll('[onload]').length===0")
     print('IPv6 Echo correlation, AAAA resolution, literal handling OK')
     sys.path.insert(0,str(Path('tests').resolve()))
-    from test_stream import encode,packet
+    from test_stream import encode,packet,quic_samples,decode,pipeline,multi_record
     sample=Path('sample/streams.pcap').read_bytes()
     events=subprocess.check_output(['build/analyze'],input=sample)
     load('streams.pcap',sample)
@@ -148,6 +148,15 @@ def browser_test(p):
     p.locator('#screen [aria-label="Go to evidence frame 5"]').click()
     assert p.evaluate('current.id===5')
     print('Reordered TCP, partial DNS, HTTP, NTP, DHCP and SSH match the native decoder')
+    messages=multi_record()+pipeline()
+    load('lines.pcap',encode(messages))
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*messages)
+    assert p.evaluate("rows[2].op==='TLS_CLIENT' && rows.at(-1).related===5")
+    quic=[packet(b,port=18443,udp=True) for b in quic_samples()]
+    load('quic.pcap',encode(quic))
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*quic)
+    assert p.evaluate("rows.filter(r=>visibility(r)==='protected').length===6")
+    print('QUIC v1 and v2 metadata, byte coverage and protected visibility match')
     load('large.pcap',source[:24]+source[24:]*1000)
     assert p.evaluate('rows.length===48000')
     p.keyboard.press('End')

@@ -84,3 +84,10 @@ dist-macos: cross-macos
 .PHONY: native-benchmark
 native-benchmark: native build/capture-fixture
 	python3 tests/profile.py
+
+# Live Linux device tests use two disposable, isolated Docker containers.
+build/net-peer: tests/net_peer.cpp | build
+	$(CXX) $(NATIVE_FLAGS) -static $< -o $@
+.PHONY: native-device
+native-device: dist-native build/net-peer
+	python3 tests/device.py

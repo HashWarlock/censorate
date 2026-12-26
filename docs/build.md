@@ -90,6 +90,25 @@ The [integration test](../tests/native.py) streams fresh PCAP through libpcap ov
 
 Run `make native-benchmark` on Linux to repeat the 48-frame test trace 1,000 times per run through the isolated libpcap reader, native FTLC decoder and JSON counter. The harness checks delivered frames and captured bytes over five runs. It uses the name `lo` for input validation and opens only the lab file. Like `native-test` it needs local interface enumeration. No device privileges are required. Use [the profile command](../native/README.md#measure-a-session) to measure actual traffic separately.
 
+## Validate a live virtual interface
+
+Use Linux x86-64 with the packaging prerequisites, a working Docker engine on `/var/run/docker.sock`, `/usr/sbin/setcap`, the system CA bundle, `/usr/bin/curl` with HTTP/3, Chromium and Python Playwright. The reference host was Debian 13. Docker must support an internal bridge and file capabilities inside its containers. The test only uses the local Unix socket. Inspect the [suite](../tests/device.py) and [test peer](../tests/net_peer.cpp) before running on a machine with Docker access.
+
+```sh
+make native-device
+# After building the package and test peer, select a shorter workload
+python3 tests/device.py --quick
+python3 tests/device.py --burst
+```
+
+The suite builds a local scratch image from the package and selected system libraries and utilities. It publishes no ports and uses no host mounts. Both containers run as UID 10001 with read-only filesystems. Only the capture container has NET_RAW in its capability bounding set. Only the packaged helper gets the file capability and drops it after opening the adapter. The receiver has no capabilities. Never grant capabilities to `build/net-peer` or `build/capture-fixture`.
+
+The browser uses a test-only Playwright route to reach the app's private loopback HTTP endpoints inside the container. The production host and decoder are unchanged. Curl sends QUIC Initial packets to the isolated UDP sink and is expected to time out. The test compares the stopped PCAP with the WASM and native event streams and loads an offline replay in Chromium. A separate MCP session follows a real 404 response back to three request segments.
+
+The default measurement sends 120,000 UDP datagrams over 30 seconds, then runs three 8,000-packet burst trials. `--quick` shortens the steady workload to two seconds and omits bursts. `--burst` runs just the three burst trials after the functional checks. Each run compares sender, receiver, helper and decoder counts. Failure can indicate host scheduling or receiver limitations. Inspect each count before assigning a cause.
+
+Find `report.json`, `cloud.pcap`, `replay.html`, `split.png` and `quic.png` under `build/device/`. The report contains aggregates and frame numbers. The replay and PCAP include raw lab frames and ephemeral addresses. Keep them out of Git. The test removes the two containers, image tag and bridge on exit. For a physical port follow [the separate field check](../native/README.md#measure-a-session).
+
 ## Cross-compile the native previews
 
 On the same Linux machine install `file` and the official Zig 0.15.2 toolchain. Put `zig` on PATH or export `ZIG` as its absolute path. Use the checked-in WebAssembly module or run `make wasm` after decoder changes.

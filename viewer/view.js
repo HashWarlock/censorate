@@ -5,7 +5,7 @@ const byFlow=new Map(), order=new Map();
 const esc = x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const mono="Consolas, 'Liberation Mono', monospace", sans=mono;
 const bg='#0a1014', card='#0e161b', line='#354952', white='#f2f6fc', muted='#98aeb6', mint='#6bf2b9';
-const colors={Ethernet:'#64baff',IPv4:'#b69afa',IPv6:'#b69afa',UDP:'#ffc471',ICMP:'#ef9bf3',ICMPv6:'#ef9bf3',TCP:'#ffc471',DNS:mint,HTTP:mint,TLS:mint,ARP:'#6de0ed',SSH:'#72d7ed',DHCP:'#9bb9ff',NTP:'#e1a6ff',Payload:'#fd9a87'};
+const colors={Ethernet:'#64baff',IPv4:'#b69afa',IPv6:'#b69afa',UDP:'#ffc471',ICMP:'#ef9bf3',ICMPv6:'#ef9bf3',TCP:'#ffc471',DNS:mint,HTTP:mint,TLS:mint,QUIC:'#71e1f5',ARP:'#6de0ed',SSH:'#72d7ed',DHCP:'#9bb9ff',NTP:'#e1a6ff',Payload:'#fd9a87'};
 const color=name=>colors[name]||'#a6b3c2';
 const tag=p=>p.op==='INCOMPLETE'?'SHORT':p.op.split('_')[0], pad=n=>'#'+String(n).padStart(3,'0');
 const time=p=>p.untimed?'n/a':((p.us-(capture.startUs??rows[0].us))/1000).toFixed(2);
@@ -13,7 +13,7 @@ const integer=n=>n.toLocaleString('en-US');
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const lookup=id=>rows[id-rows[0].id];
 const first=op=>rows.find(r=>r.op===op);
-const short={TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
+const short={QUIC_INITIAL:'Initial',QUIC_HANDSHAKE:'Handshake',QUIC_RETRY:'Retry',QUIC_0RTT:'Early data',TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
 function brief(p) {
   if(['HTTP_GET','HTTP_POST','HTTP_METHOD'].includes(p.op))return p.evidence.split(' ').slice(0,2).join(' ');
   if(p.op==='HTTP_2XX')return p.evidence.slice(9);
@@ -528,7 +528,7 @@ loadCapture(demo);
 // Count each packet once by its primary operation. A protected TLS record
 // is an identified record type, but does not reveal its inner operation.
 function visibility(p) {
-  if(p.op==='TLS_PROTECTED')return 'protected';
+  if(p.op==='TLS_PROTECTED'||['QUIC_INITIAL','QUIC_HANDSHAKE','QUIC_0RTT'].includes(p.op))return 'protected';
   return p.confidence==='High'?'specific':'limited';
 }
 function summary(){
@@ -547,7 +547,7 @@ function summary(){
     const pc=100*n/total;
     return '<button data-match="'+esc(query)+'" '+(n?'':'disabled')+'><strong style="color:'+c+'">'+esc(name)+'</strong><span class="meter"><i style="background:'+c+';width:'+pc+'%"></i></span><span>'+integer(n)+'</span><span>'+pc.toFixed(1)+'%</span>'+(bytes===null?'':'<span>'+integer(bytes)+'</span>')+'</button>';
   };
-  $('coverage').innerHTML=[['specific','Specific operation',mint],['protected','Protected TLS',colors.IPv4],['limited','Limited or unknown',colors.UDP]].map(([k,v,c])=>meter('view:'+k,v,categories.get(k)||0,null,c)).join('');
+  $('coverage').innerHTML=[['specific','Specific operation',mint],['protected','Protected data',colors.IPv4],['limited','Limited or unknown',colors.UDP]].map(([k,v,c])=>meter('view:'+k,v,categories.get(k)||0,null,c)).join('');
   $('protocols').innerHTML=[...counts.entries()].sort(([,a],[,b])=>b.frames-a.frames).map(([key,val])=>meter('proto:'+key,key,val.frames,val.bytes,color(key))).join('');
   $('stats').showModal();
 }

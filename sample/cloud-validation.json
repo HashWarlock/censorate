@@ -1,0 +1,227 @@
+{
+  "version": "0.4",
+  "source": "Private Docker bridge on a managed Linux cloud VM",
+  "workload": "Outbound 512-byte UDP payloads at a target of 4000 packets per second. The steady workload sends 4 per ms and the burst workload sends 200 every 50 ms. Profiles include idle time before and after the load.",
+  "baselineCommit": "83156f18396b332f862e105d665857863d604cff",
+  "baselineBursts": [
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95207,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 3927306,
+        "captureStats": {
+          "captureDrops": 911,
+          "delivered": 7089,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 7089,
+        "megabitsPerSecond": 6.25488978313704,
+        "packetsPerSecond": 1411.301846375686,
+        "scope": "udp",
+        "seconds": 5.023021842
+      }
+    },
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95345,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 4325632,
+        "captureStats": {
+          "captureDrops": 192,
+          "delivered": 7808,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 7808,
+        "megabitsPerSecond": 6.863612683638439,
+        "packetsPerSecond": 1548.6490712180594,
+        "scope": "udp",
+        "seconds": 5.041813633
+      }
+    },
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95239,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 4417596,
+        "captureStats": {
+          "captureDrops": 26,
+          "delivered": 7974,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 7974,
+        "megabitsPerSecond": 7.006733230926581,
+        "packetsPerSecond": 1580.9416134762141,
+        "scope": "udp",
+        "seconds": 5.043829533
+      }
+    }
+  ],
+  "target": "Linux Docker veth on an internal bridge",
+  "physicalAdapter": false,
+  "mcp": {
+    "decoded": 14,
+    "response": "packet:10",
+    "request": "packet:8",
+    "contributors": [
+      4,
+      6
+    ],
+    "captureStats": {
+      "captureDrops": 0,
+      "delivered": 14,
+      "interfaceDrops": null,
+      "received": 14
+    }
+  },
+  "viewer": {
+    "stats": {
+      "delivered": 18,
+      "received": 18,
+      "captureDrops": 0,
+      "interfaceDrops": null
+    },
+    "decoded": 18,
+    "queueDrops": 0,
+    "quicInitials": 2,
+    "exportMatchesNative": true,
+    "offlineReplayVerified": true
+  },
+  "steady": {
+    "sent": 120000,
+    "loadSeconds": 29.9995,
+    "payloadBytes": 512,
+    "receiverPackets": 120000,
+    "receiverSequenceDiscontinuities": 0,
+    "profile": {
+      "bytes": 66480000,
+      "captureStats": {
+        "captureDrops": 0,
+        "delivered": 120000,
+        "interfaceDrops": null,
+        "received": 120000
+      },
+      "decoded": 120000,
+      "megabitsPerSecond": 15.174510603077753,
+      "netdev": {
+        "driver": null,
+        "kind": "virtual",
+        "rx_dropped": 0,
+        "rx_errors": 0,
+        "rx_packets": 6,
+        "tx_dropped": 0,
+        "tx_errors": 0,
+        "tx_packets": 120005
+      },
+      "packetsPerSecond": 3423.851670369529,
+      "scope": "udp",
+      "seconds": 35.048247282
+    }
+  },
+  "bursts": [
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95105,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 4432000,
+        "captureStats": {
+          "captureDrops": 0,
+          "delivered": 8000,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 8000,
+        "megabitsPerSecond": 6.977197615933371,
+        "netdev": {
+          "driver": null,
+          "kind": "virtual",
+          "rx_dropped": 0,
+          "rx_errors": 0,
+          "rx_packets": 6,
+          "tx_dropped": 0,
+          "tx_errors": 0,
+          "tx_packets": 8006
+        },
+        "packetsPerSecond": 1574.2774404181796,
+        "scope": "udp",
+        "seconds": 5.081696399
+      }
+    },
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95148,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 4432000,
+        "captureStats": {
+          "captureDrops": 0,
+          "delivered": 8000,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 8000,
+        "megabitsPerSecond": 7.050329404012581,
+        "netdev": {
+          "driver": null,
+          "kind": "virtual",
+          "rx_dropped": 0,
+          "rx_errors": 0,
+          "rx_packets": 5,
+          "tx_dropped": 0,
+          "tx_errors": 0,
+          "tx_packets": 8005
+        },
+        "packetsPerSecond": 1590.7782951291927,
+        "scope": "udp",
+        "seconds": 5.028984884
+      }
+    },
+    {
+      "sent": 8000,
+      "loadSeconds": 1.95119,
+      "payloadBytes": 512,
+      "receiverPackets": 8000,
+      "receiverSequenceDiscontinuities": 0,
+      "profile": {
+        "bytes": 4432000,
+        "captureStats": {
+          "captureDrops": 0,
+          "delivered": 8000,
+          "interfaceDrops": null,
+          "received": 8000
+        },
+        "decoded": 8000,
+        "megabitsPerSecond": 7.0284518207870095,
+        "netdev": {
+          "driver": null,
+          "kind": "virtual",
+          "rx_dropped": 0,
+          "rx_errors": 0,
+          "rx_packets": 5,
+          "tx_dropped": 0,
+          "tx_errors": 0,
+          "tx_packets": 8005
+        },
+        "packetsPerSecond": 1585.8420173255888,
+        "scope": "udp",
+        "seconds": 5.044638692
+      }
+    }
+  ]
+}

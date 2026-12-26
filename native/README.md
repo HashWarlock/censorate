@@ -1,4 +1,4 @@
-# Censorate 0.3 · native runtime
+# Censorate 0.4 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -14,11 +14,13 @@ File analysis, the offline viewer and the MCP server on saved files work without
 
 | Target | Verification and requirements |
 | --- | --- |
-| Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Tested with the isolated lab stream and offline capture files. |
+| Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Validated with live virtual Ethernet traffic in an isolated cloud lab, the fixture stream and offline captures. |
 | Windows x64 preview | Targets Windows 10/11. The packaged analyzer, viewer and MCP server passed file tests under Wine on Linux. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
+
+The viewer also labels QUIC v1 and v2 long headers. Search for `QUIC_INITIAL` to find connection attempts. Version, packet type and identifier lengths are visible. A QUIC Initial alone cannot establish a successful connection, HTTP/3 request or application intent. Encrypted data remains opaque.
 
 ## Work with files or an agent
 
@@ -91,5 +93,15 @@ Repeat the loopback ping during those ten seconds. For a physical interface choo
 | Queue drops | Whole records discarded by the viewer host when its queue fills. Only the UI uses this queue. |
 
 Counters span the session. A dash in the TUI or `null` in JSON means unavailable. Some counters can overlap. Avoid adding them or deriving a loss percentage by subtracting delivered from received. A missing TCP range may also reflect reordering or starting a capture late.
+
+On Linux, `profile` also reads available interface counters before and after the session. `netdev` includes changes in RX and TX packets, errors and drops for **all** traffic on the interface, including traffic outside the selected filter. The section is omitted without a reported capture count. Missing or reset counters appear as `null`. `kind` is `loopback`, `virtual` or `unverified`. A driver name or PCI attachment alone cannot establish physical access.
+
+For a dedicated, authorized bare-metal Linux test, confirm the physical port assignment with the operator or cloud inventory first. Use ordinary traffic from an approved peer. This example observes only, generates no traffic and saves aggregate counts. Replace `enp1s0` with the listed port.
+
+```sh
+/opt/censorate/bin/censorate profile --live enp1s0 --seconds 60 > device-profile.json
+```
+
+Compare helper delivery with completed decodes. Check the independent sender and receiver totals over the same interval. Record link speed, offload settings, driver and workload separately. Repeat at steady rates and with bursts. Keep packet capture files local.
 
 Only share saved captures, private links and agent results with authorized recipients. The [source, build instructions and limitations](https://github.com/HashWarlock/censorate) describe supported protocols and what the decoder can infer.

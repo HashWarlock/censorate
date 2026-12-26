@@ -52,6 +52,49 @@ def protocols():
             packet(dhcp,port=67,client=68,udp=True)]
 
 
+def quic_samples():
+    # No protected data or keys. Only the visible fields and opaque padding.
+    for version in (1,0x6b3343cf):
+        for kind in range(4):
+            flag=0xc0|(((kind+(version!=1))%4)<<4)
+            header=pack('!BI',flag,version)+b'\x04abcd\x02xy'
+            if kind==0:
+                header+=b'\x05token'
+            yield header+(b'opaque'+bytes(16) if kind==3 else b'\x40\x18'+bytes(24))
+
+
+def client_hello():
+    raw=Path('sample/traffic.pcap').read_bytes()
+    pos=24
+    messages=[]
+    for i in range(1,31):
+        n=struct.unpack_from('<I',raw,pos+8)[0]
+        if i in (28,30):
+            messages.append(raw[pos+16+54:pos+16+n])
+        pos+=16+n
+    return b''.join(messages)
+
+
+def multi_record():
+    # Divide the same lab ClientHello, including its three-byte length field.
+    body=client_hello()[5:]
+    records=[pack('!BHH',22,0x303,len(b))+b for b in [body[:2],body[2:83],body[83:]]]
+    return [packet(records[0]),packet(records[1]+records[2][:4],100+len(records[0])),
+            packet(records[2][4:],104+len(records[0])+len(records[1]))]
+
+
+def pipeline():
+    rows=[]
+    for reverse,messages in [(False,['GET /first HTTP/1.1','GET /second HTTP/1.1']),
+                             (True,['HTTP/1.1 103 Early Hints','HTTP/1.1 200 OK','HTTP/1.1 404 Not Found'])]:
+        seq=100
+        for msg in messages:
+            data=(msg+'\r\n\r\n').encode()
+            rows.append(packet(data,seq,reverse=reverse,port=8080))
+            seq+=len(data)
+    return rows
+
+
 def sample():
     # Documentation addresses and synthetic messages only. Include a sequence
     # gap that is filled by frame 12 so the viewer can link all three frames.
@@ -62,6 +105,31 @@ def sample():
 class StreamTest(unittest.TestCase):
     def test_sample(self):
         self.assertEqual(Path('sample/streams.pcap').read_bytes(),sample())
+
+    def test_quic_visible_headers(self):
+        data=list(quic_samples())
+        frames=decode(*(packet(x,port=10443,udp=True) for x in data))
+        self.assertEqual([e['op'] for e in frames],
+            ['QUIC_INITIAL','QUIC_0RTT','QUIC_HANDSHAKE','QUIC_RETRY']*2)
+        for i,row in enumerate(frames):
+            self.assertIn('v1 ' if i<4 else 'v2 ',row['evidence'])
+            self.assertIn('DCID 4 B / SCID 2 B',row['evidence'])
+            self.assertEqual(row['layers'][-2]['name'],'QUIC')
+            self.assertNotIn('abcd',json.dumps(row))
+            self.assertNotIn('token',row['evidence'])
+        extra=decode(packet(data[0]+data[1],port=443,udp=True))[0]
+        self.assertEqual(extra['layers'][-1]['n'],len(data[1]))
+        self.assertEqual(extra['op'],'QUIC_INITIAL')
+
+    def test_invalid_quic_headers(self):
+        first=next(quic_samples())
+        cases=[first[:i] for i in range(len(first))]
+        cases.extend([bytes([0x80])+first[1:],first[:1]+pack('!I',0)+first[5:],
+                      first[:1]+pack('!I',17)+first[5:],first[:5]+b'\x15'+first[6:],
+                      first[:10]+b'\x15'+first[11:],first[:13]+b'\xff'*8+first,
+                      first[:19]+b'\xff'*8+first,first[:19]+b'\x13'+bytes(19),
+                      b'\xf0'+first[1:13]+bytes(16)])
+        self.assertEqual({e['op'] for e in decode(*(packet(x,port=443,udp=True) for x in cases))},{'UDP_DATA'})
 
     def test_protocols(self):
         rows = decode(*protocols())
@@ -106,19 +174,35 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(row['evidence'],'GET /new HTTP/1.1')
 
     def test_split_tls(self):
-        raw=Path('sample/traffic.pcap').read_bytes()
-        pos=24
-        messages=[]
-        for i in range(1,31):
-            n=struct.unpack_from('<I',raw,pos+8)[0]
-            if i in (28,30):
-                messages.append(raw[pos+16+54:pos+16+n])
-            pos+=16+n
-        tls=b''.join(messages)
+        tls=client_hello()
         rows=decode(packet(tls[:2]),packet(tls[27:],127),packet(tls[2:27],102))
         self.assertEqual([r['op'] for r in rows],['TCP_PART','TCP_GAP','TLS_CLIENT'])
         self.assertIn('api.example.test',rows[2]['evidence'])
         self.assertEqual(rows[2]['layers'][-1]['n'],25)
+
+    def test_split_handshake_records(self):
+        pieces=multi_record()
+        rows=decode(*pieces)
+        self.assertEqual([r['op'] for r in rows],['TCP_PART','TCP_PART','TLS_CLIENT'])
+        self.assertIn('api.example.test / 3 records',rows[-1]['evidence'])
+        self.assertEqual(rows[-1]['additionalFrames'],[2])
+        broken=pieces[1][:54]+b'\x17'+pieces[1][55:]
+        self.assertEqual(decode(pieces[0],broken)[1]['op'],'TCP_DATA')
+        too_many=b''.join(pack('!BHHB',22,0x303,1,n) for n in client_hello()[5:38])
+        self.assertEqual(decode(packet(too_many))[0]['op'],'TCP_DATA')
+
+    def test_http_pipeline_and_limit(self):
+        rows=decode(*pipeline())
+        self.assertEqual([r['related'] for r in rows],[0,0,1,1,2])
+        self.assertIn('/first',rows[3]['context'])
+        self.assertIn('/second',rows[4]['context'])
+        get=b'GET /resource HTTP/1.1\r\n\r\n'
+        answer=packet(b'HTTP/1.1 404 Not Found\r\n',reverse=True)
+        requests=[packet(get,100+i*len(get)) for i in range(9)]
+        self.assertEqual(decode(*requests[:8],answer)[-1]['related'],1)
+        self.assertEqual(decode(*requests,answer)[-1]['related'],0)
+        self.assertEqual(decode(requests[0],packet(b'GET /p',100+len(get)),
+                                packet(b'x',101+len(get)),answer)[-1]['related'],0)
 
     def test_bad_or_misleading_input(self):
         good=protocols()

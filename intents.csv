@@ -48,3 +48,7 @@ DHCP_ACK,Confirm DHCP configuration,A server acknowledges the client configurati
 DHCP_NAK,Decline a lease request,A server rejects the client configuration request.,High
 NTP_REQUEST,Request the time,A client asks a network time server for a timestamp.,High
 NTP_REPLY,Return time information,A server replies to a time request. This does not establish clock accuracy.,High
+QUIC_INITIAL,QUIC Initial,This long header indicates connection setup. The protected contents and application request remain unknown.,Limited
+QUIC_HANDSHAKE,QUIC handshake,A peer sent a QUIC Handshake packet. The header alone does not establish handshake success.,Limited
+QUIC_0RTT,QUIC early data,A peer sent a QUIC 0-RTT packet. Its contents and acceptance are unknown.,Limited
+QUIC_RETRY,QUIC Retry,This header is consistent with a QUIC Retry. The token and integrity tag have not been verified.,Limited

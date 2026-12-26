@@ -8,7 +8,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.3\n"
+    "Censorate 0.4\n"
     "  censorate ui                      Local packet viewer (default)\n"
     "  censorate interfaces              List local adapters\n"
     "  censorate capture --live DEVICE [--scope FILTER] > packets.pcap\n"
@@ -18,10 +18,51 @@ static constexpr char usage[] =
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
 
+#ifdef __linux__
+// Netdev counters include all interface traffic, regardless of the BPF scope.
+// Never treat a PCI path or a driver name as proof of physical hardware.
+struct Netdev {
+    fs::path dir;
+    using Count=unsigned long long;
+    static constexpr const char* keys[]={"rx_packets","tx_packets","rx_dropped","tx_dropped","rx_errors","tx_errors"};
+    Count index=0;
+    Json counters=Json::object();
+    string kind="unverified",driver;
+
+    explicit Netdev(const string& device) : dir(fs::path("/sys/class/net")/device) {
+        if (!(std::ifstream(dir/"ifindex")>>index)) return;
+        std::error_code ec;
+        auto path=fs::canonical(dir,ec);
+        auto name=fs::read_symlink(dir/"device/driver",ec);
+        if (!ec) driver=name.filename().string();
+        if (device=="lo") kind="loopback";
+        else if (path.string().starts_with("/sys/devices/virtual/") || driver=="virtio_net" ||
+                 driver=="hv_netvsc" || driver=="vmxnet3" || driver=="xen-netfront") kind="virtual";
+        for (auto key:keys) {
+            Count n;
+            if (std::ifstream(dir/"statistics"/key)>>n) counters[key]=n;
+        }
+    }
+    Json delta(const Netdev& end) const {
+        if (!index || index!=end.index || driver!=end.driver) return nullptr;
+        Json out={{"kind",kind},{"driver",driver.empty()?Json(nullptr):Json(driver)}};
+        for (auto key:keys) {
+            if (counters.contains(key) && end.counters.contains(key) && end.counters.at(key)>=counters.at(key))
+                out[key]=end.counters.at(key).get<Count>()-counters.at(key).get<Count>();
+            else out[key]=nullptr;
+        }
+        return out;
+    }
+};
+#endif
+
 // Count completed FTLC events and captured lengths. No raw records or
 // endpoint data are saved. Time includes startup and draining the pipeline.
 static void profile(const string& device,const string& scope,unsigned seconds) {
     using Clock=std::chrono::steady_clock;
+#ifdef __linux__
+    Netdev before(device);
+#endif
     auto start=Clock::now();
     auto end=start+std::chrono::seconds(seconds);
     Child helper("censorate-capture",{device,scope,"0"});
@@ -49,6 +90,10 @@ static void profile(const string& device,const string& scope,unsigned seconds) {
     Json report={{"scope",scope},{"seconds",elapsed},{"decoded",frames},{"bytes",bytes},
                  {"packetsPerSecond",frames/elapsed},{"megabitsPerSecond",8.0*bytes/elapsed/1e6},
                  {"captureStats",helper.telemetry()}};
+#ifdef __linux__
+    if (!report["captureStats"]["received"].is_null())
+        report["netdev"]=before.delta(Netdev(device));
+#endif
     std::cout << report.dump(2) << std::endl;
 }
 

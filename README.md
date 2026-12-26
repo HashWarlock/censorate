@@ -6,7 +6,7 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.3
+## Run Censorate 0.4
 
 The native bundles include the FTLC decoder, capture helper, viewer and agent server. They run without Python or Wireshark. Extract the whole ZIP. From the `censorate` directory use this command on Linux x86-64 or Apple Silicon.
 
@@ -51,9 +51,15 @@ The live strip separates helper delivery, capture drops, interface drops and vie
 | **S** | Export the current packet diagram as a PNG |
 | **Esc** | Clear the current filter |
 
+## Validate on a cloud network
+
+`make native-device` uses the release binaries in two disposable, non-root Linux containers. It sends real TCP and UDP traffic over an isolated virtual Ethernet bridge. The [device suite](docs/build.md#validate-a-live-virtual-interface) verifies capture, FTLC, the browser, the MCP graph and an offline replay. It compares a steady workload with packet bursts. No external endpoint or private capture is needed.
+
+See the [cloud results](docs/verification.md#cloud-device-validation) and the [physical port checklist](native/README.md#measure-a-session). The cloud test exercises virtual Ethernet. Physical driver behavior and link capacity remain unverified.
+
 ## Native FTLC plugin
 
-The [Censorate provider](plugin/censorate.cpp) registers `__import("wire.censorate")` with FTLC. It generates bounds-checked readers for Ethernet, VLAN, ARP, IPv4, IPv6, extensions, ICMP, TCP, UDP, DNS, DHCPv4, NTP and TLS. FTLC's CSV loader checks [operation labels](intents.csv). The [runtime decoder](censorate.hpp) parses variable lengths and application messages, tracks flows and accounts for every byte, including unparsed data. Both the native executable and the browser's WebAssembly module use this code.
+The [Censorate provider](plugin/censorate.cpp) registers `__import("wire.censorate")` with FTLC. It generates bounds-checked readers for Ethernet, VLAN, ARP, IPv4, IPv6, extensions, ICMP, TCP, UDP, DNS, DHCPv4, NTP, TLS and QUIC long headers. FTLC's CSV loader checks [operation labels](intents.csv). The [runtime decoder](censorate.hpp) parses variable lengths and application messages, tracks flows and accounts for every byte, including unparsed data. Both the native executable and the browser's WebAssembly module use this code.
 
 ```sh
 # Install the prerequisites in docs/build.md first
@@ -80,7 +86,7 @@ See [MCP configuration](docs/mcp.md) and the [tool schemas](docs/mcp-tools.json)
 - Capture only on interfaces you have permission to inspect. An adapter typically sees this computer's traffic and visible broadcasts. It cannot normally observe every device on a switched network.
 - The live window keeps up to **4,096 packets or 16 MiB**. **Hold** freezes a snapshot. **Save PCAP** includes every retained packet in that snapshot, including rows hidden by search. Save before resuming if an older packet matters. Queue drops exclude losses at the adapter, OS and capture helper.
 - The offline viewer accepts uncompressed files up to **64 MiB and 50,000 packets**. It handles Ethernet, raw IP, loopback and Linux SLL/SLL2. The native decoder takes classic PCAP with the same link types.
-- The decoder covers ARP, IPv4, IPv6, ICMP, TCP, UDP, selected DNS over UDP or TCP, DHCPv4, NTP, SSH identification, HTTP/1 start lines and TLS records. [Bounded TCP reassembly](docs/TAD.md#tcp-reassembly) handles split and reordered messages and reports gaps, overlaps and limits. Encrypted payloads stay encrypted. An operation label does not establish a user's motive.
+- The decoder covers ARP, IPv4, IPv6, ICMP, TCP, UDP, selected DNS over UDP or TCP, DHCPv4, NTP, SSH identification, HTTP/1 start lines, TLS records and the first QUIC v1 or v2 long header in a datagram. [Bounded TCP reassembly](docs/TAD.md#tcp-reassembly) handles split and reordered messages and reports gaps, overlaps and limits. Encrypted payloads stay encrypted. An operation label does not establish a user's motive.
 - Files opened in the browser stay local. An MCP client can send observed metadata to its model provider. Use an authorized client. Saved PCAPs, generated HTML and screenshots may include private addresses, names and raw payloads. Keep personal captures out of source control. The checked-in [test capture](sample/traffic.pcap) comes from two isolated lwIP hosts using documentation addresses.
 
 ## Development

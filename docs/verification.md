@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-03) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-04) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -63,13 +63,34 @@ Open [streams.pcap](../sample/streams.pcap) in the viewer. It contains synthetic
 
 Run `make native-benchmark` to repeat the offline measurement. Each process reads a fixed trace repeated 1,000 times through a test-only libpcap reader, FTLC and a JSON counter. This includes process startup, pipe transfers, event parsing and shutdown. The warm-file baseline used a different pipeline. Neither test measures interface throughput. For an authorized device, [check loopback](../native/README.md#check-loopback) and then [profile a session](../native/README.md#measure-a-session). Record OS, driver, scope, traffic mix and elapsed time with the report. A missing driver counter cannot establish zero loss.
 
+## Cloud device validation
+
+Censorate 0.4 ran on a managed x86-64 Linux VM using two disposable unprivileged containers. The packaged helper opened `eth0` on a private virtual Ethernet bridge. The sender used ordinary TCP and UDP sockets. The test used the production capture path and Linux libpcap counters. No physical port was assigned. The [measured counts](../sample/cloud-validation.json) include the original 0.3 burst trials and the final 0.4 run.
+
+| Outbound UDP workload | Sent | Peer socket | FTLC decoded | libpcap capture drops |
+| --- | ---: | ---: | ---: | ---: |
+| 0.3, three burst trials | 24,000 | 24,000 | 22,871 | 1,129 |
+| 0.4, three burst trials | 24,000 | 24,000 | 24,000 | 0 |
+| 0.4, steady for 30 seconds | 120,000 | 120,000 | 120,000 | 0 |
+
+Each datagram carried 512 bytes. Each burst trial sent 200 packets every 50 ms for 40 bursts. The 0.3 trials reported 911, 192 and 26 capture drops respectively. Linux 0.4 requests an 8 MiB libpcap buffer, uses a 25 ms packet buffer timeout and drains full batches before waiting again. The receiver socket used the same requested 4 MiB buffer for both versions. A preliminary 0.3 run with the smaller default receiver buffer lost packets at both the receiver and capture stages. A subsequent short steady run passed with either build. This is why the test distinguishes peer delivery from capture loss.
+
+The steady sender delivered approximately 4,000 packets/s during the load. The 35-second `profile` also counted idle time before and after the 30-second load, so its reported average was about 3,425 packets/s. All four 0.4 trials returned zero sysfs RX/TX errors and drops. The libpcap interface-drop field was unavailable. Traffic outside the UDP filter appears in the sysfs totals. These results describe this virtual link and load only. The viewer and MCP tests below ran separately at low rates.
+
+- The browser received 18 live frames, including two real QUIC Initial datagrams from curl on UDP port 18443. The peer intentionally accepted UDP without replying. The attempt timed out before an HTTP/3 connection could form. The saved PCAP, native decoder and offline WebAssembly replay produced identical events.
+- In a separate 14-frame live TCP session the MCP graph linked the 404 response at frame 10 to GET /missing at frame 8. Frames 4 and 6 contributed the earlier request bytes. The browser and MCP use independent frame numbers.
+- Under Wine, the Windows x64 package matched Linux on the actual cloud PCAP and synthetic stream and QUIC cases. The Apple Silicon executables were checked for Mach-O arm64 format only. Native Windows, macOS, physical port behavior and maximum sustainable rates remain open.
+
+Run [the device suite](build.md#validate-a-live-virtual-interface) to repeat the measurements. On a separate authorized Linux host use [the physical port checklist](../native/README.md#measure-a-session). Record the backing hardware independently. Cloud VMs can expose virtual devices on a PCI bus.
+
 ## Scope
 
 Censorate handles Ethernet, up to four VLAN tags, IPv4, IPv6 with up to eight supported extension headers, Ethernet/IPv4 ARP, ICMPv4 and ICMPv6 echo and selected errors, TCP and UDP. Application coverage includes these cases.
 
 - DNS with one uncompressed question and a limited first A or AAAA answer over UDP or a single length-prefixed message on TCP port 53.
-- HTTP/1.0 and 1.1 request lines for GET, HEAD, POST, PUT, DELETE, OPTIONS and PATCH, and status lines with codes 100–599. Matching assumes one outstanding request. Query strings and fragments are omitted from request evidence. The original bytes remain in a saved PCAP.
-- Selected TLS records, including a split ClientHello and visible SNI, and SSH 2.0 or 1.99 identification lines.
+- HTTP/1.0 and 1.1 request lines for GET, HEAD, POST, PUT, DELETE, OPTIONS and PATCH, and status lines with codes 100–599. Responses are linked in order to up to eight separately observed request lines. Interim responses preserve the request. Query strings and fragments are omitted from request evidence. The original bytes remain in a saved PCAP.
+- Selected TLS records, including a ClientHello split across records and segments and visible SNI, and SSH 2.0 or 1.99 identification lines.
+- The first supported QUIC v1 or v2 long header of a datagram, including Initial, 0-RTT, Handshake and Retry. Short headers, version negotiation and later coalesced packets are outside scope.
 - DHCPv4 discover, offer, request, ACK and NAK messages with a valid cookie and option structure. NTP v3 and v4 client requests and server replies with timestamp matching when possible.
 
-The [bounded TCP decoder](TAD.md#tcp-reassembly) emits one operation per frame. It does not reconstruct arbitrary TCP streams, HTTP bodies or pipelines, reassemble IP fragments, validate checksums, decrypt traffic or classify QUIC. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. Production readiness still depends on broader labeled traces, parser stress tests and physical-device validation.
+The [bounded TCP decoder](TAD.md#tcp-reassembly) emits one operation per frame. It does not reconstruct arbitrary TCP streams, HTTP bodies or multiple operations coalesced in one TCP segment, reassemble IP fragments, validate checksums or decrypt traffic. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. Production readiness still depends on broader labeled traces, parser stress tests and physical-device validation.

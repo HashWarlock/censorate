@@ -24,11 +24,19 @@ Each direction starts at the sequence after SYN or at the first observed data wh
 
 Budgets are 24 KiB and 32 contributing segments per pending range, with 128 pending directions per decoder. Unfinished data expires after 30 seconds of capture time without new bytes, checked as packets arrive. FIN discards pending bytes for that direction. Reset, flow replacement or cache eviction clears both directions. Once bytes have been consumed the decoder no longer compares their contents. It never infers the reason a range is missing or repeated.
 
+The same window can join a plaintext TLS ClientHello or ServerHello spread over up to 32 handshake records. Each record must be contiguous, have the expected type and stay within the byte budget. Only a completed hello exposes the optional server name. HTTP/1 response matching uses an ordered queue of up to eight separately observed request lines per connection. Interim 1xx responses preserve the pending request. A protocol switch, conflicting overlap or overflow disables further HTTP links for that flow.
+
+## Visible QUIC metadata
+
+The FTLC reader handles the fixed long-header prefix. The decoder checks the header and fixed bits, the version-specific packet type mapping, both connection ID lengths and the appropriate token and packet lengths. Variable-length fields must fit the captured datagram. Only the first long-header packet is labeled. Remaining bytes have a separate layer. Neither raw identifiers nor tokens appear in event metadata. Unsupported versions, short headers and invalid structures stay unclassified. See [RFC 9000 section 17](https://www.rfc-editor.org/rfc/rfc9000#section-17) and [RFC 9369](https://www.rfc-editor.org/rfc/rfc9369).
+
 ## Runtime boundary
 
 GCC on Linux or Zig for cross-builds compiles the C++23 host and [[component:Capture helper]]. The pinned FTLC compiler takes source inputs and cannot link the system libpcap binary. Keeping the capture executable separate lets the host and FTLC decoder run without capture capabilities. The host resolves sibling executables from its own path and spawns them with explicit arguments.
 
 Live input comes from one locally enumerated interface. Unix uses `getifaddrs` and Windows uses IP Helper adapter GUIDs plus the Npcap loopback name. The helper checks the name again, requests non-promiscuous mode, activates libpcap or Npcap, clears Linux capabilities, configures a fixed filter and writes classic PCAP to a pipe. It loads system capture libraries from trusted locations. Unix launches siblings with `posix_spawn`. Windows uses `CreateProcessW`, an explicit handle list and a job object to stop children on shutdown.
+
+Linux requests an 8 MiB libpcap buffer and a 25 ms read timeout. The helper drains full 128-record batches without waiting for a fresh readiness event. macOS and Windows retain immediate delivery. The Linux profile uses read-only sysfs snapshots to measure changes in packet, drop and error counts over the whole interface. A changed interface index or driver invalidates the comparison. Virtual adapters and loopback are labeled when identifiable. Every other adapter remains unverified.
 
 A separate diagnostic pipe carries helper delivery counts and sampled driver counters, including during idle periods. The host drains it independently of packet data. The CLI `profile` command pipes PCAP into the native analyzer and counts JSON events and captured bytes without keeping a graph. The MCP live summary and UI carry session counters independently of retention.
 

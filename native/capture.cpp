@@ -95,9 +95,17 @@ static int run(const string& name,string_view scope,string_view port_text,bool s
 #else
     Handle source(api.create(name.c_str(),error),api.close);
     if (!source) throw std::runtime_error(error);
-    if (api.set_snaplen(source.get(),65535) || api.set_promisc(source.get(),0) ||
-        api.set_timeout(source.get(),50) || api.set_immediate_mode(source.get(),1))
+    if (api.set_snaplen(source.get(),65535) || api.set_promisc(source.get(),0))
         throw std::runtime_error("Cannot configure capture.");
+#ifdef __linux__
+    // Immediate delivery can force a small fixed-slot TPACKET ring on Linux.
+    // Let libpcap pack variable-size frames and retire blocks within 25 ms.
+    if (pcap_set_buffer_size(source.get(),8*1024*1024) || api.set_timeout(source.get(),25))
+        throw std::runtime_error("Cannot configure buffered capture.");
+#else
+    if (api.set_timeout(source.get(),50) || api.set_immediate_mode(source.get(),1))
+        throw std::runtime_error("Cannot configure capture latency.");
+#endif
     int activated=api.activate(source.get());
     drop_privileges();
     if (activated<0) {
@@ -124,6 +132,7 @@ static int run(const string& name,string_view scope,string_view port_text,bool s
 #ifndef CENSORATE_CAPTURE_TEST
     std::signal(SIGTERM,stop);
     std::signal(SIGINT,stop);
+    bool buffered=false;
 #ifdef _WIN32
     auto ready=api.getevent(source.get());
     if (!ready || ready==INVALID_HANDLE_VALUE) throw std::runtime_error("Cannot monitor Npcap.");
@@ -146,24 +155,30 @@ static int run(const string& name,string_view scope,string_view port_text,bool s
 #ifdef _WIN32
         DWORD available=0;
         if (stats && !PeekNamedPipe(GetStdHandle(STD_INPUT_HANDLE),nullptr,0,nullptr,&available,nullptr)) break;
-        auto result=WaitForSingleObject(ready,250);
-        if (result==WAIT_TIMEOUT) continue;
-        if (result!=WAIT_OBJECT_0) throw std::runtime_error("Adapter disconnected.");
+        if (!buffered) {
+            auto result=WaitForSingleObject(ready,250);
+            if (result==WAIT_TIMEOUT) continue;
+            if (result!=WAIT_OBJECT_0) throw std::runtime_error("Adapter disconnected.");
+        }
 #else
-        int rc=poll(fds,2,250);
+        int rc=poll(fds,2,buffered?0:250);
         if (rc<0) {
             if (errno==EINTR) continue;
             throw std::runtime_error("Capture poll failed.");
         }
         if (fds[1].revents) break;
         if (fds[0].revents & (POLLERR|POLLHUP|POLLNVAL)) throw std::runtime_error("Interface disconnected.");
-        if (!rc) continue;
+        if (!rc && !buffered) continue;
 #endif
 #endif
         int n=api.dispatch(source.get(),batch,packet,nullptr);
         if (n<0) throw std::runtime_error(api.geterr(source.get()));
         if (std::fflush(stdout) || std::ferror(stdout)) return 1;
-#ifdef CENSORATE_CAPTURE_TEST
+#ifndef CENSORATE_CAPTURE_TEST
+        // A full dispatch may leave records inside libpcap even after the
+        // readiness event has cleared. Drain before waiting on the device.
+        buffered=n==batch;
+#else
         if (n && delivered%16==0) reporter.sample(api,source.get(),true);
         if (!n) {
             if (std::getenv("CENSORATE_FIXTURE_IDLE")) {
