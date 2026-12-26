@@ -1,0 +1,43 @@
+# Generated builds, packages, offline viewers and recordings
+/build/
+/preview/
+/live-demo/
+/Packet-Lens.html
+*.zip
+*.mp4
+*.webm
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Local packet data and exports can contain plaintext and private addresses.
+# The only tracked PCAP and event stream are the isolated two-host test case.
+*.pcap
+*.pcapng
+*.cap
+*.pcap.*
+*.pcapng.*
+*.jsonl
+*.log
+*.png
+!/sample/traffic.pcap
+!/sample/events.jsonl
+!/sample/clients.log
+!/docs/packet-lens.png
+
+# Local credentials, generated test certificates and development files
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/

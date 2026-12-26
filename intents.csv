@@ -1,0 +1,35 @@
+op,title,meaning,confidence
+ARP_ANNOUNCE,Announce an address,This host advertises its own IPv4 address on the local link.,High
+ARP_WHO,Find a local device,The sender asks which hardware address owns this IPv4 address.,High
+ARP_REPLY,Report a hardware address,The sender supplies the link address for its IPv4 address.,High
+DNS_A,Look up an IPv4 address,The client asks the resolver for an IPv4 address associated with this name.,High
+DNS_ANSWER,Return an IPv4 address,The response contains an IPv4 address. A later connection to it may be related.,High
+DNS_NX,Name does not exist,The resolver reports that the requested name does not exist. The lookup failed before any TCP connection was needed.,High
+DNS_OTHER,Other DNS message,The DNS message does not match a supported address lookup.,Limited
+TCP_SYN,Start a connection,The sender requests a TCP connection. The destination port alone cannot identify the application.,High
+TCP_SYNACK,Accept a connection request,The peer acknowledges a connection request and offers its own starting sequence number.,High
+TCP_OPEN,Complete the handshake,The final acknowledgment matches the previous SYN and SYN-ACK in both directions.,High
+TCP_ACK,Acknowledge received bytes,The receiver reports the sequence number it expects next. This segment has no application data.,High
+TCP_FIN,Finish sending,The sender is closing its side of the connection. The other side can still send data.,High
+TCP_REFUSED,Connection refused,A reset answers the opening SYN. No TCP session was established and the specific reason is unknown.,High
+TCP_RESET,Reset the connection,The sender issued a TCP reset. This packet does not explain why.,High
+TCP_DATA,Unclassified TCP data,These bytes do not contain a recognized complete application message.,Limited
+UDP_DATA,Unclassified datagram,The destination port is only a hint. There is insufficient evidence to identify the application.,Limited
+HTTP_GET,Request a resource,The client asks the server to return the identified resource using a readable HTTP request.,High
+HTTP_2XX,Request succeeded,The server reports success. The status alone cannot establish what the user did next.,High
+HTTP_404,Resource not found,The server responded but could not provide the requested resource. The network connection worked.,High
+HTTP_STATUS,Return an HTTP status,The server reports the outcome of a request.,High
+TLS_PART,Wait for more TLS bytes,The record length exceeds the available payload. The decoder needs the next contiguous TCP segment.,Limited
+TLS_CLIENT,Start TLS negotiation,The client offers security parameters for an encrypted connection. A visible server name is a routing hint.,High
+TLS_SERVER,Select TLS parameters,The server sends the handshake parameters it selected. Further records may already be encrypted.,High
+TLS_PROTECTED,Protected TLS records,The visible record header reveals length and type. The inner message and any HTTP path or status remain hidden.,High
+TLS_OTHER,Other TLS records,The established TLS flow contains a record outside the supported message types.,Limited
+INCOMPLETE,Incomplete packet,The capture or a protocol length is incomplete or inconsistent. No deeper intent is inferred.,Limited
+OTHER,Unsupported format,The analyzer does not interpret this protocol or fragment.,Limited
+DNS_AAAA,Look up an IPv6 address,The client asks the resolver for an IPv6 address associated with this name.,High
+DNS_IPV6,Return an IPv6 address,The response contains an IPv6 address for the requested name.,High
+ICMP_REQUEST,Echo request,The sender asks a peer to return an echo reply. This can be used to check reachability.,High
+ICMP_REPLY,Echo reply,The sender is answering an echo request. This is evidence of reachability in this exchange.,High
+ICMP_UNREACH,Destination unreachable,A host or router reports a delivery failure. The code narrows down the cause.,High
+ICMP_EXPIRED,Time exceeded,A network device reports that a packet's lifetime or reassembly timer expired.,High
+ICMP_OTHER,Network control message,The ICMP header is visible but this message type has no more specific interpretation here.,Limited

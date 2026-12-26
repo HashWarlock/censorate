@@ -1,0 +1,9 @@
+{
+  "analyzer": "build/analyze",
+  "packets": 48,
+  "captured_bytes": 6614,
+  "span_ms": 885.252,
+  "events_before_eof": 48,
+  "median_pipe_ms": 0.13,
+  "p95_pipe_ms": 0.341
+}

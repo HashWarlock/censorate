@@ -1,0 +1,23 @@
+{
+  "frames": 48000,
+  "seconds": {
+    "build/analyze": [
+      0.1849,
+      0.18982,
+      0.24565,
+      0.19254,
+      0.20499
+    ],
+    "build/portable": [
+      0.27326,
+      0.34226,
+      0.26629,
+      0.39668,
+      0.3471
+    ]
+  },
+  "median_frames_per_sec": {
+    "build/analyze": 249299,
+    "build/portable": 140244
+  }
+}

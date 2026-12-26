@@ -1,0 +1,7 @@
+DNS api.example.test 192.0.2.20
+HTTP /health 200 OK
+HTTP /missing 404 Not Found
+HTTPS /private 200 OK
+DNS absent.example.test NXDOMAIN
+TCP 9000 refused
+UDP 443 opaque test

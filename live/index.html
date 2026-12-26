@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Packet Lens / Live lab</title>
+<link rel="stylesheet" href="/live/style.css">
+<script defer src="/live/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg>PACKET <b>LENS</b></div>
+  <span id="state">STARTING</span><time id="clock">00:00.0</time>
+  <div class="spacer"></div>
+  <a href="/" id="viewer">PCAP viewer ↗</a>
+  <a id="get" hidden download>↓ PCAP</a>
+  <button id="run" class="solid" disabled>Starting…</button>
+</header>
+<main>
+  <div class="source">
+    <span><strong>ISOLATED LAB</strong><span class="hide-small"> / </span><span class="hide-small" id="session">Connecting hosts</span></span>
+    <span id="totals">0 packets · 0 B</span>
+  </div>
+  <div id="notice" hidden role="alert"></div>
+  <nav id="steps" aria-label="Inspect a stage of the exchange"></nav>
+  <div class="grid">
+    <aside>
+      <div class="head"><b>PACKET STREAM</b><button id="scope" title="Toggle control packets">All frames ▾</button></div>
+      <div class="list-row labels"><span>NO.</span><span>PROTO</span><span>OPERATION</span><span>BYTES</span></div>
+      <div id="list"></div>
+    </aside>
+    <article>
+      <div class="head"><b id="frame">FRAME —</b><span id="stamp"></span><span id="focus">GUIDED</span></div>
+      <div id="inspector">
+        <div id="story">
+          <h1>Starting the lab…</h1>
+          <p>Two network stacks are opening a fresh Ethernet link.</p>
+        </div>
+        <div id="wire"></div>
+        <div id="detail">
+          <div class="toolbar"><b id="tabletitle">PROTOCOL LAYERS</b><div><button id="fields" class="active">Fields</button><button id="hex">Hex</button></div></div>
+          <div id="data"></div>
+        </div>
+      </div>
+    </article>
+  </div>
+  <section id="transport">
+    <button id="follow" disabled>II Hold view</button>
+    <button id="prev" aria-label="Previous packet" title="Previous packet">◀</button>
+    <button id="next" aria-label="Next packet" title="Next packet">▶</button>
+    <div id="timeline" aria-label="Frame sizes in packet order"></div>
+    <span id="position">— / —</span>
+  </section>
+  <footer><span>FTLC <i>/</i> lwIP Ethernet <i>/</i> Paced requests</span><span class="hide-small" id="shortcut">[Space] Hold view &nbsp; [← →] Step &nbsp; [H] Hex</span></footer>
+</main>
+</body></html>

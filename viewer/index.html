@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Packet Lens // PCAP terminal</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1014;--panel:#0e161b;--text:#e1eaeb;--mute:#91a6ae;--line:#33454d;--green:#6bf2b9;--bright:#92ffd0;--gold:#ffc378;--mono:"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#44575e var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:14px var(--mono)}
+button,input,select{font:inherit;color:inherit;background:transparent;border:none;min-width:0;border-radius:0}
+button,select{cursor:pointer}button{padding:0 10px;height:34px;white-space:nowrap}button:hover,select:hover{color:var(--green);background:#192c30}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+button:active{filter:brightness(.88)}
+[hidden]{display:none!important}
+header,.actions,.brand,.file,.panel-head,.tools,.transport,.rowbar,footer,.frames-title,.stat,#notice{display:flex;align-items:center}
+header{height:62px;border-bottom:1px solid var(--line);gap:22px;padding:0 23px;background:#0f181d}
+.brand{font-size:20px;font-weight:700;white-space:nowrap;letter-spacing:-1px;gap:10px}.brand b{color:var(--green)}
+.brand svg{width:30px;height:30px;fill:var(--green)}
+.file{gap:10px;color:#b7c9cd;font-size:14px;min-width:0}.file:before{content:"/";color:#61808c}
+#filename{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#mark{color:var(--mute);font-size:12px}
+.actions{gap:14px;margin-left:auto}
+.local{color:var(--green);white-space:nowrap;letter-spacing:.5px;font-size:12px}
+#open,#play{background:var(--green);color:#0a1e17;font-weight:bold}
+#open:hover,#play:hover{background:var(--bright)}
+#open{padding:0 15px;height:36px}#open span{opacity:.65}
+#save,#reset{border:1px solid #43575f}
+#reset{color:var(--mute)}
+main{max-width:1970px;margin:auto;padding:15px 20px 12px;}
+.layout{display:grid;grid-template-columns:clamp(322px,27vw,470px) minmax(0,1fr);gap:16px;}
+.panel{border:1px solid var(--line);position:relative;min-width:0;background:var(--panel)}
+.panel-head,.frames-title{justify-content:space-between;padding:0 14px;height:48px;gap:10px;border-bottom:1px solid var(--line)}
+.panel-head strong,.frames-title strong{color:var(--green);font-size:13px;letter-spacing:1.3px}
+#count,#meta{font-size:12px;color:var(--mute);font-weight:400}
+#meta{margin-left:12px}
+#save{height:28px;font-size:13px}
+.frames{display:flex;flex-direction:column;min-height:0}
+.frames-title button{font-size:13px;padding:0 6px;color:var(--mute);height:27px}
+.frames-title button.on{background:#204437;color:var(--green)}
+.search{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);background:#0a1014;padding:0 12px;color:var(--green)}
+#filter{width:100%;height:40px;padding:0 3px;font-size:13px;color:white;outline:none}#filter::placeholder{color:#8299a2}
+#clear{font-size:18px;height:27px;color:var(--mute)}
+.search:focus-within{box-shadow:inset 0 -1px var(--green)}
+.item{display:grid;grid-template-columns:53px 58px minmax(0,1fr) 54px;align-items:center;text-align:left;font-size:13.5px;height:30px;width:100%;gap:4px;padding:0 12px}
+.item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dim,.head{color:var(--mute)}
+.item span:last-child{text-align:right}
+.item strong{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.head{font-size:12px;letter-spacing:.65px;height:34px;border-bottom:1px solid #26363c}
+#list{position:absolute;top:123px;left:0;right:0;bottom:0;overflow:auto;min-height:0;overscroll-behavior:contain}
+#spacer{position:relative}
+#spacer button{position:absolute;left:0}
+.item.sel{background:var(--green);color:#09201b}.item.sel .dim,.item.sel strong{color:#09201b!important}
+.empty{padding:24px;color:var(--mute);line-height:1.6}
+.stage{display:flex;flex-direction:column}
+#art{display:flex;align-items:center;flex:1;background:var(--bg);min-height:0}
+#screen{display:block;width:100%}
+.no-match #screen,.no-match #narrow>*{display:none}
+.no-match #art:before,.no-match #narrow:before{content:"No matching packets. Clear the filter to inspect a packet.";display:block;color:var(--mute);margin:auto;padding:32px 16px;text-align:center}
+.no-match #save,.no-match #flow{visibility:hidden}
+.no-match #art{aspect-ratio:16/9}
+#screen [data-action]:hover{filter:brightness(1.24)}
+.stat{gap:7px;font-size:13px;white-space:nowrap}
+#mode{color:var(--gold);font-weight:bold;letter-spacing:.8px}#mode.playing{color:var(--green)}
+.transport{gap:15px;padding:14px 16px;border:1px solid var(--line);background:var(--panel);margin-top:16px}
+.tools{gap:4px}.tools button{height:36px;min-width:32px;padding:0 6px;font-size:18px}#play{min-width:88px;font-size:14px}
+select{border:1px solid #43575f;background:var(--panel);font-size:13px;padding:0 6px;height:36px}
+#plot{position:relative;flex:1;min-width:50px;height:48px}
+#bars{display:block;width:100%;height:100%}
+#scrub{position:absolute;margin:0;inset:0;width:100%;height:100%;opacity:.001;cursor:crosshair}
+#plot:focus-within{outline:1px dotted var(--mute)}
+#position{font-weight:700;font-variant-numeric:tabular-nums}#duration{color:var(--mute)}
+.readout{text-align:right;font-size:13px;line-height:1.6;white-space:nowrap}
+footer{justify-content:space-between;padding:0 23px 15px;gap:16px;font-size:12px;color:var(--mute);max-width:1970px;margin:auto}
+footer span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}kbd{color:#d1e1e5;border:1px solid #3a4f58;padding:2px 5px;margin-left:5px;font:inherit;background:#122026}
+#foot{justify-content:flex-end;text-align:right}
+#notice{padding:8px 20px;background:#19362e;color:var(--green);gap:16px;justify-content:space-between;overflow-wrap:anywhere}
+#notice.error{background:#391e20;color:#ffb0a6}
+#notice button{border:1px solid currentColor;flex:none}
+#drop{background:#091715ee;position:fixed;inset:12px;outline:2px dashed var(--green);display:grid;place-items:center;z-index:10;pointer-events:none;text-align:center;color:var(--green);font-size:19px;padding:25px;line-height:2}
+#narrow{display:none}
+@media(min-width:1100px) and (min-height:810px){#art{min-height:min(68vh,46vw)}}
+@media(max-width:1150px){main{padding:12px}.layout{gap:10px}.item{grid-template-columns:48px 52px minmax(0,1fr) 41px;padding:0 7px;font-size:12px}header{padding:0 12px;gap:13px}.local{font-size:11px}#meta{display:none}.actions{gap:8px}.transport{gap:9px;padding:12px 8px}.panel-head,.frames-title{padding:0 10px}.frames-title strong{letter-spacing:.6px}.frames-title button{font-size:12px}footer{padding:0 12px 12px}#foot{display:none}}
+@media(min-width:970px) and (max-height:790px){header{height:51px}main{padding-top:10px;padding-bottom:9px}.transport{padding:6px 14px;margin-top:10px}.panel-head,.frames-title{height:40px}#list{top:115px}#art{min-height:0}}
+@media(max-width:969px){.layout{display:flex;flex-direction:column}.stage{order:-1}.frames{height:330px}main{display:flex;flex-direction:column}#mark,.local{display:none}.transport{position:sticky;bottom:0;z-index:2;margin-top:8px}.item{grid-template-columns:62px 68px minmax(0,1fr) 58px;padding:0 14px;font-size:14px}}
+@media(max-width:699px){header{height:auto;display:grid;grid-template-columns:auto 1fr;gap:10px;padding:12px}.brand{font-size:16px;gap:6px}.brand svg{width:22px;height:22px}.file{grid-column:1/3;grid-row:2;font-size:12px}.file:before{content:"›"}.actions{gap:5px}#mark{display:inline-block}#open span,footer,#art,.stat,#first{display:none}#open,#reset{font-size:12px;padding:0 7px;height:33px}
+main{padding:8px}#narrow{display:block;padding:10px;font-size:13px;overflow-wrap:anywhere}#narrow h1{color:var(--green);font-size:20px}#narrow svg{width:100%}#narrow p{line-height:1.5}
+.bands,.views{display:flex;gap:2px;margin:10px 0}.bands button{padding:0;height:23px}
+.views button{flex:auto;background:#203135;color:var(--text)}.fields button{height:auto;display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;padding:12px 3px;border-bottom:1px solid var(--line);white-space:normal;gap:7px}
+.fields code{grid-column:1/3;overflow-wrap:anywhere;color:#d5e0ef}.fields span,.phonehex{color:var(--mute)}
+.phonehex{display:block;font-size:clamp(12px,4.25vw,18px);text-align:center;line-height:1.5}
+.transport{flex-wrap:wrap;gap:5px}#plot{order:-1;flex-basis:100%;height:30px}.tools button{min-width:26px;padding:0 3px}#play{min-width:62px;font-size:12px}.readout{margin-left:auto;font-size:11px}#duration{display:none}select{font-size:12px;padding:0 2px;max-width:100px}.panel-head{height:42px}.item{font-size:12px;grid-template-columns:44px 51px minmax(0,1fr) 40px;padding:0 7px}.frames-title button{padding:0 4px}#filter{font-size:16px}}
+#summary{color:var(--green);height:28px;font-size:13px;margin-right:8px}
+dialog{width:min(96%,720px);padding:0;background:var(--panel);color:var(--text);border:1px solid #608380}
+dialog::backdrop{background:#03080cbd}
+.stats-body{padding:0 22px 22px;font-size:14px}.stats-body p{color:#b0c0c8;line-height:1.5;overflow-wrap:anywhere}
+.stats-head{color:var(--mute);font-size:12px;justify-content:flex-end;padding:10px 8px;border-bottom:1px solid var(--line);margin-top:15px}
+.stats-head span{width:75px;text-align:right}.stats-head span:first-child{text-align:left;flex:1}.stats-head span:nth-child(4){width:105px}
+.stats-body button{width:100%;padding:0 8px;display:flex;align-items:center;text-align:right;height:36px;}
+.stats-body button strong{text-align:left;width:120px}.stats-body button span{width:75px}.stats-body button span:nth-child(5){width:105px}
+#coverage strong{width:174px}.meter{flex:1;height:10px;background:#23303b}.meter i{display:block;height:100%}.local-tip{color:var(--green)}
+@media(max-width:620px){.stats-body{padding:0 6px 15px;font-size:12px}.stats-body button,.stats-head{padding:0 5px;font-size:11px}.stats-head{height:35px}.meter{visibility:hidden}.stats-body button span,.stats-head span{width:50px}.stats-body button span:nth-child(5),.stats-head span:nth-child(4){width:70px}.stats-body button strong{width:65px}#coverage strong{width:129px}.panel-head strong{font-size:12px}#summary,#save{font-size:12px;padding:0 6px}}
+</style></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg>PACKET<b>LENS</b></div>
+<div class="file"><span id="filename"></span><span id="mark"></span></div>
+<div class="actions"><span class="local" title="Capture files stay in this tab. No upload to a server.">● LOCAL ONLY</span>
+<button id="reset" hidden title="Clear the current file and load the built-in example">Demo</button>
+<button id="open" title="Choose a local PCAP or PCAPNG file or drop it anywhere">↑ Open PCAP <span>[O]</span></button>
+<input hidden type="file" id="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap,application/octet-stream"></div>
+</header>
+<div id="notice" hidden role="status"><span id="message"></span><button id="dismiss">Close</button></div>
+<main>
+<div class="layout">
+<div class="panel frames">
+<div class="frames-title"><strong>PACKETS <span id="count"></span></strong><div><button id="all" class="on">All</button><button id="keys">Key</button><button id="flow">Flow</button></div></div>
+<div class="search">/<input type="text" id="filter" placeholder="Filter protocol, IP, or text" aria-label="Filter packets" autocomplete="off" spellcheck="false"><button id="clear" hidden aria-label="Clear filter">×</button></div>
+<div class="item head"><span>NO.</span><span>PROTO</span><span>SUMMARY</span><span>BYTES</span></div>
+<div id="list" aria-label="Select packet"><div id="spacer"></div></div>
+</div>
+<section class="stage panel">
+<div class="panel-head"><div><strong>PACKET INSPECTOR</strong><span id="meta"></span></div><div class="rowbar"><button id="summary">Stats [I]</button><button id="save" title="Export the selected packet view">↓ PNG [S]</button></div></div>
+<div id="art"></div><div id="narrow"></div>
+</section>
+</div>
+<div class="transport">
+<div class="stat"><span id="mode">|| PAUSED</span></div>
+<div class="tools"><button id="first" title="First packet" aria-label="First packet">|‹</button><button id="prev" title="Previous packet" aria-label="Previous packet">◀</button>
+<button id="play">▶ Play</button><button id="next" title="Next packet" aria-label="Next packet">▶</button></div>
+<select id="speed" aria-label="Playback speed"><option value="1500">1.5s / pkt</option><option value="500">0.5s / pkt</option><option value="3000">3s / pkt</option><option value="x0.1">0.1× time</option><option value="x1">1× time</option><option value="x5">5× time</option><option value="x20">20× time</option></select>
+<div id="plot"><canvas id="bars"></canvas><input type="range" min="0" value="0" id="scrub" aria-label="Seek by packet number"></div>
+<div class="readout"><div id="position"></div><div id="duration"></div></div>
+</div>
+</main>
+<footer><span><kbd>Space</kbd> <span id="spaceAction">Play</span> <kbd>←</kbd><kbd>→</kbd> Step <kbd>/</kbd> Filter <kbd>H</kbd> Hex <kbd>F</kbd> Flow <kbd>Esc</kbd> Clear</span><span id="foot"></span></footer>
+<div id="drop" hidden>Drop a .pcap or .pcapng file here<br>Decoded locally · 64 MiB / 50,000 packets</div>
+<dialog id="stats" aria-labelledby="stats-title">
+<div class="panel-head"><strong id="stats-title">CAPTURE SUMMARY</strong><button id="close-stats">Close [Esc]</button></div>
+<div class="stats-body">
+<p id="stats-name"></p>
+<div class="rowbar stats-head"><span>VISIBILITY</span><span>PACKETS</span><span>SHARE</span></div>
+<div id="coverage"></div>
+<div class="rowbar stats-head"><span>PRIMARY PROTOCOL</span><span>PACKETS</span><span>SHARE</span><span>BYTES</span></div>
+<div id="protocols"></div>
+<p>Each packet counts once under its most specific decoded operation. A TCP acknowledgment can be identified even when the application is unknown.</p>
+<span class="local-tip">&gt; Select a row to replay those packets.</span>
+</div></dialog>
+<script id="decoder" type="text/plain">/* WORKER */</script>
+<script>
+const demo=/* DATA */;
+const wasm='/* WASM */';
+/* BUNDLE */
+</script></body></html>

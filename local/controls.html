@@ -1,0 +1,17 @@
+<section id="capturebar" aria-label="Live capture">
+  <label for="device">INTERFACE</label>
+  <select id="device" disabled><option>Finding interfaces…</option></select>
+  <button id="refresh" title="Refresh interfaces" aria-label="Refresh interfaces">↻</button>
+  <select id="scope" aria-label="Capture filter" title="Only collect matching traffic">
+    <option value="all">All traffic</option><option value="tcp">TCP</option>
+    <option value="udp">UDP</option><option value="dns">DNS · port 53</option><option value="icmp">ICMP / v6</option>
+  </select>
+  <button id="toggle" disabled>▶ Start capture</button>
+  <div class="meterline"><b id="state">○ IDLE</b><span id="totals"></span></div>
+  <button id="download" hidden title="Save all retained packets in this view, including raw payloads">↓ Save PCAP</button>
+</section>
+<section id="waiting" hidden aria-live="polite">
+  <strong>&gt; Waiting for the first packet</strong>
+  <p id="waitname"></p>
+  <span>Use the selected network, or stop capture to choose another interface.</span>
+</section>

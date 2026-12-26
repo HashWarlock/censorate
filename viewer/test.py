@@ -1,0 +1,162 @@
+"""Chromium end-to-end checks for importing captures without sending any requests."""
+from pathlib import Path
+from shutil import which
+from struct import pack, unpack_from
+from playwright.sync_api import sync_playwright
+import json
+import sys
+
+source=Path('sample/traffic.pcap').read_bytes()
+frames=[]
+i=24
+while i<len(source):
+    sec,sub,n,original=unpack_from('<4I',source,i)
+    frames.append((sec*1000000+sub,source[i+16:i+16+n]))
+    i+=16+n
+
+def ng(order):
+    def block(code,data):
+        length=len(data)+12
+        return pack(order+'II',code,length)+data+pack(order+'I',length)
+    header=block(0x0a0d0d0a,pack(order+'IHHq',0x1a2b3c4d,1,0,-1))
+    iface=block(1,pack(order+'HHIHHB3xI',1,0,65535,9,1,9,0))
+    packets=[]
+    for us,data in frames:
+        ts=us*1000
+        packets.append(block(6,pack(order+'5I',0,ts>>32,ts&0xffffffff,len(data),len(data))+data+b'\0'*(-len(data)%4)))
+    return header+iface+b''.join(packets)
+
+def classic(link,frames):
+    return pack('>IHHIIII',0xa1b23c4d,2,4,0,0,65535,link)+b''.join(
+        pack('>4I',11,i*100000,len(b),len(b))+b for i,b in enumerate(frames))
+
+def browser_test(p):
+    expected=[json.loads(line) for line in Path('sample/events.jsonl').read_text().splitlines()]
+    p.set_default_timeout(15000)
+    def until(predicate):
+        for _ in range(600):
+            if p.evaluate(predicate):
+                return
+            p.wait_for_timeout(30)
+        raise AssertionError((predicate,p.locator('#message').text_content()))
+    def load(name,data,success=True):
+        p.locator('#file').set_input_files(dict(name=name,mimeType='application/octet-stream',buffer=data))
+        until('pending===null')
+        if success:
+            assert p.evaluate('capture.name')==name, p.locator('#message').text_content()
+            assert p.evaluate('current.id===1 && !lab && !hexMode')
+        else:
+            assert p.locator('#notice.error').is_visible()
+    def compare():
+        assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==expected
+        assert p.evaluate('rows.map(r=>Array.from({length:r.size},(_,i)=>hexByte(r,i)).join(""))')==[f.hex() for _,f in frames]
+    assert p.evaluate('lab && current.id===6')
+    p.screenshot(path='build/tui.png',full_page=True)
+    with p.expect_file_chooser() as dialog:
+        p.locator('#open').click()
+    dialog.value.set_files('sample/traffic.pcap')
+    until('pending===null && !lab')
+    compare()
+    print('File chooser, native vs WASM comparison and byte offsets OK')
+    p.keyboard.press('i')
+    p.screenshot(path='build/stats.png',full_page=True)
+    p.locator('[data-match="view:protected"]').click()
+    assert p.evaluate("visible.length===6 && visible.every(p=>p.op==='TLS_PROTECTED')")
+    p.keyboard.press('Escape')
+    p.keyboard.press('/')
+    p.keyboard.type('404')
+    p.keyboard.press('Enter')
+    assert p.evaluate("visible.length===1 && current.op==='HTTP_404'")
+    p.keyboard.press('Escape')
+    p.keyboard.press('f')
+    assert p.evaluate("visible.length===9 && visible.every(r=>r.flow===current.flow)")
+    p.locator('#screen [data-action=jump]').last.click()
+    assert p.evaluate("current.op==='HTTP_GET'")
+    p.keyboard.press('h')
+    assert p.evaluate('hexMode')
+    with p.expect_download() as export:
+        p.locator('#save').click()
+    export.value.save_as('build/imported-hex.png')
+    p.keyboard.press('Escape')
+    p.locator('#filter').fill('no-such-host-in-sample')
+    assert p.evaluate('visible.length===0')
+    p.keyboard.press('Escape')
+    p.locator('#speed').select_option('x1')
+    p.locator('#first').click()
+    p.locator('#play').click()
+    until('timer===null && current.id===48')
+    p.locator('#speed').select_option('500')
+    p.locator('#play').click()
+    until('current.id===2')
+    p.locator('#play').click()
+    assert p.evaluate('timer===null')
+    print('Filtering, flow navigation, hex, PNG, timed and stepped playback OK')
+    load('sample-le.pcapng',ng('<'));compare()
+    load('sample-be.pcapng',ng('>'));compare()
+    load('broken.pcapng',ng('<')[:-4],False)
+    assert p.evaluate("capture.name==='sample-be.pcapng'")
+    load('not-a-trace.txt',b'Not a capture file',False)
+    load('incomplete.pcap',source[:-1],False)
+    load('wireless.pcap',classic(127,[b'abcd']),False)
+    print('PCAPNG (both byte orders), malformed inputs and unsupported link type OK')
+    pkt=frames[3][1][14:]
+    for typ,head in [(101,b''),(228,b''),(0,b'\2\0\0\0'),(108,b'\0\0\0\2'),(113,b'\0'*14+b'\x08\0'),(276,b'\x08\0'+b'\0'*18)]:
+        load('link-'+str(typ)+'.pcap',classic(typ,[head+pkt]))
+        assert p.evaluate("current.op==='DNS_A' && current.layers.at(-1).name==='DNS'")
+        assert p.evaluate('current.layers.reduce((a,b)=>a+b.n,0)')==len(head+pkt)
+    print('Raw IP, loopback, SLL and SLL2 link normalization OK')
+    q=bytearray(frames[3][1])
+    q[-3]=28
+    a=bytearray(frames[5][1])
+    a[-19]=a[-13]=28
+    a[-5]=16
+    a[-4:]=bytes.fromhex('20010db8000000000000000000000001')
+    for byte in (17,39):a[byte]+=12
+    dst=bytes.fromhex('20010db8000000000000000000000001')
+    src=bytes.fromhex('20010db8000000000000000000000002')
+    def echo(t):
+        return bytes(12)+b'\x86\xdd\x60\0\0\0\0\x08\x3a\x40'+(src+dst if t==128 else dst+src)+bytes([t,0,0,0,0,1,0,1])
+    load('v6.pcap',classic(1,[q,a,echo(128),echo(129)]))
+    assert p.evaluate('rows.map(p=>p.op)')==['DNS_AAAA','DNS_IPV6','ICMP_REQUEST','ICMP_REPLY']
+    assert p.evaluate('rows[3].related')==3
+    p.keyboard.press('End')
+    p.screenshot(path='build/ipv6.png',full_page=True)
+    # Verify that packet text remains inert even when rendered in SVG and HTML.
+    header=bytearray(frames[9][1][:54])
+    payload=b'GET /<svg/onload=alert(1)> HTTP/1.1\r\n\r\n'
+    header[16:18]=pack('>H',40+len(payload))
+    load('literal-<svg>.pcap',classic(1,[header+payload]))
+    assert p.evaluate("current.op==='HTTP_GET' && document.querySelectorAll('[onload]').length===0")
+    print('IPv6 Echo correlation, AAAA resolution, literal handling OK')
+    load('large.pcap',source[:24]+source[24:]*1000)
+    assert p.evaluate('rows.length===48000')
+    p.keyboard.press('End')
+    assert p.evaluate('current.id===48000 && $("spacer").childElementCount<80')
+    p.keyboard.press('Home')
+    assert p.evaluate('current.id===1')
+    p.locator('#reset').click()
+    assert p.evaluate('lab && rows.length===48')
+    print('48,000 packet capture, list virtualization and demo reset OK')
+    for width,height in [(1280,720),(390,844),(320,720)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        assert p.evaluate('document.documentElement.scrollWidth')<=width
+        p.screenshot(path=f'build/tui{width}.png',full_page=True)
+    print('Layout checks OK')
+
+if __name__=='__main__':
+    Path('build').mkdir(exist_ok=True)
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=which('chromium'))
+        page=browser.new_page(viewport={'width':1440,'height':900},accept_downloads=True)
+        errors=[];requests=[]
+        page.on('pageerror',lambda err:errors.append(str(err)))
+        page.on('request',lambda req:requests.append(req.url) if req.url.startswith('http') else None)
+        if len(sys.argv)>1:
+            page.goto(sys.argv[1])
+            requests.clear()
+        else:
+            page.set_content(Path('Packet-Lens.html').read_text())
+        browser_test(page)
+        assert not errors and not requests,(errors,requests)
+        print('No page errors or outbound HTTP(S) requests during imports')
+        browser.close()

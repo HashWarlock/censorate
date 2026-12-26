@@ -1,0 +1,33 @@
+"""Bundle a recorded Ethernet capture and analyzer JSONL into an offline viewer."""
+from pathlib import Path
+import base64
+import json
+import struct
+import sys
+
+base = Path(__file__).resolve().parent
+
+
+def render(pcap, events):
+    rows = list(map(json.loads, events.read_text(encoding='utf-8').splitlines()))
+    data = pcap.read_bytes()
+    fmt = '<' if data[0] in (0xd4, 0x4d) else '>'
+    i = 24
+    for n, row in enumerate(rows, 1):
+        size = struct.unpack_from(fmt+'I', data, i+8)[0]
+        assert row['size'] == size and row['id'] == n and sum(l['n'] for l in row['layers']) == size
+        row['hex'] = data[i+16:i+16+size].hex()
+        i += size+16
+    assert rows and i == len(data)
+    source = (base/'index.html').read_text(encoding='utf-8')
+    source = source.replace('/* BUNDLE */', (base/'view.js').read_text(encoding='utf-8'))
+    source = source.replace('/* WORKER */', (base/'decode.js').read_text(encoding='utf-8'))
+    source = source.replace('/* WASM */', base64.b64encode((base/'analyze.wasm').read_bytes()).decode('ascii'))
+    pack = json.dumps(dict(name=pcap.name, rows=rows), separators=(',', ':')).replace('<', '\\u003c')
+    return source.replace('/* DATA */', pack)
+
+
+if __name__ == '__main__':
+    pcap, events, output = map(Path, sys.argv[1:] or ['sample/traffic.pcap', 'sample/events.jsonl', 'Packet-Lens.html'])
+    output.write_text(render(pcap, events), encoding='utf-8')
+    print(output, output.stat().st_size, 'bytes')
