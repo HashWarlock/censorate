@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#try-it-without-capturing-anything) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-03) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -37,8 +37,39 @@ The extracted package served the viewer without libpcap installed. With libpcap 
 
 ## Native plugin and agent checks
 
-The Censorate provider compiled the same layouts for the native executable and WASI viewer. The lab results matched the reference events. The compiler tests check malformed layout diagnostics, network byte order and short headers. The link tests cover stacked VLANs, IPv6 extensions, fragmentation, raw IP, loopback and Linux cooked capture. The MCP tests exercise negotiation, read-only argument validation, a streaming source, pagination, retention and the link between frames 19 and 20. The throughput numbers above belong to the original prototype.
+The Censorate provider compiled the same layouts for the native executable and WASI viewer. The lab results matched the reference events. The compiler tests check malformed layout diagnostics, network byte order and short headers. The link tests cover stacked VLANs, IPv6 extensions, fragmentation, raw IP, loopback and Linux cooked capture. The MCP tests exercise negotiation, read-only argument validation, a streaming source, pagination, retention and the link between frames 19 and 20. The earlier warm-file numbers belong to the original prototype.
+
+## Try the split-message trace
+
+Open [streams.pcap](../sample/streams.pcap) in the viewer. It contains synthetic headers and messages with placeholder MAC addresses, checksums and timings. Regenerate it with `python3 tests/test_stream.py --write-sample`. No capture privileges are needed.
+
+| Frames | What to inspect |
+| --- | --- |
+| 1–3 | A split HTTP POST and its 200 response. The query parameter remains in the raw bytes and is omitted from the decoded path. |
+| 4–6 | An SSH identification line and a DNS question with a split TCP length prefix. |
+| 7–9 | The NTP response echoes the original timestamp. The DHCP discover includes the message type option. |
+| 10–12 | Select frame 11 to see the gap. Frame 12 contributes the five bytes `order`. The completed GET links back to the prefix in frame 10 and the suffix in frame 11. |
+
+## Censorate 0.3 checks
+
+| Check | Result |
+| --- | --- |
+| [TCP tests](../tests/test_stream.py) | Split HTTP, SSH, DNS and TLS inputs, sequence wrap, reordering, repeats, conflicts, stale data and budget limits. The browser and native decoders agree on the mixed protocol fixture. |
+| [Graph](../tests/test_graph.py) | A three-frame, out-of-order GET links to frame 10 via `related_to` and frame 11 via `reassembled_from`. The original 48 lab events still match the reference JSONL byte for byte. |
+| [Viewer overload](../tests/native.py) | Holding back the consumer filled the 8,192-record queue. Of 9,600 injected records, the host reported exactly 1,408 discarded. The test helper separately simulated 7 capture drops and 2 interface drops. No adapter was involved. |
+| [Native profile](../tests/profile.py) | Five Linux runs each delivered and decoded 48,000 lab packets totaling 6,614,000 bytes. The median was about 56,400 packets/s. The [five reports](../sample/native-profile.json) include elapsed time, delivered and decoded counts. |
+| Windows x64 | Under Wine on Linux, the packaged host and FTLC child reproduced all 48 JSON events. The host served the viewer to Chromium, replayed the PCAP and linked the 404 response to its request over MCP. Windows driver and hardware checks are pending. |
+| macOS arm64 | The three executables cross-compiled to arm64 Mach-O. Execution, BPF access and performance on Apple Silicon are pending. |
+
+Run `make native-benchmark` to repeat the offline measurement. Each process reads a fixed trace repeated 1,000 times through a test-only libpcap reader, FTLC and a JSON counter. This includes process startup, pipe transfers, event parsing and shutdown. The warm-file baseline used a different pipeline. Neither test measures interface throughput. For an authorized device, [check loopback](../native/README.md#check-loopback) and then [profile a session](../native/README.md#measure-a-session). Record OS, driver, scope, traffic mix and elapsed time with the report. A missing driver counter cannot establish zero loss.
 
 ## Scope
 
-Censorate is a proof of concept for inspecting small traces. It supports Ethernet, up to four VLAN tags, IPv4 and IPv6 with up to eight supported extension headers, Ethernet/IPv4 ARP, ICMPv4 and ICMPv6 echo and selected errors, UDP DNS with one uncompressed question and a limited first A or AAAA answer, TCP flags, single-segment HTTP/1 GET and status lines, and selected TLS record types. The analyzer stores one pending in-order TLS record per direction. It does not fully reassemble TCP streams or IP fragments, validate checksums, handle all retransmissions, decrypt TLS, or classify QUIC. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. HTTP matching assumes one outstanding request. Production use requires more diverse labeled captures, stronger parser testing, isolation and loss measurement at the capture interface.
+Censorate handles Ethernet, up to four VLAN tags, IPv4, IPv6 with up to eight supported extension headers, Ethernet/IPv4 ARP, ICMPv4 and ICMPv6 echo and selected errors, TCP and UDP. Application coverage includes these cases.
+
+- DNS with one uncompressed question and a limited first A or AAAA answer over UDP or a single length-prefixed message on TCP port 53.
+- HTTP/1.0 and 1.1 request lines for GET, HEAD, POST, PUT, DELETE, OPTIONS and PATCH, and status lines with codes 100–599. Matching assumes one outstanding request. Query strings and fragments are omitted from request evidence. The original bytes remain in a saved PCAP.
+- Selected TLS records, including a split ClientHello and visible SNI, and SSH 2.0 or 1.99 identification lines.
+- DHCPv4 discover, offer, request, ACK and NAK messages with a valid cookie and option structure. NTP v3 and v4 client requests and server replies with timestamp matching when possible.
+
+The [bounded TCP decoder](TAD.md#tcp-reassembly) emits one operation per frame. It does not reconstruct arbitrary TCP streams, HTTP bodies or pipelines, reassemble IP fragments, validate checksums, decrypt traffic or classify QUIC. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. Production readiness still depends on broader labeled traces, parser stress tests and physical-device validation.

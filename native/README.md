@@ -1,6 +1,6 @@
-# Censorate for Linux x86-64
+# Censorate 0.3 · native runtime
 
-Extract the entire ZIP into a new folder. From the extracted `censorate` directory, run as a normal user.
+Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
 ```sh
 ./bin/censorate ui
@@ -8,7 +8,17 @@ Extract the entire ZIP into a new folder. From the extracted `censorate` directo
 
 Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open PCAP** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
 
-The bundle targets Linux x86-64 with glibc 2.38 or later. It was built on Debian 13. The viewer needs a recent desktop browser. File analysis, the offline viewer and the MCP server on saved files require no capture permissions, Python, Wireshark or libpcap. Keep the sibling folders together. Use `build/` in place of `bin/` for a source build.
+To see TCP reassembly, use **Open PCAP** to load `sample/streams.pcap`. This synthetic trace contains a split POST, an SSH banner, DNS over TCP, NTP, DHCP and an out-of-order GET. Select **#12**. Its five data bytes fill the gap in `GET /order HTTP/1.1`. Click **#010** and **#011** under **Exchange** to inspect the two earlier segments.
+
+File analysis, the offline viewer and the MCP server on saved files work without capture permissions, Python, Wireshark or capture libraries. Use a recent desktop browser. Use `build/` in place of `bin/` for a Linux source build.
+
+| Target | Verification and requirements |
+| --- | --- |
+| Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Tested with the isolated lab stream and offline capture files. |
+| Windows x64 preview | Targets Windows 10/11. The packaged analyzer, viewer and MCP server passed file tests under Wine on Linux. Native Windows and Npcap testing is pending. |
+| Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
+
+The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
 
 ## Work with files or an agent
 
@@ -22,7 +32,19 @@ The first command creates a standalone HTML file with the lab example. The secon
 
 ## Enable live capture only where authorized
 
-Live input requires the system libpcap runtime (`libpcap0.8t64` on Debian 13) and permissions for the **censorate-capture** helper. The helper accepts a real local interface and a fixed filter, requests non-promiscuous capture and drops capabilities after opening the device. It reads no user-supplied file paths. Keep the browser, launcher, FTLC decoder and agent unprivileged.
+Only the capture helper opens an interface. Choose an adapter that you have permission to inspect. Keep the launcher, decoder, browser and agent unprivileged. Use `interfaces` to list candidates. The OS may restrict which of these support capture.
+
+### Windows x64
+
+Install [Npcap](https://npcap.com/) separately under its license. The helper loads the x64 DLL from the system Npcap directory. Use an account authorized by your administrator and driver policy. Select **Npcap loopback** for a local test or quote the whole `\Device\NPF_…` identifier from the first column when using the CLI. For binary PCAP output use **Save PCAP** in the viewer or a shell with binary-safe redirection.
+
+### macOS on Apple Silicon
+
+The helper uses the system libpcap. Ask your administrator to configure access to the required BPF devices for an authorized group. Never make the devices world-writable. Select `lo0` for loopback.
+
+### Linux x86-64
+
+Live input requires the system libpcap runtime (`libpcap0.8t64` on Debian 13) and permissions for the **censorate-capture** helper. The helper accepts a real local interface and a fixed filter, requests non-promiscuous capture and drops capabilities after opening the device. It reads no user-supplied file paths.
 
 Have an administrator review the build and install the helper in a root-owned directory on a filesystem supporting file capabilities. Grant execute access only to a dedicated capture group. Membership allows observing sensitive traffic. For example, if `censorate` is an existing restricted group for authorized users, run the following from a trusted extracted directory. The destination must be a fresh, root-controlled path.
 
@@ -41,8 +63,33 @@ getcap /opt/censorate/bin/censorate-capture
 
 Never grant capabilities to a test build, a user-writable copy or the entire application. Do not use setuid. A container, a managed machine or a `nosuid` mount can prevent file capabilities from taking effect. Check with the administrator if access fails. Recheck permissions after updates. An administrator can revoke device access with `sudo setcap -r /opt/censorate/bin/censorate-capture`.
 
-As a group member, run `/opt/censorate/bin/censorate ui`. Select **lo** and **ICMP / v6**, start capture and run `ping -c 3 127.0.0.1` in another terminal. Look for echo requests and replies. Stop capture before selecting another interface. **Space** holds or follows the view. **Save PCAP** exports the retained window with raw bytes, including rows hidden by search.
+As a group member, run `/opt/censorate/bin/censorate ui`. Use this installed executable for live commands.
+
+### Check loopback
+
+Select the loopback adapter (**lo** on Linux) and **ICMP / v6**, start capture and run `ping -c 3 127.0.0.1` in another terminal (`ping -n 3 127.0.0.1` on Windows). Look for echo requests and replies. Stop capture before selecting another interface. **Space** holds or follows the view. **Save PCAP** exports the retained window with raw bytes, including rows hidden by search.
 
 The viewer excludes its own loopback port. A separate agent session has its own source and does not share that exclusion. To inspect the exact same packets, save the window and point the agent at the saved PCAP. The live window retains at most 4,096 packets or 16 MiB. A held snapshot can temporarily retain another window. Queue drops exclude OS and adapter loss.
+
+## Measure a session
+
+`profile` runs the helper and FTLC decoder for 1–300 seconds. It prints an aggregate JSON report without saving packets or endpoint metadata. Use the interface name from the list. On Linux, for example, run these commands after installation.
+
+```sh
+/opt/censorate/bin/censorate interfaces
+/opt/censorate/bin/censorate profile --live lo --scope icmp --seconds 10
+```
+
+Repeat the loopback ping during those ten seconds. For a physical interface choose its name and an appropriate scope (`all`, `tcp`, `udp`, `dns` or `icmp`). The rates use decoded packet counts and captured bytes over elapsed time including startup and draining. A quiet link can yield zero packets.
+
+| Live counter | Meaning |
+| --- | --- |
+| Received | Packets reported by the capture library. May include packets filtered out later. |
+| Delivered | Complete records written by the helper. |
+| Capture drops | Capture buffer drops reported by the OS or driver. |
+| Interface drops | Interface losses reported by the driver. Zero can mean unsupported, so the display shows a dash until a nonzero report. |
+| Queue drops | Whole records discarded by the viewer host when its queue fills. Only the UI uses this queue. |
+
+Counters span the session. A dash in the TUI or `null` in JSON means unavailable. Some counters can overlap. Avoid adding them or deriving a loss percentage by subtracting delivered from received. A missing TCP range may also reflect reordering or starting a capture late.
 
 Only share saved captures, private links and agent results with authorized recipients. The [source, build instructions and limitations](https://github.com/HashWarlock/censorate) describe supported protocols and what the decoder can infer.

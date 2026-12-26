@@ -1,26 +1,20 @@
 #pragma once
-#include "device.hpp"
+#include "process.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
-#include <filesystem>
 #include <fstream>
-#include <vector>
-#include <mutex>
-#include <csignal>
-#include <fcntl.h>
-#include <spawn.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#include <thread>
 
 namespace app {
-namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using Error = std::runtime_error;
-using std::vector;
-inline const auto bin = fs::read_symlink("/proc/self/exe").parent_path();
-inline const auto root = bin.parent_path();
-inline const string permission_hint =
+#ifdef _WIN32
+inline const string permission_hint="Capture denied. Check Npcap permissions for this account.";
+#elif defined(__APPLE__)
+inline const string permission_hint="Capture denied. Check access to the BPF devices for this account.";
+#else
+inline const string permission_hint=
     "Capture denied. Check the capture group and cap_net_raw on censorate-capture. Run the viewer as your normal user.";
+#endif
 
 inline string asset(const char* name) {
     std::ifstream input(root / name, std::ios::binary);
@@ -28,54 +22,50 @@ inline string asset(const char* name) {
     return {std::istreambuf_iterator<char>(input), {}};
 }
 
-// Sibling binaries only, never a shell or PATH. The child inherits stdin from
-// a specific descriptor or /dev/null, its stdout pipe, and operator stderr.
+// Never mix counters with PCAP, JSONL or the agent's JSON-RPC transport.
+// The helper writes four integers on a private diagnostics pipe. Negative
+// values indicate counters the device could not provide.
 class Child {
-    pid_t pid = -1;
-    std::mutex lock;
-    FILE* output = nullptr;
+    std::unique_ptr<Process> process;
+    using File=std::unique_ptr<FILE,void(*)(FILE*)>;
+    static void release(FILE* file) { fclose(file); }
+    File output{nullptr,release}, diagnostics{nullptr,release};
+    std::mutex mutex;
+    Json stats={{"delivered",0},{"received",nullptr},{"captureDrops",nullptr},{"interfaceDrops",nullptr}};
+    std::thread monitor;
+
+    void observe(bool capture) {
+        char line[1024];
+        while (fgets(line,sizeof line,diagnostics.get())) {
+            long long sent, received, drops, adapter;
+            if (capture && std::sscanf(line,"CENSORATE_STATS %lld %lld %lld %lld",&sent,&received,&drops,&adapter)==4) {
+                auto count=[](long long n) {return n<0?Json(nullptr):Json(n);};
+                std::lock_guard guard(mutex);
+                stats={{"delivered",sent},{"received",count(received)},{"captureDrops",count(drops)},
+                       {"interfaceDrops",count(adapter)}};
+            } else std::fputs(line,stderr);
+        }
+    }
 public:
-    Child(const char* program, vector<string> args, int input = -1) {
-        string path = bin / program;
-        vector<char*> argv{path.data()};
-        for (auto& arg : args) argv.push_back(arg.data());
-        argv.push_back(nullptr);
-        int fd[2];
-        if (pipe2(fd, O_CLOEXEC)) throw Error("Cannot allocate a stream.");
-        posix_spawn_file_actions_t files;
-        int rc = posix_spawn_file_actions_init(&files);
-        if (!rc) {
-            rc = input < 0 ? posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0)
-                           : posix_spawn_file_actions_adddup2(&files, input, 0);
-            if (!rc) rc = posix_spawn_file_actions_adddup2(&files, fd[1], 1);
-            if (!rc) rc = posix_spawn_file_actions_addclosefrom_np(&files, 3);
-            if (!rc) rc = posix_spawn(&pid, path.c_str(), &files, nullptr, argv.data(), environ);
-            posix_spawn_file_actions_destroy(&files);
-        }
-        close(fd[1]);
-        if (rc || !(output = fdopen(fd[0], "rb"))) {
-            close(fd[0]);
-            if (!rc) { stop(); wait(); }
-            throw Error(string("Cannot run ") + program + ". Check the installation and permissions.");
-        }
+    Child(const char* program, vector<string> args, int input=-1) {
+        Pipe data, messages;
+        bool capture=string_view(program)=="censorate-capture";
+        if (capture) args.push_back("--stats");
+        output.reset(data.reader());
+        diagnostics.reset(messages.reader());
+        process=std::make_unique<Process>(program,std::move(args),input,data.ends[1],messages.ends[1]);
+        monitor=std::thread(&Child::observe,this,capture);
     }
-    Child(const Child&) = delete;
+    Child(const Child&)=delete;
     ~Child() { stop(); wait(); }
-    FILE* stream() { return output; }
-    void stop() {
-        std::lock_guard guard(lock);
-        if (pid > 0) kill(pid, SIGTERM);
-    }
-    // The reader owns the stream until EOF. Cancellation only signals the child.
+    FILE* stream() {return output.get();}
+    Json telemetry() {std::lock_guard guard(mutex);return stats;}
+    void stop() {process->stop();}
     int wait() {
-        if (output) { fclose(output); output = nullptr; }
-        std::lock_guard guard(lock);
-        if (pid <= 0) return 0;
-        int status;
-        pid_t rc;
-        do { rc = waitpid(pid, &status, 0); } while (rc < 0 && errno == EINTR);
-        pid = -1;
-        return rc > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+        output.reset();
+        int rc=process->wait();
+        if (monitor.joinable()) monitor.join();
+        return rc;
     }
 };
 

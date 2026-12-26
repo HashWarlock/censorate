@@ -10,6 +10,13 @@
   <div class="meterline"><b id="state">○ IDLE</b><span id="totals"></span></div>
   <button id="download" hidden title="Save all retained packets in this view, including raw payloads">↓ Save PCAP</button>
 </section>
+<section id="captureStats" aria-label="Live capture counters" hidden>
+  <span title="Packets reported by libpcap. May include packets excluded by the filter.">RECEIVED <b id="received">—</b></span>
+  <span title="Frames written by the capture helper. Sampled independently of the decoder.">DELIVERED <b id="delivered">—</b></span>
+  <span title="Packets dropped by the capture mechanism.">CAPTURE DROPS <b id="captureDrops">—</b></span>
+  <span title="Drops reported by the interface. Zero and unavailable cannot always be distinguished.">INTERFACE DROPS <b id="interfaceDrops">—</b></span>
+  <span title="Whole packets discarded by this viewer’s input queue.">QUEUE DROPS <b id="queueDrops">—</b></span>
+</section>
 <section id="waiting" hidden aria-live="polite">
   <strong>&gt; Waiting for the first packet</strong>
   <p id="waitname"></p>

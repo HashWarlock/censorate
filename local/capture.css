@@ -53,3 +53,13 @@ main{padding-top:9px;padding-bottom:8px}.panel-head,.frames-title{height:40px}#l
 }
 #device{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #totals{text-align:right}
+#captureStats{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
+  gap:6px 20px;padding:7px 23px;border-bottom:1px solid var(--line);background:#0e181d;
+  color:var(--mute);font-size:11px;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+#captureStats span{white-space:nowrap}
+#captureStats b{color:var(--text,#e1eaeb);font-size:13px;margin-left:5px;letter-spacing:0}
+#captureStats b.loss{color:var(--gold)}
+@media(max-width:800px){#captureStats{padding:8px 10px;gap:6px 12px;font-size:10px}}
+@media(max-width:530px){#captureStats{display:grid;grid-template-columns:1fr 1fr;letter-spacing:0}
+#captureStats span{display:flex;justify-content:space-between}}
+@media(min-width:970px){body:has(#captureStats:not([hidden])) #screen{max-height:max(385px,calc(100vh - 319px))}}

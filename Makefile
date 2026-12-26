@@ -41,7 +41,7 @@ catalog:
 # Linux host and isolated capture helper. The decoder still uses the pinned
 # FTLC provider. No Python or Wireshark executable participates in this build.
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
-HOST_FILES = native/host.hpp native/device.hpp
+HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
 .PHONY: native native-test native-live dist-native
 native: build/censorate build/censorate-capture
 build/deps/httplib.h: native/http.sh | build
@@ -54,9 +54,9 @@ build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@
-build/censorate-capture: native/capture.cpp native/device.hpp | build
+build/censorate-capture: native/capture.cpp native/device.hpp native/pcap_api.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lpcap -o $@
-build/capture-fixture: native/capture.cpp native/device.hpp | build
+build/capture-fixture: native/capture.cpp native/device.hpp native/pcap_api.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -DCENSORATE_CAPTURE_TEST $< -lpcap -o $@
 native-test: native build/capture-fixture
 	python3 -m unittest discover -s tests
@@ -65,3 +65,22 @@ native-live: native build/capture-fixture
 	python3 tests/native.py --fresh
 dist-native: native
 	sh native/package.sh
+
+CROSS_TARGETS = x64-windows a64-macos
+$(addprefix build/ftlc-censorate-,$(CROSS_TARGETS)): build/ftlc-censorate-%: $(PLUGIN) build/ftlc-censorate | build
+	sh plugin/build.sh "$(FTLC_DIR)" "$*"
+
+.PHONY: cross-windows cross-macos
+cross-windows: build/ftlc-censorate-x64-windows build/deps/httplib.h
+	sh native/cross.sh x64-windows
+cross-macos: build/ftlc-censorate-a64-macos build/deps/httplib.h
+	sh native/cross.sh a64-macos
+.PHONY: dist-windows dist-macos
+dist-windows: cross-windows
+	sh native/package.sh x64-windows
+dist-macos: cross-macos
+	sh native/package.sh a64-macos
+
+.PHONY: native-benchmark
+native-benchmark: native build/capture-fixture
+	python3 tests/profile.py

@@ -11,3 +11,5 @@ Tcp 20 source 0 2 destination 2 2 sequence 4 4 ack 8 4 offset 12 1 flags 13 1
 Udp 8 source 0 2 destination 2 2 length 4 2
 Dns 12 id 0 2 flags 2 2 questions 4 2 answers 6 2
 Tls 5 kind 0 1 major 1 1 minor 2 1 length 3 2
+Dhcp 240 op 0 1 hardware 1 1 hwlen 2 1 xid 4 4 cookie 236 4
+Ntp 48 flags 0 1 stratum 1 1 origin_hi 24 4 origin_lo 28 4 transmit_hi 40 4 transmit_lo 44 4

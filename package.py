@@ -15,7 +15,7 @@ with ZipFile('Censorate-PoC.zip','w',compression=ZIP_DEFLATED) as z:
                 z.write(file, 'Censorate/'+file.as_posix())
     for name in [
         'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','viewer/analyze.wasm','viewer/index.html','local/controls.html','docs/censorate.png',
-        'live/lwIP-LICENSE.txt','live/index.html','sample/traffic.pcap','sample/events.jsonl',
+        'live/lwIP-LICENSE.txt','live/index.html','sample/traffic.pcap','sample/streams.pcap','sample/native-profile.json','sample/events.jsonl',
         'sample/clients.log','sample/benchmark.json','sample/run.json',
         'live-demo/Censorate-Live.mp4','live-demo/live-run.pcap','live-demo/events.jsonl',
         'live-demo/HTTP_404.png','live-demo/TCP_REFUSED.png','live-demo/DNS_ANSWER.png','live-demo/TLS_CLIENT.png'

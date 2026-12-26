@@ -33,3 +33,18 @@ ICMP_REPLY,Echo reply,The sender is answering an echo request. This is evidence 
 ICMP_UNREACH,Destination unreachable,A host or router reports a delivery failure. The code narrows down the cause.,High
 ICMP_EXPIRED,Time exceeded,A network device reports that a packet's lifetime or reassembly timer expired.,High
 ICMP_OTHER,Network control message,The ICMP header is visible but this message type has no more specific interpretation here.,Limited
+TCP_PART,Wait for more stream data,The current bytes could begin an application message. A later segment may complete it.,Limited
+TCP_GAP,Wait for missing bytes,A higher sequence number arrived first. This may be reordering or missing capture data.,Limited
+TCP_REPEAT,Sequence range seen earlier,This sequence range contributes no new bytes. A retransmission or duplicate capture is possible.,Limited
+TCP_CONFLICT,Conflicting stream bytes,Overlapping segments disagree. The decoder discarded the pending message.,Limited
+TCP_LIMIT,Stream window exceeded,The pending message exceeded a reassembly limit. Its operation is unknown.,Limited
+HTTP_POST,Submit data,The client submits a request to the visible HTTP resource. The body is not interpreted.,High
+HTTP_METHOD,Send an HTTP request,The method and path identify a request. The outcome depends on the response.,High
+SSH_BANNER,Announce SSH support,A peer advertises its SSH protocol and software version before encryption.,High
+DHCP_DISCOVER,Find a DHCP server,A client is looking for an IPv4 address lease.,High
+DHCP_OFFER,Offer a lease,A server offers IPv4 configuration to a client.,High
+DHCP_REQUEST,Request a lease,A client requests or renews IPv4 configuration.,High
+DHCP_ACK,Confirm DHCP configuration,A server acknowledges the client configuration request.,High
+DHCP_NAK,Decline a lease request,A server rejects the client configuration request.,High
+NTP_REQUEST,Request the time,A client asks a network time server for a timestamp.,High
+NTP_REPLY,Return time information,A server replies to a time request. This does not establish clock accuracy.,High

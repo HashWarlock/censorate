@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-26T20:35:00.347Z",
+    "lastGenerated": "2026-12-26T21:09:36.664Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:2c80c37dc055513c77192db72ccbf373b139dd9f2b65f45f6fecbc77b93cdae4"
+    "digest": "sha256:c93577044b412583b8ca1cab32b5a0d57461a29bcdbd581ddebef5b7627cb6b1"
   },
   "identity": {
     "name": "Censorate",
@@ -46,7 +46,7 @@
       "name": "Decoder",
       "kind": "FTLC provider and runtime",
       "language": "C++23",
-      "description": "Generate bounded wire readers and analyze a stream in capture order.",
+      "description": "Generate bounded wire readers, track TCP sequence ranges and report packet evidence in capture order.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -55,9 +55,9 @@
     },
     {
       "name": "Capture helper",
-      "kind": "Linux executable",
+      "kind": "Native executable",
       "language": "C++23",
-      "description": "Open one local interface with libpcap, release capabilities and stream classic PCAP.",
+      "description": "Open one authorized local interface with libpcap or Npcap. Stream classic PCAP and report counters separately.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -122,7 +122,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 3,
+    "count": 4,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

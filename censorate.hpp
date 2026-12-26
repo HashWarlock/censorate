@@ -62,6 +62,7 @@ struct Packet {
     uint64_t ts=0;
     string src, dst, op="OTHER", evidence, context;
     vector<Layer> layers;
+    vector<unsigned> extra_frames;
     void layer(string name, size_t n, string detail) {
         layers.push_back({name,detail,n});
     }
@@ -84,6 +85,14 @@ struct Packet {
             line+="{\"name\":"+json(l.name)+",\"n\":"+to_string(l.size)+",\"detail\":"+json(l.detail)+"}";
         }
         line+="]";
+        if(!extra_frames.empty()) {
+            line+=",\"additionalFrames\":[";
+            for(size_t i=0;i<extra_frames.size();++i) {
+                if(i) line+=",";
+                line+=to_string(extra_frames[i]);
+            }
+            line+="]";
+        }
         for(const auto &r:rules) if(op==r.op) {
             line+=",\"title\":"+json(r.title)+",\"meaning\":"+json(r.meaning)+",\"confidence\":"+json(r.confidence);
             break;
@@ -91,11 +100,18 @@ struct Packet {
         return line+"}";
     }
 };
-struct Pending { string data; uint32_t next=0; unsigned first=0; };
+struct Cursor { uint32_t next=0; bool started=false; uint64_t until=0; };
+struct Pending {
+    string data, present;
+    vector<unsigned> frames;
+    size_t filled=0;
+    uint64_t until=0;
+};
 struct Flow {
     uint64_t last=0;
     string origin, resource, qname, host;
-    Pending pending[2];
+    Cursor cursor[2];
+    uint32_t time_hi=0,time_lo=0;
     unsigned id=0, syn=0, synack=0, request=0, query=0;
     uint32_t isn=0, peer_isn=0;
     int tx=-1, qtype=0;
@@ -105,14 +121,31 @@ struct Answer { string name; unsigned frame; uint64_t until; };
 class Decoder {
     map<string,Flow> flows;
     map<string,Answer> answers;
+    map<uint64_t,Pending> pending;
+    uint64_t next_sweep=0;
+    static constexpr size_t max_buffer=24*1024, max_streams=128, max_parts=32;
+    static constexpr uint64_t stream_timeout=30000000;
+    void expire(uint64_t now) {
+        if(pending.empty() || (next_sweep>now && next_sweep-now<=1000000)) return;
+        for(auto it=pending.begin();it!=pending.end();) {
+            if(now>=it->second.until) it=pending.erase(it);
+            else ++it;
+        }
+        next_sweep=now+1000000;
+    }
+    void forget(const Flow& f) {
+        pending.erase(uint64_t(f.id)*2);
+        pending.erase(uint64_t(f.id)*2+1);
+    }
     unsigned serial=0, number=0;
 
     Flow& track(Packet &p, string protocol, bool syn, uint32_t seq) {
         auto key=protocol+" "+std::min(p.src,p.dst)+" "+std::max(p.src,p.dst);
-        if(flows.size()>=2048 && !flows.contains(key)) flows.clear();
+        if(flows.size()>=2048 && !flows.contains(key)) {flows.clear(); pending.clear();}
         auto &f=flows[key];
         if(!f.id || p.ts<f.last || p.ts-f.last>120000000 ||
            (syn && (f.origin!=p.src || f.isn!=seq || f.opened))) {
+            if(f.id) forget(f);
             f=Flow{};
             f.id=++serial;
             f.origin=p.src;
@@ -186,37 +219,97 @@ class Decoder {
             int type=u16(hello,i), len=u16(hello,i+2);
             i+=4;
             if(i+len>hello.size()) break;
-            if(type==0 && len>=6 && u16(hello,i)==len-2 && !u8(hello,i+2) && u16(hello,i+3)==len-5)
+            if(type==0 && len>=6 && len<=258 && u16(hello,i)==len-2 && !u8(hello,i+2) && u16(hello,i+3)==len-5)
                 return string(hello.substr(i+5,len-5));
             i+=len;
         }
         return "";
     }
 
-    // Retain only one unfinished, in-order TLS record per direction.
-    static bool tls(Packet &p, Buf bytes, Flow &f, uint32_t seq) {
-        auto &q=f.pending[p.src==f.origin ? 0 : 1];
-        if(!q.data.empty() && q.next!=seq) {q=Pending{}; return false;}
-        string joined;
-        size_t n=bytes.size();
-        if(!q.data.empty()) {
-            joined=q.data;
-            joined+=bytes;
-            bytes=joined;
-            p.peer=q.first;
-            p.context="Continues TLS record from #"+to_string(q.first);
-            q=Pending{};
+    // A prefix alone is only a reason to wait, never proof of a protocol.
+    static bool prefix(Buf data, Buf marker) {
+        return data.starts_with(marker) || marker.starts_with(data);
+    }
+
+    static bool dhcp(Packet& p, Buf b, bool reply) {
+        WireDhcp h;
+        if(!WireDhcp::read(b,h) || h.f_op!=(reply?2u:1u) || h.f_hardware!=1 ||
+           h.f_hwlen!=6 || h.f_cookie!=0x63825363) return false;
+        unsigned message=0;
+        bool end=false;
+        for(size_t pos=240;pos<b.size();) {
+            int code=u8(b,pos++);
+            if(!code) continue;
+            if(code==255) {end=true;break;}
+            if(pos==b.size()) return false;
+            size_t n=u8(b,pos++);
+            if(pos+n>b.size()) return false;
+            if(code==53) {
+                if(message || n!=1) return false;
+                message=u8(b,pos);
+                if(!message) return false;
+            }
+            pos+=n;
         }
+        if(!message || !end) return false;
+        string type;
+        if(!reply && message==1) type="DISCOVER";
+        else if(!reply && message==3) type="REQUEST";
+        else if(reply && message==2) type="OFFER";
+        else if(reply && message==5) type="ACK";
+        else if(reply && message==6) type="NAK";
+        else return false;
+        string detail=type+" / XID 0x"+hex(h.f_xid,8);
+        p.set("DHCP_"+type,detail);
+        p.layer("DHCP",b.size(),detail);
+        return true;
+    }
+
+    static bool ntp(Packet& p, Buf b, Flow& f, unsigned sport, unsigned dport) {
+        WireNtp h;
+        if(!WireNtp::read(b,h) || b.size()%4 || h.f_stratum>16) return false;
+        unsigned version=(h.f_flags>>3)&7, mode=h.f_flags&7;
+        if(version!=3 && version!=4) return false;
+        string detail="NTP v"+to_string(version);
+        if(mode==3 && dport==123 && h.f_stratum==0 && !h.f_origin_hi && !h.f_origin_lo) {
+            f.request=(h.f_transmit_hi || h.f_transmit_lo)?p.id:0;
+            f.origin=p.src;
+            f.time_hi=h.f_transmit_hi; f.time_lo=h.f_transmit_lo;
+            detail+=" / Client request";
+            p.set("NTP_REQUEST",detail);
+        } else if(mode==4 && sport==123 && (h.f_transmit_hi || h.f_transmit_lo)) {
+            if(f.request && p.dst==f.origin && h.f_origin_hi==f.time_hi && h.f_origin_lo==f.time_lo) {
+                p.peer=f.request;
+                p.context="Origin timestamp matches request #"+to_string(f.request);
+                f.request=0;
+            }
+            detail+=" / Server reply / Stratum "+to_string(h.f_stratum);
+            p.set("NTP_REPLY",detail);
+        } else return false;
+        p.layer("NTP",b.size(),detail);
+        return true;
+    }
+
+    // A confirmed TLS flow stays opaque. Retain only an unfinished record,
+    // including partial five-byte headers after a complete record.
+    static bool tls(Packet &p, Buf bytes, Flow &f, size_t n, size_t& keep) {
         string note, op;
         int count=0;
-        WireTls record;
-        while(WireTls::read(bytes,record)) {
-            int kind=record.f_kind, len=record.f_length;
-            if(kind<20 || kind>23 || record.f_major!=3 || record.f_minor>3 || len>18432) break;
-            if(!f.tls && (kind!=22 || len<38 || bytes.size()<6 ||
-                (u8(bytes,5)!=1 && u8(bytes,5)!=2))) break;
-            if(bytes.size()<size_t(5+len)) {
-                q={string(bytes),uint32_t(seq+n),p.peer?p.peer:p.id};
+        while(!bytes.empty()) {
+            int kind=u8(bytes,0);
+            if(kind<20 || kind>23 || (!f.tls && kind!=22) ||
+               (bytes.size()>=2 && u8(bytes,1)!=3) || (bytes.size()>=3 && u8(bytes,2)>3)) break;
+            WireTls record;
+            if(!WireTls::read(bytes,record) || (!f.tls && bytes.size()==5)) {
+                keep=bytes.size();
+                if(op.empty()) {op="TCP_PART"; note="Partial record header";}
+                else note+=" / next header split";
+                break;
+            }
+            unsigned len=record.f_length;
+            if(len>18432 || (!f.tls && (len<38 || (u8(bytes,5)!=1 && u8(bytes,5)!=2)))) break;
+            if(bytes.size()<5+len) {
+                keep=bytes.size();
                 if(op.empty()) {
                     op="TLS_PART";
                     note=to_string(bytes.size())+" of "+to_string(5+len)+" record bytes";
@@ -225,7 +318,7 @@ class Decoder {
             }
             auto body=bytes.substr(5,len);
             if(kind==22 && len>=38 && (u8(body,0)==1 || u8(body,0)==2) &&
-                (u32(body,0)&0xffffff)==unsigned(len-4) && u8(body,4)==3) {
+                (u32(body,0)&0xffffff)==len-4 && u8(body,4)==3) {
                 f.tls=true;
                 bool client=u8(body,0)==1;
                 op=client?"TLS_CLIENT":"TLS_SERVER";
@@ -245,37 +338,173 @@ class Decoder {
         }
         if(op.empty()) return false;
         if(count>1) note+=" / "+to_string(count)+" records";
-        if(p.context.empty() && !f.host.empty() && op!="TLS_CLIENT")
-            p.context="Server name seen in ClientHello: "+f.host;
+        if(!f.host.empty() && op!="TLS_CLIENT") p.context="Server name seen in ClientHello: "+f.host;
         p.set(op,note);
-        p.layer("TLS",n,note);
+        p.layer(op=="TCP_PART"?"Payload":"TLS",n,note);
         return true;
     }
 
-    static bool http(Packet &p, Buf b, Flow &f) {
+    static bool text_protocol(Packet &p, Buf b, Flow &f, size_t n, size_t& keep) {
+        bool ssh=prefix(b,"SSH-2.0-") || prefix(b,"SSH-1.99-");
+        bool status=prefix(b,"HTTP/1.1 ") || prefix(b,"HTTP/1.0 ");
+        string method;
+        for(auto word:{"GET ","HEAD ","POST ","PUT ","DELETE ","OPTIONS ","PATCH "})
+            if(prefix(b,word)) {method=word;break;}
+        if(method.empty() && !ssh && !status) return false;
         auto end=b.find("\r\n");
-        if(end==Buf::npos || end>2048) return false;
+        size_t limit=ssh?253:2048;
+        if(end==Buf::npos) {
+            if(b.size()>limit+1 || b.find('\n')!=Buf::npos) return false;
+            keep=b.size();
+            p.set("TCP_PART","Waiting for the end of the first line");
+            p.layer("Payload",n,p.evidence);
+            return true;
+        }
+        if(end>limit) return false;
         auto line=b.substr(0,end);
-        string detail(line);
-        if(line.starts_with("GET ") && (line.ends_with(" HTTP/1.1") || line.ends_with(" HTTP/1.0")) && line.size()>13) {
-            auto path=line.substr(4,line.size()-13);
-            f.resource=string(path.substr(0,path.find('?')));
+        for(unsigned char c:line) if(c<32 || c>126) return false;
+        if(ssh) {
+            auto banner=line.substr(0,line.find(' '));
+            if(banner.size()<=(line.starts_with("SSH-2.0-")?8u:9u)) return false;
+            p.set("SSH_BANNER",string(banner));
+            p.layer("SSH",n,p.evidence);
+            return true;
+        }
+        if(!method.empty() && line.size()>method.size()+9 &&
+           (line.ends_with(" HTTP/1.1") || line.ends_with(" HTTP/1.0"))) {
+            auto path=line.substr(method.size(),line.size()-method.size()-9);
+            if(!path.starts_with("/") && !(method=="OPTIONS " && path=="*")) return false;
+            if(path.find(' ')!=Buf::npos) return false;
+            f.resource=method+string(path.substr(0,path.find_first_of("?#")));
             f.request=p.id;
             f.origin=p.src;
-            detail="GET "+f.resource+" "+string(line.substr(line.size()-8));
-            p.set("HTTP_GET",detail);
-        } else if(line.size()>=12 && (line.starts_with("HTTP/1.1 ") || line.starts_with("HTTP/1.0 ")) &&
-                  line.find_first_not_of("0123456789",9)>=12 && (line.size()==12 || line[12]==' ')) {
-            auto status=line.substr(9,3);
-            p.set(status=="404"?"HTTP_404":status[0]=='2'?"HTTP_2XX":"HTTP_STATUS",detail);
+            p.set(method=="GET "?"HTTP_GET":method=="POST "?"HTTP_POST":"HTTP_METHOD",
+                  f.resource+" "+string(line.substr(line.size()-8)));
+        } else if(status && line.size()>=12 && line.find_first_not_of("0123456789",9)>=12 &&
+                  line[9]>='1' && line[9]<='5' && (line.size()==12 || line[12]==' ')) {
+            auto code=line.substr(9,3);
+            p.set(code=="404"?"HTTP_404":code[0]=='2'?"HTTP_2XX":"HTTP_STATUS",string(line));
             if(f.request && f.origin==p.dst) {
                 p.peer=f.request;
-                p.context="Response to GET "+f.resource+" in #"+to_string(f.request);
-                if(status[0]!='1') f.request=0;
+                p.context="Response to "+f.resource+" in #"+to_string(f.request);
+                if(code[0]!='1') f.request=0;
             }
         } else return false;
-        p.layer("HTTP",b.size(),detail);
+        p.layer("HTTP",n,p.evidence);
         return true;
+    }
+
+    bool application(Packet& p, Buf b, Flow& f, size_t n, size_t& keep, bool resolver, const string& dst) {
+        if(tls(p,b,f,n,keep)) return true;
+        if(f.tls) return false;
+        if(resolver) {
+            if(b.size()<2 || (u16(b,0)>=17 && u16(b,0)<=24574 && b.size()<size_t(u16(b,0)+2))) {
+                keep=b.size();
+                p.set("TCP_PART","Waiting for length-prefixed message");
+                p.layer("Payload",n,p.evidence);
+                return true;
+            }
+            if(b.size()==size_t(u16(b,0)+2) && dns(p,b.substr(2),f,dst)) {
+                p.layers.back().size=n;
+                return true;
+            }
+        }
+        return text_protocol(p,b,f,n,keep);
+    }
+
+    // Positions are relative to the first unconsumed sequence byte. Unsigned
+    // subtraction handles wrap. No classification crosses an unfilled gap.
+    void stream(Packet& p, Buf data, Flow& f, uint32_t seq, bool resolver, const string& dst) {
+        int direction=p.src<p.dst?0:1;
+        auto& cursor=f.cursor[direction];
+        uint64_t key=uint64_t(f.id)*2+direction;
+        if(cursor.until && p.ts>=cursor.until) {
+            pending.erase(key);
+            cursor=Cursor{};
+        }
+        if(!cursor.started) cursor={seq,true};
+        string tcp_detail=p.layers.back().detail;
+        auto limit=[&] {
+            pending.erase(key);
+            cursor={seq+uint32_t(data.size()),true};
+            p.set("TCP_LIMIT","Reassembly budget reached");
+            p.layer("Payload",data.size(),p.evidence);
+        };
+        auto repeat=[&] {
+            p.set("TCP_REPEAT","No new sequence bytes");
+            p.layer("Payload",data.size(),p.evidence);
+        };
+        uint32_t offset=seq-cursor.next;
+        if(offset>=0x80000000u) {
+            uint32_t old=cursor.next-seq;
+            if(old>=data.size()) {repeat();return;}
+            p.layer("Payload",old,"Earlier sequence range");
+            data.remove_prefix(old);
+            seq=cursor.next;
+            offset=0;
+        }
+        Buf bytes=data;
+        unsigned first=0;
+        auto it=pending.find(key);
+        if(offset || it!=pending.end()) {
+            if(offset>max_buffer || offset+data.size()>max_buffer ||
+               (it==pending.end() && pending.size()>=max_streams)) {limit();return;}
+            auto& q=pending[key];
+            if(q.data.size()<offset+data.size()) {
+                q.data.resize(offset+data.size());
+                q.present.resize(q.data.size());
+            }
+            bool added=false;
+            for(size_t i=0;i<data.size();++i) {
+                size_t pos=offset+i;
+                if(q.present[pos]) {
+                    if(q.data[pos]==data[i]) continue;
+                    cursor.next+=uint32_t(q.data.size());
+                    cursor.until=0;
+                    pending.erase(key);
+                    p.set("TCP_CONFLICT","Overlap disagrees with buffered data");
+                    p.layer("Payload",data.size(),p.evidence);
+                    return;
+                }
+                q.present[pos]=1;
+                q.data[pos]=data[i];
+                ++q.filled;
+                added=true;
+            }
+            if(!added) {repeat();return;}
+            if(q.frames.size()>=max_parts) {limit();return;}
+            q.frames.push_back(p.id);
+            q.until=cursor.until=p.ts+stream_timeout;
+            if(q.filled!=q.data.size()) {
+                p.set("TCP_GAP",to_string(q.data.size()-q.filled)+" sequence bytes still missing");
+                p.layer("Payload",data.size(),p.evidence);
+                return;
+            }
+            bytes=q.data;
+            first=q.frames.front();
+        }
+        size_t keep=0;
+        if(!application(p,bytes,f,data.size(),keep,resolver,dst)) {
+            p.set("TCP_DATA",tcp_detail);
+            p.layer("Payload",data.size(),"Unclassified data");
+        } else if(first) {
+            if(!p.peer) p.peer=first;
+            for(unsigned id:pending[key].frames)
+                if(id!=p.id && id!=p.peer) p.extra_frames.push_back(id);
+            string link=p.layers.back().name=="TLS"?"Continues TLS record from #":"Joins stream bytes with #";
+            if(!p.context.empty() && !p.context.starts_with("Server name seen")) link=p.context+" / "+link;
+            p.context=link+to_string(first);
+        }
+        cursor.next+=uint32_t(bytes.size()-keep);
+        if(!keep) { cursor.until=0; pending.erase(key);return; }
+        if(keep==bytes.size() && first) return;
+        if(!first && pending.size()>=max_streams) {p.set("TCP_LIMIT","No free reassembly slot");cursor.next+=uint32_t(keep);return;}
+        Pending next;
+        next.frames.push_back(p.id); next.filled=keep;
+        next.until=cursor.until=p.ts+stream_timeout;
+        next.data=string(bytes.substr(bytes.size()-keep));
+        next.present=string(keep,1);
+        pending[key]=std::move(next);
     }
 
     void decode(Packet &p, Buf b, unsigned link) {
@@ -396,6 +625,8 @@ class Decoder {
             auto &f=track(p,"UDP",false,0);
             b=b.substr(8,len-8);
             if((sport==53 || dport==53) && dns(p,b,f,dst)) return;
+            if(!ipv6 && ((sport==67 && dport==68) || (sport==68 && dport==67)) && dhcp(p,b,sport==67)) return;
+            if((sport==123 || dport==123) && ntp(p,b,f,sport,dport)) return;
             p.set("UDP_DATA",ports+" / "+to_string(b.size())+" payload bytes");
             if(!b.empty()) p.layer("Payload",b.size(),"Unknown application");
             return;
@@ -413,11 +644,14 @@ class Decoder {
         p.layer("TCP",h,detail);
         auto &f=track(p,"TCP",syn&&!a,seq);
         b.remove_prefix(h);
+        int direction=p.src<p.dst?0:1;
+        if(syn && !f.cursor[direction].started) f.cursor[direction]={seq+1,true};
         if(rst) {
             if(!f.opened && f.syn && a && ack==f.isn+1 && p.dst==f.origin) {
                 p.set("TCP_REFUSED",detail);
                 p.peer=f.syn; p.context="Reset answers SYN #"+to_string(f.syn);
             } else p.set("TCP_RESET",detail);
+            forget(f);
             f.id=0;
         } else if(syn && !a) {
             f.syn=p.id; f.isn=seq;
@@ -437,8 +671,9 @@ class Decoder {
             bool opening=!f.opened && f.synack && a && p.src==f.origin && seq==f.isn+1 && ack==f.peer_isn+1;
             if(opening) f.opened=true;
             if(!b.empty()) {
-                if(tls(p,b,f,seq) || (!f.tls && http(p,b,f))) return;
-                p.set("TCP_DATA",detail);
+                stream(p,b,f,seq,sport==53 || dport==53,dst);
+                if(fin) pending.erase(uint64_t(f.id)*2+direction);
+                return;
             } else if(fin) p.set("TCP_FIN",detail);
             else if(opening) {
                 p.set("TCP_OPEN",detail); p.peer=f.synack;
@@ -446,6 +681,7 @@ class Decoder {
             } else if(a) p.set("TCP_ACK",detail);
             else p.set("OTHER",detail);
         }
+        if(fin) pending.erase(uint64_t(f.id)*2+direction);
         if(!b.empty()) p.layer("Payload",b.size(),"Unclassified data");
     }
 
@@ -454,6 +690,7 @@ public:
         Packet p;
         p.id=++number;
         p.ts=timestamp_us;
+        expire(p.ts);
         if(bytes.size()!=wire_length || bytes.size()>262144)
             p.set("INCOMPLETE","Capture shorter than wire length");
         else decode(p,bytes,link);

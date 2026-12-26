@@ -1,6 +1,10 @@
 #include "host.hpp"
 #include <httplib.h>
+#ifdef __linux__
 #include <sys/random.h>
+#elif defined(_WIN32)
+#include <bcrypt.h>
+#endif
 #include <deque>
 #include <condition_variable>
 #include <thread>
@@ -26,7 +30,14 @@ static string hex(string_view bytes) {
 
 static string token() {
     char bytes[32];
+#ifdef _WIN32
+    if (BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(bytes),sizeof bytes,BCRYPT_USE_SYSTEM_PREFERRED_RNG))
+        throw Error("Cannot create local session key.");
+#elif defined(__APPLE__)
+    arc4random_buf(bytes,sizeof bytes);
+#else
     if (getrandom(bytes, sizeof bytes, 0) != sizeof bytes) throw Error("Cannot create local session key.");
+#endif
     return hex({bytes, sizeof bytes});
 }
 
@@ -107,7 +118,7 @@ class Capture {
         try {
             header.resize(24);
             if (fread(header.data(), 1, 24, in) != 24 || little32(header, 0) != 0xa1b2c3d4)
-                throw Error("Capture did not start. Check the device, libpcap and helper permissions.");
+                throw Error("Capture did not start. Check libpcap or Npcap and device permissions.");
             for (;;) {
                 string record(16, 0);
                 size_t got = fread(record.data(), 1, 16, in);
@@ -168,6 +179,7 @@ public:
         if (!queue.empty()) changed.wait_for(guard, 60ms, [&]{
             return done || bytes >= 512*1024 || queue.size() >= 1024;
         });
+        res.set_header("X-Censorate-Stats", source.telemetry().dump());
         res.set_header("X-Censorate-Dropped", std::to_string(dropped));
         if (queue.empty()) {
             if (!problem.empty()) reply(res, 400, {{"error",problem}});

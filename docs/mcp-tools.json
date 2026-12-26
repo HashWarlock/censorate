@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "capture_summary",
-      "description": "Count packets, flows, protocols and operations in the retained window. Protocol counts can overlap.",
+      "description": "Count packets, flows, protocols and operations in the retained window. Protocol counts can overlap. Live captureStats are session-wide libpcap counters and delivered frames. Null means unreported. Do not add drop counters or infer loss from TCP sequence gaps.",
       "inputSchema": {
         "type": "object",
         "properties": {},

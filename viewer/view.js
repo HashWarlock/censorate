@@ -1,11 +1,11 @@
 const $ = id=>document.getElementById(id);
-let rows=[],capture,lab=false,visible=[],highlights=[],current,selected=-1,hexMode=false,page=0,tab='all',flowId=0,idx=0,timer=null;
+let rows=[],capture,lab=false,visible=[],highlights=[],current,selected=-1,hexMode=false,page=0,linksPage=0,tab='all',flowId=0,idx=0,timer=null;
 const byFlow=new Map(), order=new Map();
 
 const esc = x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const mono="Consolas, 'Liberation Mono', monospace", sans=mono;
 const bg='#0a1014', card='#0e161b', line='#354952', white='#f2f6fc', muted='#98aeb6', mint='#6bf2b9';
-const colors={Ethernet:'#64baff',IPv4:'#b69afa',IPv6:'#b69afa',UDP:'#ffc471',ICMP:'#ef9bf3',ICMPv6:'#ef9bf3',TCP:'#ffc471',DNS:mint,HTTP:mint,TLS:mint,ARP:'#6de0ed',Payload:'#fd9a87'};
+const colors={Ethernet:'#64baff',IPv4:'#b69afa',IPv6:'#b69afa',UDP:'#ffc471',ICMP:'#ef9bf3',ICMPv6:'#ef9bf3',TCP:'#ffc471',DNS:mint,HTTP:mint,TLS:mint,ARP:'#6de0ed',SSH:'#72d7ed',DHCP:'#9bb9ff',NTP:'#e1a6ff',Payload:'#fd9a87'};
 const color=name=>colors[name]||'#a6b3c2';
 const tag=p=>p.op==='INCOMPLETE'?'SHORT':p.op.split('_')[0], pad=n=>'#'+String(n).padStart(3,'0');
 const time=p=>p.untimed?'n/a':((p.us-(capture.startUs??rows[0].us))/1000).toFixed(2);
@@ -13,9 +13,9 @@ const integer=n=>n.toLocaleString('en-US');
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const lookup=id=>rows[id-rows[0].id];
 const first=op=>rows.find(r=>r.op===op);
-const short={DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
+const short={TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
 function brief(p) {
-  if(p.op==='HTTP_GET')return p.evidence.split(' ').slice(0,2).join(' ');
+  if(['HTTP_GET','HTTP_POST','HTTP_METHOD'].includes(p.op))return p.evidence.split(' ').slice(0,2).join(' ');
   if(p.op==='HTTP_2XX')return p.evidence.slice(9);
   if(p.op==='TCP_FIN' && !p.evidence.includes('FIN+ACK'))return 'FIN';
   return short[p.op]||p.title;
@@ -177,6 +177,24 @@ function exchange(p){
   let note=p.context||clip(origin,19)+' ↔ '+clip(remote,19);
   if(!p.flow) note=p.evidence||'No flow assigned';
   if(broadcast) note='Local broadcast from '+origin;
+  if(p.additionalFrames?.length){
+    // Keep provenance separate from the byte ranges of the selected frame.
+    const ids=[p.related,...p.additionalFrames], start=linksPage*4;
+    if(note.startsWith('Joins stream bytes')||note.startsWith('Continues TLS record'))note='Earlier TCP segments · '+ids.length;
+    s+=txt(818,670,clip(note,46),15,muted);
+    for(const [i,id] of ids.slice(start,start+4).entries()){
+      const x=818+84*i, present=lookup(id);
+      const link=box(x,675,80,24,present?'#193535':'#18242a',3)+
+        txt(x+40,692,pad(id),15,present?mint:muted,600,mono,'middle');
+      s+=present?action('jump',id,'Go to evidence frame '+id,link):link;
+    }
+    if(ids.length>4){
+      const more=start+4<ids.length;
+      s+=action('links',more?linksPage+1:0,'Show more evidence frames',
+        box(1154,675,86,24,'#1b2b32',3)+txt(1197,692,more?'More →':'← First',15,mint,600,mono,'middle'));
+    }
+    return s;
+  }
   const parts=wrap(clip(note,88),422,15,sans);
   let msg=box(808,652,440,47,'transparent',1);
   parts.slice(0,2).forEach((part,i)=>msg+=txt(818,parts.length>1?671+18*i:681,part,15,linked?mint:muted));
@@ -212,8 +230,11 @@ function interpret(p){
   if(p.op==='DNS_ANSWER' && query) meaning='The resolver returned '+evidence[3]+' as the IPv4 address for '+query+'.';
   if(p.op==='DNS_NX' && query) meaning='The resolver reports that '+query+' does not exist. The lookup failed at the DNS layer.';
   if(p.op==='HTTP_GET') meaning='The client asks for '+p.evidence.split(' ')[1]+'. The HTTP method and path are visible in the request line.';
-  if(p.op==='HTTP_404' && lookup(p.related)) meaning='The server received the request for '+lookup(p.related).evidence.split(' ')[1]+' and returned 404. The connection worked.';
-  if(p.op==='TLS_CLIENT' && p.related && p.evidence.includes('SNI')) meaning='The ClientHello spans TCP segments. These final '+p.layers.at(-1).n+' bytes complete the record and let us read the server name.';
+  if(p.op==='HTTP_GET' && p.related)meaning='This frame completes GET '+p.evidence.split(' ')[1]+' across '+(2+(p.additionalFrames?.length||0))+' TCP segments. The byte ranges below belong to this frame.';
+  if(p.op==='HTTP_404' && ['HTTP_GET','HTTP_POST','HTTP_METHOD'].includes(lookup(p.related)?.op)) meaning='The server received the request for '+lookup(p.related).evidence.split(' ')[1]+' and returned 404. The connection worked.';
+  if(p.op==='TLS_CLIENT' && p.related && p.evidence.includes('SNI')) meaning='The ClientHello spans TCP segments. This frame completes the record and reveals the server name.';
+  if(p.op==='TCP_GAP')meaning=p.evidence+'. The stream may still arrive out of order.';
+  if(p.op==='TCP_REPEAT')meaning='This range was already observed. It may be a retransmission or a duplicate capture.';
   if(p.op==='TCP_REFUSED') meaning='A reset answers the opening SYN on port '+p.src.split(':').at(-1)+'. The connection failed before an application request could be sent.';
   if(p.op==='UDP_DATA' && p.dst.endsWith(':443')) meaning='Port 443 is common for QUIC, but these bytes do not establish the application protocol.';
   if(!safeText(meaning)) meaning=p.meaning;
@@ -280,7 +301,7 @@ function paint(){
 function pick(i){
   if(!visible.length)return;
   idx=Math.max(0,Math.min(i,visible.length-1));
-  current=visible[idx]; selected=-1;page=0;
+  current=visible[idx]; selected=-1;page=0;linksPage=0;
   draw();
 }
 function applyList(items,preferred){
@@ -391,6 +412,7 @@ function activate(el){
   const n=Number(el.dataset.i);
   switch(el.dataset.action){
     case 'jump': choose(n);return;
+    case 'links':linksPage=n;break;
     case 'page':page=Math.max(0,Math.min(Math.ceil(current.size/96)-1,page+n));break;
     case 'mode':hexMode=!!n;selected=-1;page=0;break;
     case 'layer':selected=selected===n?-1:n;hexMode=selected!==-1;

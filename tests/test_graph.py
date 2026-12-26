@@ -110,6 +110,14 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(replies[None]['error']['code'], -32700)
         self.assertEqual(replies[8]['result'], {})
 
+    def test_reassembly_links(self):
+        node,edges=native([('memory_get',{'id':'packet:12'}),
+                           ('memory_neighbors',{'id':'packet:12'})],'--pcap','sample/streams.pcap')
+        self.assertEqual(node['structuredContent']['evidence'],'GET /order HTTP/1.1')
+        links={(x['relation'],x['peer']['id']) for x in edges['structuredContent']['items']}
+        self.assertIn(('related_to','packet:10'),links)
+        self.assertIn(('reassembled_from','packet:11'),links)
+
     def test_bounded_requests(self):
         lines = ['['*100+']'*100, 'x'*70000, rpc('ping','ok')]
         out = subprocess.check_output(['build/censorate','mcp'],text=True,

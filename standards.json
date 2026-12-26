@@ -1,9 +1,9 @@
 {
   "philosophy": [
-    "Restrict Linux device access to the libpcap helper. Never compile a capture or execute its contents.",
+    "Restrict local device access to the libpcap or Npcap helper. Never compile a capture or execute its contents.",
     "Generate checked C++23 wire readers at build time. Parse variable lengths and relate packets in one decoder per stream.",
     "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly.",
-    "Build, package and run the Linux product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device."
+    "Build, package and run the native product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device."
   ],
   "apply": [
     "architecture",

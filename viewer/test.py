@@ -5,6 +5,7 @@ from struct import pack, unpack_from
 from playwright.sync_api import sync_playwright
 import json
 import sys
+import subprocess
 
 source=Path('sample/traffic.pcap').read_bytes()
 frames=[]
@@ -128,6 +129,25 @@ def browser_test(p):
     load('literal-<svg>.pcap',classic(1,[header+payload]))
     assert p.evaluate("current.op==='HTTP_GET' && document.querySelectorAll('[onload]').length===0")
     print('IPv6 Echo correlation, AAAA resolution, literal handling OK')
+    sys.path.insert(0,str(Path('tests').resolve()))
+    from test_stream import encode,packet
+    sample=Path('sample/streams.pcap').read_bytes()
+    events=subprocess.check_output(['build/analyze'],input=sample)
+    load('streams.pcap',sample)
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==list(map(json.loads,events.splitlines()))
+    assert p.evaluate("rows.at(-1).op==='HTTP_GET' && rows.at(-2).op==='TCP_GAP'")
+    p.keyboard.press('End')
+    p.screenshot(path='build/streams-ui.png',full_page=True)
+    for n in (10,11):
+        p.locator(f'#screen [aria-label="Go to evidence frame {n}"]').click()
+        assert p.evaluate('current.id')==n
+        p.keyboard.press('End')
+    load('many.pcap',encode([packet(bytes([c]),100+i) for i,c in enumerate(b'GET / HTTP/1.1\r\n')]))
+    p.keyboard.press('End')
+    p.locator('#screen [data-action=links]').click()
+    p.locator('#screen [aria-label="Go to evidence frame 5"]').click()
+    assert p.evaluate('current.id===5')
+    print('Reordered TCP, partial DNS, HTTP, NTP, DHCP and SSH match the native decoder')
     load('large.pcap',source[:24]+source[24:]*1000)
     assert p.evaluate('rows.length===48000')
     p.keyboard.press('End')

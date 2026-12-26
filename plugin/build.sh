@@ -11,10 +11,12 @@ fi
 case ${2:-native} in
     native) target=; flags=; name=ftlc-censorate ;;
     wasm) target=wasm32-wasi; flags="-DFTL_ARCH_WASM32 -DFTL_OS_WASI"; name=ftlc-censorate-wasm ;;
-    *) echo 'Expected native or wasm' >&2; exit 2 ;;
+    x64-windows) target=$2; flags="-DFTL_ARCH_X64 -DFTL_OS_WINDOWS"; name=ftlc-censorate-$2 ;;
+    a64-macos) target=$2; flags="-DFTL_ARCH_A64 -DFTL_OS_MACOS"; name=ftlc-censorate-$2 ;;
+    *) echo 'Expected native, wasm, x64-windows or a64-macos' >&2; exit 2 ;;
 esac
 compiler=${BOOTSTRAP:-g++}
-if [ "$name" = ftlc-censorate-wasm ]; then compiler="$root/build/ftlc-censorate"; fi
+if [ -n "$target" ]; then compiler="$root/build/ftlc-censorate"; fi
 gen="$root/build/$name-gen"
 mkdir -p "$gen"
 cd "$src"

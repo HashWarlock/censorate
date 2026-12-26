@@ -1,0 +1,76 @@
+{
+  "source": "libpcap offline fixture",
+  "runs": [
+    {
+      "bytes": 6614000,
+      "captureStats": {
+        "captureDrops": null,
+        "delivered": 48000,
+        "interfaceDrops": null,
+        "received": null
+      },
+      "decoded": 48000,
+      "megabitsPerSecond": 62.17352809592089,
+      "packetsPerSecond": 56401.74910425239,
+      "scope": "all",
+      "seconds": 0.851037437
+    },
+    {
+      "bytes": 6614000,
+      "captureStats": {
+        "captureDrops": null,
+        "delivered": 48000,
+        "interfaceDrops": null,
+        "received": null
+      },
+      "decoded": 48000,
+      "megabitsPerSecond": 63.02008032335151,
+      "packetsPerSecond": 57169.71302390521,
+      "scope": "all",
+      "seconds": 0.839605404
+    },
+    {
+      "bytes": 6614000,
+      "captureStats": {
+        "captureDrops": null,
+        "delivered": 48000,
+        "interfaceDrops": null,
+        "received": null
+      },
+      "decoded": 48000,
+      "megabitsPerSecond": 62.03678637220262,
+      "packetsPerSecond": 56277.70157744416,
+      "scope": "all",
+      "seconds": 0.852913297
+    },
+    {
+      "bytes": 6614000,
+      "captureStats": {
+        "captureDrops": null,
+        "delivered": 48000,
+        "interfaceDrops": null,
+        "received": null
+      },
+      "decoded": 48000,
+      "megabitsPerSecond": 61.70313043121684,
+      "packetsPerSecond": 55975.02004646221,
+      "scope": "all",
+      "seconds": 0.857525374
+    },
+    {
+      "bytes": 6614000,
+      "captureStats": {
+        "captureDrops": null,
+        "delivered": 48000,
+        "interfaceDrops": null,
+        "received": null
+      },
+      "decoded": 48000,
+      "megabitsPerSecond": 65.13033681822814,
+      "packetsPerSecond": 59084.06726782112,
+      "scope": "all",
+      "seconds": 0.812401756
+    }
+  ],
+  "medianPacketsPerSecond": 56401.74910425239
+}

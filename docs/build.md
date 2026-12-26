@@ -86,10 +86,28 @@ make native-live
 
 The [integration test](../tests/native.py) streams fresh PCAP through libpcap over a named pipe, checks the agent graph while input is open, then verifies the TUI and re-exported bytes. The separate `python3 -m local.test_live` compatibility suite requires dumpcap. See [verification](verification.md) and the [live lab](../live/README.md). To regenerate the reference PCAP, use `make demo` in a working copy. This replaces the files in `sample/`. The benchmark script updates `sample/benchmark.json`. Exact packet timing and TLS segmentation vary.
 
+## Profile the native pipeline
+
+Run `make native-benchmark` on Linux to repeat the 48-frame test trace 1,000 times per run through the isolated libpcap reader, native FTLC decoder and JSON counter. The harness checks delivered frames and captured bytes over five runs. It uses the name `lo` for input validation and opens only the lab file. Like `native-test` it needs local interface enumeration. No device privileges are required. Use [the profile command](../native/README.md#measure-a-session) to measure actual traffic separately.
+
+## Cross-compile the native previews
+
+On the same Linux machine install `file` and the official Zig 0.15.2 toolchain. Put `zig` on PATH or export `ZIG` as its absolute path. Use the checked-in WebAssembly module or run `make wasm` after decoder changes.
+
+```sh
+make dist-windows
+make dist-macos
+```
+
+These commands build the Windows x64 and macOS 13+ arm64 previews. `plugin/build.sh` builds a target compiler from the pinned FTLC tree for each analyzer. `native/cross.sh` uses Zig C++23 for the host and separate helper. If the `pcap/` and `nlohmann/` headers are outside `/usr/include`, set `CROSS_INCLUDE` to their common parent. Avoid globally injecting host system headers when cross-compiling. Set `ZIG_HOME` for nonstandard toolchain layouts so packaging can locate Zig's LICENSE and lib directory.
+
+The helper loads Npcap from the Windows system directory or the macOS system libpcap by absolute path. Neither driver nor library is redistributed. The unsigned previews require tests on the target OS. Extract into a clean directory, compare the sample analysis with `sample/events.jsonl`, replay the sample in `ui`, verify the MCP request link for frame 20 and run the [loopback check](../native/README.md#check-loopback) with authorization.
+
 ## Catalog and packaging
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [Linux guide](../native/README.md) covers installation.
+- `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
+- `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.
 - For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `python3 package.py`. Review all recordings before sharing.

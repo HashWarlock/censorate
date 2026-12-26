@@ -43,9 +43,18 @@ async function refresh(){
   }finally{controls()}
 }
 function counters(s){
-  $('totals').classList.toggle('loss',!!s.dropped);
-  $('totals').textContent=(s.rate===undefined?'':integer(s.rate)+' pkt/s  ·  ')+integer(s.total)+' decoded'+(s.dropped?' · '+integer(s.dropped)+' queue drops':'');
-  $('totals').title='App queue drops exclude packets missed by the adapter or OS. The view retains up to 4,096 packets or 16 MiB.';
+  const stats=s.stats;
+  $('captureStats').hidden=!stats;
+  if(stats){
+    for(const name of ['received','delivered','captureDrops','interfaceDrops','queueDrops']){
+      const n=name==='queueDrops'?s.dropped:stats[name];
+      $(name).textContent=n==null?'—':integer(n);
+      $(name).classList.toggle('loss',name.endsWith('Drops') && n>0);
+    }
+  }
+  $('totals').classList.toggle('loss',!!(s.dropped||stats?.captureDrops||stats?.interfaceDrops));
+  $('totals').textContent=(s.rate===undefined?'':integer(s.rate)+' pkt/s  ·  ')+integer(s.total)+' decoded'+(!stats&&s.dropped?' · '+integer(s.dropped)+' queue drops':'');
+  $('totals').title='The latest capture counters include the entire session. A dash means unreported. Counters can overlap. The view retains up to 4,096 packets or 16 MiB.';
 }
 function update(s,force=false){
   if(!s.total || active!==s || (!s.following && !force))return;
@@ -104,6 +113,7 @@ function finish(s,error){
     if(rotated && !error)notify('The held packet rotated out of the live window. Showing the retained packets.');
     counters(s);
   }
+  if(!s.total)$('captureStats').hidden=true;
   active=null;
   $('state').textContent='○ IDLE';
   $('state').classList.remove('active');
@@ -144,6 +154,8 @@ async function begin(){
     worker.onerror=e=>finish(s,e.message||'The live decoder could not start.');
     worker.onmessage=({data})=>{
       if(s!==active)return;
+      if(data.stats)s.stats=data.stats;
+      if(data.heartbeat){s.dropped=data.dropped;counters(s);return}
       if(data.rows)ingest(s,data);
       else if(data.done || data.error){
         s.dropped=data.dropped??s.dropped;
@@ -175,6 +187,7 @@ $('download').onclick=()=>{
 };
 document.addEventListener('captureloaded',()=>{
   if(active)return;
+  $('captureStats').hidden=true;
   $('totals').textContent='';
   $('totals').classList.remove('loss');
   controls();

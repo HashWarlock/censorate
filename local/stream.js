@@ -1,12 +1,12 @@
 // Each worker owns one WASM instance. Feed its blocking WASI fd_read from
 // whole PCAP batches, keeping the analyzer's flow state across every poll.
 self.onmessage=async ({data:{origin,key,session,wasm}})=>{
-  let chunk,normalized,frames,cursor=0,used=0,seen=0,link,header,dropped=0;
+  let chunk,normalized,frames,cursor=0,used=0,seen=0,link,header,dropped=0,stats=null;
   let rows=[];
   const empty={};
   function emit(){
     if(!rows.length)return;
-    postMessage({rows,header,link,dropped},rows.map(r=>r.record.buffer));
+    postMessage({rows,header,link,dropped,stats},rows.map(r=>r.record.buffer));
     rows=[];
   }
   function receive(){
@@ -19,7 +19,9 @@ self.onmessage=async ({data:{origin,key,session,wasm}})=>{
       req.setRequestHeader('X-Censorate-Session',session);
       req.send();
       dropped=Number(req.getResponseHeader('X-Censorate-Dropped'));
-      if(req.status===202){emit();continue}
+      const metrics=req.getResponseHeader('X-Censorate-Stats');
+      if(metrics)stats=JSON.parse(metrics);
+      if(req.status===202){emit();if(stats)postMessage({heartbeat:true,stats,dropped});continue}
       if(req.status===204)return false;
       if(req.status!==200){
         const message=new TextDecoder().decode(req.response);
@@ -57,10 +59,10 @@ self.onmessage=async ({data:{origin,key,session,wasm}})=>{
       rows.push(row);
     });
     emit();
-    postMessage({done:true,dropped});
+    postMessage({done:true,dropped,stats});
   }catch(e){
-    if(e===empty){postMessage({done:true,dropped});return}
+    if(e===empty){postMessage({done:true,dropped,stats});return}
     emit();
-    postMessage({error:e.message||'The local capture connection closed.'});
+    postMessage({stats,dropped,error:e.message||'The local capture connection closed.'});
   }
 };

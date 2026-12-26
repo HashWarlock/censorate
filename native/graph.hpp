@@ -64,6 +64,12 @@ class Graph {
         link("endpoint", e.at("dst"), "to");
         link("operation", e.at("op"), "classified_as");
         for (auto& layer : e.at("layers")) link("protocol", layer.at("name"), "has_layer");
+        if (e.contains("additionalFrames")) {
+            for (const auto& frame : e.at("additionalFrames")) {
+                auto previous = "packet:" + frame.dump();
+                if (index.contains(previous)) edges.push_back({pid,"reassembled_from",previous});
+            }
+        }
         if (e.at("related") != 0) {
             string other = "packet:" + e.at("related").dump();
             nodes[index.at(pid)]["related_retained"] = index.contains(other);

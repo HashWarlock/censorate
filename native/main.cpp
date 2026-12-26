@@ -1,54 +1,152 @@
 #include "host.hpp"
+#include <chrono>
+#include <charconv>
 #include <iostream>
+#ifdef _WIN32
+#include <shellapi.h>
+#endif
 
 using namespace app;
-
 static constexpr char usage[] =
-    "Censorate 0.2 · Linux\n"
+    "Censorate 0.3\n"
     "  censorate ui                      Local packet viewer (default)\n"
     "  censorate interfaces              List local adapters\n"
     "  censorate capture --live DEVICE [--scope FILTER] > packets.pcap\n"
+    "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER]\n"
     "  censorate analyze [FILE|-]        FTLC decoder to JSON lines\n"
     "  censorate mcp [--pcap FILE | --live DEVICE [--scope FILTER]]\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
 
-int main(int argc, char** argv) {
+// Count completed FTLC events and captured lengths. No raw records or
+// endpoint data are saved. Time includes startup and draining the pipeline.
+static void profile(const string& device,const string& scope,unsigned seconds) {
+    using Clock=std::chrono::steady_clock;
+    auto start=Clock::now();
+    auto end=start+std::chrono::seconds(seconds);
+    Child helper("censorate-capture",{device,scope,"0"});
+    Child decoder("analyze",{"-"},fileno(helper.stream()));
+    std::jthread timer([&](std::stop_token cancel) {
+        while (!cancel.stop_requested()) {
+            if (Clock::now()>=end) {helper.stop();return;}
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    });
+    unsigned long long frames=0,bytes=0;
+    char line[65536];
+    while (fgets(line,sizeof line,decoder.stream())) {
+        bytes+=Json::parse(line).at("size").get<unsigned>();
+        ++frames;
+    }
+    timer.request_stop();
+    timer.join();
+    int decoded=decoder.wait();
+    if (decoded) helper.stop();
+    int rc=helper.wait();
+    if (rc==3) throw Error(permission_hint);
+    if (decoded || rc) throw Error("Capture or decode failed. Check permissions and the local adapter.");
+    double elapsed=std::chrono::duration<double>(Clock::now()-start).count();
+    Json report={{"scope",scope},{"seconds",elapsed},{"decoded",frames},{"bytes",bytes},
+                 {"packetsPerSecond",frames/elapsed},{"megabitsPerSecond",8.0*bytes/elapsed/1e6},
+                 {"captureStats",helper.telemetry()}};
+    std::cout << report.dump(2) << std::endl;
+}
+
+#ifdef _WIN32
+static int relay(Child& child) {
+    _setmode(_fileno(stdout),_O_BINARY);
+    char bytes[65536];
+    int n;
+    while ((n=_read(_fileno(child.stream()),bytes,sizeof bytes))>0) {
+        if (fwrite(bytes,1,n,stdout)!=size_t(n) || fflush(stdout)) return 1;
+    }
+    return n<0?1:child.wait();
+}
+#endif
+
+int main(int argc,char** argv) {
     try {
-        string mode = argc < 2 ? "ui" : argv[1];
-        if (mode == "--help" || mode == "-h") { std::cout << usage; return 0; }
-        if (geteuid() == 0 || getuid() != geteuid())
-            throw Error("Use an ordinary account. Only the capture helper needs cap_net_raw.");
-        if (mode == "ui" && argc <= 2) ui();
-        else if (mode == "viewer" && argc == 2) std::cout << viewer(false);
-        else if (mode == "interfaces" && argc == 2) {
-            for (const auto& [name, label] : devices()) std::cout << label << '\n';
-        } else if (mode == "analyze" && argc <= 3) {
-            execl((bin / "analyze").c_str(), "analyze", argc == 3 ? argv[2] : "-", nullptr);
+#ifdef _WIN32
+        int count=0;
+        auto wide=CommandLineToArgvW(GetCommandLineW(),&count);
+        if (!wide || count!=argc) throw Error("Cannot read arguments.");
+        vector<string> utf;
+        for (int i=0;i<argc;++i) utf.push_back(utf8(wide[i]));
+        LocalFree(wide);
+        for (int i=0;i<argc;++i) argv[i]=utf[i].data();
+        SetConsoleOutputCP(CP_UTF8);
+#else
+        if (geteuid()==0 || getuid()!=geteuid()) throw Error("Use an ordinary account.");
+#endif
+        string mode=argc<2?"ui":argv[1];
+        if (mode=="--help" || mode=="-h") {std::cout<<usage;return 0;}
+        if (mode=="ui" && argc<=2) ui();
+        else if (mode=="viewer" && argc==2) std::cout<<viewer(false);
+        else if (mode=="interfaces" && argc==2) {
+            for (const auto& [name,label]:devices()) {
+#ifdef _WIN32
+                std::cout<<name<<"  "<<label<<'\n';
+#else
+                std::cout<<label<<'\n';
+#endif
+            }
+        } else if (mode=="analyze" && argc<=3) {
+#ifdef _WIN32
+            bool file=argc==3 && string_view(argv[2])!="-";
+            int in=file?_wopen(utf8_path(argv[2]).c_str(),_O_RDONLY|_O_BINARY|_O_NOINHERIT):0;
+            if (in<0) throw Error("Cannot open input.");
+            Child analyzer("analyze",{"-"},in);
+            if (file) _close(in);
+            return relay(analyzer);
+#else
+            execl((bin/"analyze").c_str(),"analyze",argc==3?argv[2]:"-",nullptr);
             throw Error("Missing FTLC analyzer. Build or reinstall Censorate.");
-        } else if (mode == "capture" || mode == "mcp") {
-            string live, file, scope;
-            for (int i = 2; i < argc; i += 2) {
-                string flag = argv[i];
-                if (i+1 >= argc || !*argv[i+1]) throw Error(usage);
-                if (flag == "--live" && live.empty() && file.empty()) live = argv[i+1];
-                else if (flag == "--pcap" && mode == "mcp" && file.empty() && live.empty()) file = argv[i+1];
-                else if (flag == "--scope" && scope.empty()) scope = argv[i+1];
-                else throw Error(usage);
+#endif
+        } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
+            string live,file,scope;
+            unsigned seconds=0;
+            for (int i=2;i<argc;i+=2) {
+                string flag=argv[i];
+                if (i+1>=argc || !*argv[i+1]) throw Error(usage);
+                if (flag=="--live" && live.empty() && file.empty()) live=argv[i+1];
+                else if (flag=="--pcap" && mode=="mcp" && file.empty() && live.empty()) file=argv[i+1];
+                else if (flag=="--scope" && scope.empty()) scope=argv[i+1];
+                else if (flag=="--seconds" && mode=="profile" && !seconds) {
+                    auto text=string_view(argv[i+1]);
+                    auto r=std::from_chars(text.begin(),text.end(),seconds);
+                    if (r.ec!=std::errc{} || r.ptr!=text.end() || !seconds || seconds>300)
+                        throw Error("Choose a duration of 1 to 300 seconds.");
+                } else throw Error(usage);
             }
-            if (live.empty() && (mode == "capture" || !scope.empty())) throw Error(usage);
-            if (scope.empty()) scope = "all";
-            filter(scope, 0);
+            if (live.empty() && (mode!="mcp" || !scope.empty())) throw Error(usage);
+            if (scope.empty()) scope="all";
+            filter(scope,0);
             if (!live.empty() && !devices().contains(live)) throw Error("Use a name from censorate interfaces.");
-            if (mode == "capture") {
-                execl((bin / "censorate-capture").c_str(), "censorate-capture", live.c_str(), scope.c_str(), "0", nullptr);
+            if (mode=="capture") {
+#ifdef _WIN32
+                if (_isatty(_fileno(stdout))) throw Error("Redirect PCAP output to a file or pipe.");
+                Child helper("censorate-capture",{live,scope,"0"});
+                return relay(helper);
+#else
+                execl((bin/"censorate-capture").c_str(),"censorate-capture",live.c_str(),scope.c_str(),"0",nullptr);
                 throw Error("Cannot launch censorate-capture. Check the installation and permissions.");
+#endif
             }
-            mcp(file.empty() ? (root / "sample/traffic.pcap").string() : file, live, scope);
+            if (mode=="profile") profile(live,scope,seconds?seconds:10);
+            else {
+                if (file.empty()) {
+#ifdef _WIN32
+                    file=utf8((root/"sample/traffic.pcap").c_str());
+#else
+                    file=(root/"sample/traffic.pcap").string();
+#endif
+                }
+                mcp(file,live,scope);
+            }
         } else throw Error(usage);
         return 0;
     } catch (const std::exception& e) {
-        std::cerr << "Censorate: " << e.what() << '\n';
+        std::cerr<<"Censorate: "<<e.what()<<'\n';
         return 1;
     }
 }

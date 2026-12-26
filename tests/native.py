@@ -23,7 +23,7 @@ ENV = {**os.environ, 'PATH':'/no-programs', 'PYTHONPATH':''}
 
 @contextmanager
 def process(cmd, directory):
-    proc = subprocess.Popen(cmd, cwd=directory, env=ENV, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    proc = subprocess.Popen(cmd, cwd=directory, env={**ENV,'CENSORATE_FIXTURE_STATS':'1'}, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         yield proc
     finally:
@@ -70,6 +70,7 @@ def mcp_stream(app, work, trace):
                 break
             time.sleep(.025)
         assert counts['status'] == 'live' and counts['decoded'] == 48, counts
+        assert counts['captureStats']['captureDrops']==7 and counts['captureStats']['interfaceDrops']==2
         hit = query('memory_search',kind='packet',query='HTTP_404')['items'][0]
         node = query('memory_get',id=hit['id'])
         assert '/missing' in query('memory_get',id='packet:'+str(node['related']))['evidence']
@@ -92,7 +93,16 @@ def filters(app, work):
         if scope == 'all':
             assert out == SAMPLE
         assert len(run('analyze','-',data=out).splitlines()) == count,scope
-    for args in [('capture','--live','any'),('capture','--live','lab.pcap'),('capture','--live','lo','--scope','port 80'),
+    report=json.loads(run('profile','--live','lo','--seconds','1'))
+    assert report['decoded']==48 and report['bytes']==6614 and report['packetsPerSecond']>0
+    assert report['captureStats']==dict(received=None,captureDrops=None,interfaceDrops=None,delivered=48)
+    assert '192.0.2.' not in json.dumps(report) and '/missing' not in json.dumps(report)
+    idle=json.loads(subprocess.check_output([app,'profile','--live','lo','--seconds','1'],
+        cwd=work,env={**ENV,'CENSORATE_FIXTURE_IDLE':'1'},timeout=4))
+    assert 1<=idle['seconds']<3 and idle['decoded']==48 and idle['captureStats']['delivered']==48
+    print('PASS  Profile reports 48 frames, 6,614 bytes and unavailable device counters')
+    for args in [('profile','--live','lo','--seconds','0'),('profile','--live','lo','--seconds','301'),
+                 ('capture','--live','any'),('capture','--live','lab.pcap'),('capture','--live','lo','--scope','port 80'),
                  ('mcp','--pcap','lab.pcap','--live','lo'),('mcp','--pcap','lab.pcap','--scope','dns')]:
         result = subprocess.run([app,*args],cwd=work,env=ENV,stdin=subprocess.DEVNULL,capture_output=True,timeout=5)
         assert result.returncode and not result.stdout, args
@@ -113,6 +123,7 @@ def bridge(app, work, fresh):
             conn.request('POST','/'+path,headers=headers)
             resp = conn.getresponse()
             body = resp.read()
+            post.drops = resp.getheader('X-Censorate-Dropped')
             conn.close()
             assert resp.status == status, (path,resp.status,body[:150])
             return body
@@ -129,6 +140,20 @@ def bridge(app, work, fresh):
         sid = json.loads(start(device,'all',200))['session']
         auth = {'X-Censorate-Session':sid}
         post('next',400,**auth)
+        # Allow the reader to finish before polling a deliberately overfull queue.
+        path = work/'lab.pcap'
+        path.write_bytes(SAMPLE[:24]+SAMPLE[24:]*200)
+        sid = json.loads(start(device,'all',200))['session']
+        auth = {'X-Censorate-Session':sid}
+        time.sleep(.6)
+        chunks=[post('next',200,**auth)[24:] for _ in range(8)]
+        post('next',204,**auth)
+        assert int(post.drops)==9600-8192
+        raw=SAMPLE[:24]+b''.join(chunks)
+        parsed=subprocess.check_output([app,'analyze','-'],env=ENV,input=raw)
+        assert len(parsed.splitlines())==8192
+        print('PASS  1,408 whole-record queue drops, independent of simulated driver counters')
+        path.unlink()
         os.mkfifo(work/'lab.pcap')
         with (work/'lab.pcap').open('r+b',buffering=0) as feed:
             new = json.loads(start(device,'all',200))['session']
@@ -193,7 +218,16 @@ def browser(url,work):
         page.keyboard.type('#20')
         page.keyboard.press('Enter')
         until('current.id===20 && current.op==="HTTP_404"')
+        page.click('#play')
         page.keyboard.press('Escape')
+        until("current.id===20 && !active.following")
+        until("$('captureDrops').textContent==='7' && $('interfaceDrops').textContent==='2'")
+        assert page.evaluate("$('queueDrops').textContent==='0' && !$('captureStats').hidden")
+        page.screenshot(path='build/loss-ui.png',full_page=True)
+        for w,h in [(1280,720),(390,844),(320,720)]:
+            page.set_viewport_size({'width':w,'height':h})
+            assert page.evaluate('document.documentElement.scrollWidth')<=w
+        page.set_viewport_size({'width':1440,'height':900})
         page.keyboard.press('h')
         assert page.evaluate('hexMode')
         page.keyboard.press('h')
@@ -208,6 +242,7 @@ def browser(url,work):
         assert page.evaluate('rows.map(({slot,offset,wire,untimed,record,...p})=>p)') == expected
         page.locator('#file').set_input_files(str(out))
         until('!pending && current.id===1')
+        assert page.evaluate("$('captureStats').hidden")
         assert page.evaluate('rows.map(({slot,offset,wire,untimed,...p})=>p)') == expected
         print('PASS  Fresh lwIP → libpcap → TUI hold, follow, hex, stop, export and FTLC parity')
         page.click('#toggle')

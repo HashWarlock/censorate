@@ -12,7 +12,7 @@
 *.exe
 
 # Local packet data and exports can contain plaintext and private addresses.
-# The only tracked PCAP and event stream are the isolated two-host test case.
+# Only the isolated two-host lab and deterministic protocol sample are public.
 *.pcap
 *.pcapng
 *.cap
@@ -22,6 +22,7 @@
 *.log
 *.png
 !/sample/traffic.pcap
+!/sample/streams.pcap
 !/sample/events.jsonl
 !/sample/clients.log
 !/docs/censorate.png

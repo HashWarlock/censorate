@@ -1,11 +1,16 @@
 flowchart LR
-    device[Authorized interface] --> cap[Restricted libpcap helper]
-    cap --> bridge[C++ loopback host]
+    device[Authorized interface] --> cap[libpcap or Npcap helper]
+    cap -->|PCAP| bridge[C++ loopback host]
+    cap -.->|Counters| bridge
+    bridge -.->|Counters and queue drops| ui
     bridge --> wasm[FTLC WebAssembly decoder]
     file[Local PCAP] --> wasm
     wasm --> ui[Browser inspector]
     cap --> cli[Native FTLC decoder]
     file --> cli
+    cli --> report[Aggregate profile]
+    cap -.->|Counters| report
+    cap -.->|Counters| tools
     cli --> window[Bounded event window]
     window --> tools[C++ read-only packet MCP]
     tools <-->|stdio| agent[Agent]

@@ -4,7 +4,7 @@ The stdio server reads one operator-selected source through the native Censorate
 
 ## Start with the lab trace
 
-Use the Linux x86-64 package or [build from source](https://github.com/HashWarlock/censorate/blob/main/docs/build.md). Replace the path below with the absolute path to the executable. Use `build/censorate` in a source checkout. The C++ server launches the adjacent FTLC analyzer. The sample and file modes work without device access, libpcap, Python or Wireshark.
+Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build from source](https://github.com/HashWarlock/censorate/blob/main/docs/build.md). Replace the path below with the absolute path to the executable. For example, on Windows use `"C:\\Tools\\censorate\\bin\\censorate.exe"` in JSON. Use `build/censorate` in a Linux source checkout. The C++ server launches the adjacent FTLC analyzer. The sample and file modes work without device access, libpcap, Python or Wireshark.
 
 ```json
 {
@@ -35,6 +35,10 @@ The server replied to the request. The application reported a missing resource a
 
 [Tool schemas](mcp-tools.json) define arguments and limits. Node kinds are packet, flow, endpoint, protocol and operation. Layer offsets start at zero. A protocol node counts each packet once, even when it has several VLAN tags. Its byte total counts whole captured frames. Use layer lengths for protocol-specific byte counts. Search and neighbors accept `offset` and `limit`. Results contain a `nextOffset` or null. The window can advance between calls.
 
+For a split message, `related` links the primary contributor or matching request. Optional `additionalFrames` lists other contributing frames. `memory_neighbors` exposes a `reassembled_from` edge for each of these still in the window. A completed message can use bytes from several frames. Each packet's layer sizes and offsets refer only to bytes in that packet.
+
+Try `["mcp", "--pcap", "/absolute/censorate/sample/streams.pcap"]` on the synthetic trace. For `packet:12` the decoded line is `GET /order HTTP/1.1`. `memory_neighbors` links `packet:10` and `packet:11`. Frame 11 arrived ahead of five bytes. Frame 12 supplied those bytes.
+
 ## Change the input locally
 
 Replace the `args` array with one of the following. Only the local launcher can select a file or device. No tool changes capture settings.
@@ -42,7 +46,9 @@ Replace the `args` array with one of the following. Only the local launcher can 
 - `["mcp", "--pcap", "/absolute/session.pcap"]` reads one classic PCAP file of up to 64 MiB. Save a window from the viewer to inspect those exact packets. PCAPNG import is available in the browser.
 - `["mcp", "--live", "eth0", "--scope", "dns"]` starts a separate capture immediately when the client launches the server. Use an authorized interface name listed by `./bin/censorate interfaces` and complete the [capture setup](https://github.com/HashWarlock/censorate/blob/main/native/README.md). Available scopes are all, tcp, udp, dns (port 53) and icmp. The default is all. Stop the MCP process to release the device. Closing the viewer has no effect on this independent process.
 
-Check `capture_summary.status` for `live`, `ended`, `error` or `complete`. Check the helper diagnostic on stderr if the stream ends in error. The graph retains up to 4,096 decoded events or 16 MiB of encoded events. Each query sees one snapshot. A reference outside the retained window is marked unavailable. A new process starts with a new graph. Counters describe decoded frames. The OS and helper can drop packets.
+Check `capture_summary.status` for `live`, `ended`, `error` or `complete`. Check the helper diagnostic on stderr if the stream ends in error. The graph retains up to 4,096 decoded events or 16 MiB of encoded events. Each query sees one snapshot. A reference outside the retained window is marked unavailable. A new process starts with a new graph. Decoded and retained counts describe different stages.
+
+On live sessions `capture_summary.captureStats` reports session-wide `received`, `delivered`, `captureDrops` and `interfaceDrops`. These counters are sampled separately from decoded events. A `null` means unavailable. Some drivers count packets before filtering, and interface drops may overlap capture drops. Avoid computing loss by subtracting or adding these values. The graph has no browser queue. A `TCP_GAP` reports missing sequence bytes at that point in capture order and may resolve on a later frame.
 
 ## Privacy
 
