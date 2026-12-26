@@ -99,7 +99,9 @@ class LinkTest(unittest.TestCase):
         file = struct.pack('<IHHIIII',0xa1b2c3d4,2,4,0,0,65535,link)
         file += struct.pack('<IIII', 12, 0, len(data), len(data))+data
         native = subprocess.check_output(['build/analyze'],input=file)
-        self.assertEqual(native,subprocess.check_output(['build/portable'],input=file))
+        # make test builds both implementations. The native ZIP ships only FTLC.
+        if Path('build/portable').is_file():
+            self.assertEqual(native,subprocess.check_output(['build/portable'],input=file))
         e = json.loads(native)
         self.assertEqual(sum(l['n'] for l in e['layers']),len(data))
         return e
