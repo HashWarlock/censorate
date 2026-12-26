@@ -6,15 +6,15 @@ frames=sorted(Path('build/frames').glob('*.png'))
 extras=sorted(Path('build').glob('layer?.png'))+[Path('build/request-hex.png')]
 assert len(frames)==48 and len(extras)==5
 with ZipFile('Censorate-PoC.zip','w',compression=ZIP_DEFLATED) as z:
-    for name in ['README.md','AGENTS.md','censorate.py','censorate.hpp','censorate_mcp.py','memory.py','standards.json','product.json','wire.censorate','Start.cmd','Makefile','analyzer.cpp','intents.csv','Censorate.html','Censorate.mp4','package.py']:
+    for name in ['README.md','AGENTS.md','censorate.py','censorate.hpp','censorate_mcp.py','standards.json','product.json','wire.censorate','Start.cmd','Makefile','analyzer.cpp','intents.csv','Censorate.html','Censorate.mp4','package.py']:
         z.write(name,'Censorate/'+name)
     # Keep unrelated captures and exports out of the demonstration archive.
-    for folder in ['lab','viewer','live','local','docs','docs/decisions','tests','plugin']:
+    for folder in ['lab','viewer','live','local','docs','docs/decisions','tests','plugin','native']:
         for file in sorted(Path(folder).iterdir()):
-            if file.is_file() and file.suffix in {'.py','.md','.c','.h','.js','.sh','.css','.cpp'}:
+            if file.is_file() and file.suffix in {'.py','.md','.c','.h','.js','.sh','.css','.cpp','.hpp'}:
                 z.write(file, 'Censorate/'+file.as_posix())
     for name in [
-        'plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','viewer/analyze.wasm','viewer/index.html','local/controls.html','docs/censorate.png',
+        'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','viewer/analyze.wasm','viewer/index.html','local/controls.html','docs/censorate.png',
         'live/lwIP-LICENSE.txt','live/index.html','sample/traffic.pcap','sample/events.jsonl',
         'sample/clients.log','sample/benchmark.json','sample/run.json',
         'live-demo/Censorate-Live.mp4','live-demo/live-run.pcap','live-demo/events.jsonl',

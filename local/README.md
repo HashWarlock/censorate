@@ -1,4 +1,6 @@
-# Censorate · live capture
+# Censorate · compatibility launcher
+
+This guide covers the Python launcher. The [native Linux runtime](https://github.com/HashWarlock/censorate/blob/main/native/README.md) uses libpcap directly and runs without Python or Wireshark.
 
 Run the terminal-style packet inspector on the computer whose traffic you want to see. The launcher opens a private browser tab on 127.0.0.1. Choose one interface and explicitly start capture. The examples at startup are labeled **DEMO**.
 

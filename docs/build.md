@@ -1,17 +1,19 @@
 # Build and test Censorate
 
-Run commands from the project root. [Browser capture and replay](../README.md) use the included WebAssembly module and need no compiler. The native build below targets x86-64 Linux with GCC 14+, static C++ development libraries, Git, Make and Python 3.10+. The first build compiles FTLC itself and can take several minutes.
+Use x86-64 Linux, GCC 14+, the static C++ development libraries, Git, Make, curl, tar, xz, the nlohmann JSON headers (3.11.3 tested) and libpcap development files (1.10.5 tested). On Debian 13, the packages include `g++`, `git`, `make`, `curl`, `xz-utils`, `nlohmann-json3-dev` and `libpcap-dev`. Packaging uses `zip` and `unzip`. Python and Wireshark are absent from the native build and package. Development tests use Python 3.10+.
+
+`make native` builds the FTLC provider, native analyzer, C++ host and capture helper. The first build retrieves a pinned cpp-httplib source archive from Debian and checks its SHA-256 before extracting the header. For offline builds, put `cpp-httplib_0.72.0+ds.orig.tar.xz` in `build/deps/` first. See [the pin](../native/http.sh) and [third-party notices](../native/NOTICE). The decoder-only target `make` needs just the compiler tools, Git, Make and the pinned FTLC checkout.
 
 ## Build the FTLC plugin
 
 ```sh
 git clone https://github.com/rysana-os/ftlc.git ../ftlc
 git -C ../ftlc checkout "$(cat plugin/ftlc.rev)"
-make
+make native
 build/ftlc-censorate --plugins
 build/analyze sample/traffic.pcap > build/events.jsonl
 cmp sample/events.jsonl build/events.jsonl
-make test
+build/censorate ui
 ```
 
 If FTLC is already checked out elsewhere, set `export FTLC_DIR=/absolute/ftlc` before running Make. Use a clean checkout of the pinned revision. The build verifies its Git commit and leaves its source tree unchanged. Set `BOOTSTRAP` to the absolute path to an existing compatible FTLC compiler to speed up the first stage.
@@ -45,11 +47,13 @@ For a C++ application include `censorate.hpp` in the translation unit that owns 
 build/analyze - < sample/traffic.pcap
 ```
 
-To stream from an authorized adapter with Wireshark 4.4+, replace `eth0` with the device name. This example requests non-promiscuous capture and ends after 20 packets. Older versions use `-P` in place of `-F pcap`.
+For live input, follow the [restricted helper installation](../native/README.md#enable-live-capture-only-where-authorized) using the packaged binaries. List devices with `/opt/censorate/bin/censorate interfaces`. A local operator can pipe filtered PCAP directly into FTLC. This example uses loopback. Stop with **Ctrl+C**.
 
 ```sh
-dumpcap -i eth0 -p -q -c 20 -F pcap -w - | build/analyze -
+/opt/censorate/bin/censorate capture --live lo --scope icmp | build/analyze -
 ```
+
+The launcher resolves binaries and assets relative to its installation. Run `build/censorate viewer > Censorate.html` to produce an offline HTML file without Python.
 
 ## Rebuild the browser decoder
 
@@ -58,7 +62,7 @@ make wasm viewer
 python3 viewer/test.py
 ```
 
-The native compiler builds a WASI cross-compiler carrying the same two plugins. `make wasm` writes `viewer/analyze.wasm`. `make viewer` embeds it with the lab fixture into `Censorate.html`. The tests use Python Playwright and a compatible Chromium installation. For UI-only changes, `make viewer` is sufficient.
+The native compiler builds a WASI cross-compiler carrying the same two plugins. `make wasm` writes `viewer/analyze.wasm`. `make viewer` uses the C++ host to embed it with the lab fixture into `Censorate.html`. The tests use Python Playwright and a compatible Chromium installation. For UI-only changes, `make viewer` is sufficient.
 
 ## Portable comparison
 
@@ -71,21 +75,21 @@ This GCC build runs the same layout generator as a standalone tool and generates
 
 ## Test fresh traffic without a device
 
-After the native build, install OpenSSL, Wireshark's capture tools, Chromium and Python Playwright. The reference run used OpenSSL 3.5.
+Run `make test` for the compiler, offline graph and decoder tests. Run `make native-test` for the libpcap filter, MCP stream and local HTTP tests. The latter uses interface enumeration and localhost sockets. The helper in the test directory only reads a fixture. Never grant it capabilities. For fresh lwIP traffic and a browser check, install OpenSSL, Chromium and Python Playwright. The reference run used OpenSSL 3.5.
 
 ```sh
 git clone --depth 1 --branch STABLE-2_2_1_RELEASE https://github.com/lwip-tcpip/lwip.git ../lwip
 sh lab/build.sh ../lwip
 python3 lab/traffic.py | build/analyze -
-python3 -m local.test_live
+make native-live
 ```
 
-The [integration test](../local/test_live.py) enumerates adapters, then sends traffic from the two isolated hosts into dumpcap over a named pipe. See [verification](verification.md) and the [live lab](../live/README.md). To regenerate the reference PCAP, use `make demo` in a working copy. This replaces the files in `sample/`. The benchmark script updates `sample/benchmark.json`. Exact packet timing and TLS segmentation vary.
+The [integration test](../tests/native.py) streams fresh PCAP through libpcap over a named pipe, checks the agent graph while input is open, then verifies the TUI and re-exported bytes. The separate `python3 -m local.test_live` compatibility suite requires dumpcap. See [verification](verification.md) and the [live lab](../live/README.md). To regenerate the reference PCAP, use `make demo` in a working copy. This replaces the files in `sample/`. The benchmark script updates `sample/benchmark.json`. Exact packet timing and TLS segmentation vary.
 
 ## Catalog and packaging
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `python3 local/package.py` creates **Censorate-Local.zip** for the browser UI.
-- After a native build in a clean Git checkout, `python3 local/package.py --native` creates **Censorate-Linux-x86_64.zip** with the tracked sources and native decoder. Use this build on compatible x86-64 Linux hosts.
+- `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [Linux guide](../native/README.md) covers installation.
+- `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.
 - For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `python3 package.py`. Review all recordings before sharing.

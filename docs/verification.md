@@ -25,13 +25,15 @@ On an isolated Ethernet link the client at 192.0.2.10 and server at 192.0.2.20 e
 - In the original native PoC before adding ICMP and AAAA support, five timed warm-file runs replayed the trace 1,000 times per process, including JSON formatting and writing to /dev/null. Median throughput was 249,299 frames/s for FTLC and 140,244 frames/s for GCC. See [sample/benchmark.json](../sample/benchmark.json) for each timing. This tiny repeated mix has unusually regular flows. It cannot predict a busy interface's throughput or packet loss. The comparison includes differences in runtime libraries.
 - The replay tests also cover both byte orders, nanosecond and microsecond captures, 6,614 shortened frames, missing context and malformed container headers. The viewer export test exercises the PNG download, phone layout, stepping, playback, linked packets and hex paging.
 
-## Testing the live bridge
+## Linux native runtime
 
-The [Linux integration test](../local/test_live.py) enumerates real adapters with dumpcap. It then substitutes a named pipe for the device and sends fresh Ethernet frames from the two isolated hosts into dumpcap. This exercises the actual capture helper, Python bridge, FTLC WebAssembly stream and UI without opening a host adapter for capture.
+The [native integration test](../tests/native.py) enumerates real adapter names. A separately compiled fixture helper opens a fixed lab PCAP or FIFO with libpcap instead of opening the adapter. The production helper has no fixture option. All five libpcap filters ran against the sample. They kept 48 frames for all traffic, 39 for TCP, 5 for UDP, 4 for DNS and 0 for ICMP. The application processes ran with an empty executable search path.
 
-In the test run, the UI displayed the first 11 frames while capture was still open. The decoded events for all 48 packets matched the native FTLC executable, and the PCAP saved from the viewer matched the input byte for byte. A 4,512-packet replay verified the rolling window and frame numbering. Tests also cover missing capture tools, denied permissions, an idle interface, restarting capture and closing the tab.
+Two isolated lwIP hosts generated fresh Ethernet traffic. The UI showed the first 11 frames while the pipe remained open. All 48 events matched the native FTLC decoder, and the exported PCAP matched the input byte for byte. A 4,512-packet replay retained frames 417 through 4,512. The integration test also covers key and origin checks, a missing input, idle stop, restart and client shutdown during an open MCP stream. The [compatibility suite](../local/test_live.py) separately exercises the older Python and dumpcap launcher.
 
-These tests do not establish physical-adapter throughput, packet loss or driver compatibility. The [loopback check](../local/README.md#a-quick-test-on-your-own-machine) exercises the installed capture driver on your computer.
+The C++ graph matched the original Python reference on 111 queries against the fixture. In a 4,115-frame replay, the oldest retained packet referred to an evicted request. The graph marked the request unavailable and omitted its edge. A stdio MCP client followed the 404 in the original capture back to GET /missing.
+
+The extracted package served the viewer without libpcap installed. With libpcap available and no raw socket privileges, the production helper reported permission denial on loopback. The viewer remained available for replay in both cases. Physical-adapter capture, throughput, driver behavior and loss still need validation on an authorized machine. The [Linux loopback test](../native/README.md#enable-live-capture-only-where-authorized) checks the installed permissions and driver.
 
 ## Native plugin and agent checks
 

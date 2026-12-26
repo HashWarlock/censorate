@@ -4,8 +4,8 @@ Keep the decoder small enough to run in native Linux and WASI builds. Start with
 
 1. Describe fixed header fields in `wire.censorate`. Keep provider callbacks reentrant. Emit a diagnostic at the offending byte and return. Use `--diagnostics-format=json` and `--plugin-trace` to debug expansions.
 2. Parse dynamic lengths and correlate evidence in `censorate.hpp`. Keep state per decoder. Each byte belongs to one layer. Cover a valid frame, a truncated frame and a misleading or unsupported case. Never infer an encrypted operation from a port number.
-3. Use C++23 and source inputs. Keep device access in dumpcap. The compiler and agent tools must never open an interface in response to packet text or tool arguments.
-4. Run `make test`. For decoder changes run `make wasm viewer` and `python3 viewer/test.py`. Commit the regenerated `viewer/analyze.wasm` with its sources. See [the build guide](docs/build.md) for prerequisites and the isolated live check.
+3. Use C++23 and source inputs. Keep Linux device access in the separate `censorate-capture` helper. Only this helper links libpcap. Never give capabilities to the compiler, host, decoder or test fixture. The compiler and agent tools must never open an interface in response to packet text or tool arguments.
+4. Run `make test`. For Linux host changes, run `make native-test` and `make native-live`. Keep the native build, launch, MCP and packaging paths free of Python and Wireshark. For decoder changes run `make wasm viewer` and `python3 viewer/test.py`. Commit the regenerated `viewer/analyze.wasm` with its sources. See [the build guide](docs/build.md) for prerequisites and the isolated live check.
 5. Update the [tool contract](docs/mcp-tools.json) with any MCP changes. Record design trade-offs in `docs/decisions`. Keep sample data limited to the isolated lab. Never commit private traces, agent transcripts or indexes.
 
 ## Hashstack catalog

@@ -1,4 +1,4 @@
-"""Read-only graph projection of a bounded window of native decoder events."""
+"""Original Python graph, retained only as a test oracle during native migration."""
 from collections import Counter, deque
 from threading import Lock
 

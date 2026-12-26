@@ -14,11 +14,9 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 import censorate
-import censorate_mcp
 
 def check_auth(server):
     def post(path, origin=None, key=None, host=None, headers=None):
@@ -174,27 +172,6 @@ def exercise(server, page, helper, fmt, temp):
         assert not external and not failures, (external,failures)
         print('PASS  Tab close releases capture. No external HTTP requests or page errors.')
     os.close(feed)
-
-    # Exercise the independent native MCP stream through real dumpcap as well.
-    with patch.object(censorate,'list_devices',return_value=adapter):
-        fd=os.open(fifo,os.O_RDWR)
-        try:
-            with censorate_mcp.source(SimpleNamespace(live=str(fifo),scope='all')) as graph:
-                with os.fdopen(os.dup(fd), 'wb') as pipe:
-                    pipe.write(source)
-                for _ in range(100):
-                    counts=graph.query('capture_summary',{})
-                    if counts['decoded']==len(expected):
-                        break
-                    time.sleep(.05)
-                assert counts['status']=='live' and counts['decoded']==len(expected),counts
-                hit=graph.query('memory_search',{'query':'HTTP_404','kind':'packet'})['items'][0]
-                node=graph.query('memory_get',{'id':hit['id']})
-                original=graph.query('memory_get',{'id':'packet:'+str(node['related'])})
-                assert original['op']=='HTTP_GET' and '/missing' in original['evidence']
-                print('PASS  Native MCP graph connected a 404 to GET /missing before dumpcap closed')
-        finally:
-            os.close(fd)
 
 def main():
     helper,fmt,_=censorate.list_devices()

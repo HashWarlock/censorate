@@ -6,43 +6,33 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Choose an entry point
+## Run on Linux
 
-| Goal | Start here |
-| --- | --- |
-| Inspect the included 48-frame lab trace | `python3 viewer/build.py` then open **Censorate.html** |
-| Monitor an authorized local interface | Install Wireshark and run `python3 censorate.py` |
-| Build the native plugin and decoder | [Pinned FTLC build](docs/build.md#build-the-ftlc-plugin) |
-| Let an agent follow packet evidence | [Configure the stdio MCP server](docs/mcp.md) |
-| Develop the project | [Hashstack catalog and checks](AGENTS.md) |
-
-## Try it without capturing anything
-
-From the project root, run the following with Python 3.10 or newer. On Windows use `py -3` in place of `python3`.
+The Linux x86-64 package runs without Wireshark or Python. Extract the ZIP, keep the folders together and run the following from the extracted `censorate` directory.
 
 ```sh
-python3 viewer/build.py
+./bin/censorate ui
 ```
 
-Open the generated **Censorate.html** in a recent desktop browser. It includes a 48-packet lab trace, the viewer and the compiled decoder. Use **Open PCAP** or drop a PCAP or PCAPNG into the window. The standalone file works offline.
+Open the private loopback link printed in the terminal. Start with the included **48-packet demo**. Try **#19–20** for an HTTP failure, **#44–45** for a DNS failure and **#46–47** for a refused connection. The [lab walkthrough](docs/verification.md) shows the evidence for each.
 
-Try frames **#19–20** for an HTTP failure, **#44–45** for a DNS failure and **#46–47** for a connection refusal. These look similar to someone trying to reach a service, but each failed at a different layer. See the [lab walkthrough and test results](docs/verification.md).
+| Goal | Command from the extracted directory |
+| --- | --- |
+| List network interfaces | `./bin/censorate interfaces` |
+| Inspect live packets or open a PCAP or PCAPNG | `./bin/censorate ui` |
+| Analyze classic PCAP as JSON lines | `./bin/censorate analyze sample/traffic.pcap` |
+| Start the [read-only agent server](docs/mcp.md) | `./bin/censorate mcp` |
+| Create a self-contained offline viewer | `./bin/censorate viewer > Censorate.html` |
+
+For a source checkout, follow the [build guide](docs/build.md) and run `make native`. Substitute `build/` for `bin/`. Windows and macOS can use the [compatibility launcher](local/README.md) with Python and Wireshark. The standalone HTML file works offline on all three platforms.
 
 ## Capture on your computer
 
-Install [Wireshark](https://www.wireshark.org/download.html) with `dumpcap` and enable capture for your account. Run the launcher as your normal user. No Python packages or compiler are needed for the viewer.
+Only live input needs the system libpcap library and an authorized installation of `censorate-capture`. See [Linux permissions and loopback check](native/README.md#enable-live-capture-only-where-authorized). Run the viewer as a normal user.
 
-```sh
-python3 censorate.py
-```
-
-On Windows, double-click **Start.cmd** or run `py -3 censorate.py`. Keep the terminal open. The browser connects to a private address on `127.0.0.1`.
-
-1. Choose a local network interface and optional capture filter. Click **Start capture**.
+1. Select a local interface and optional filter. Click **Start capture**.
 2. Select a packet or press **Space** to hold the view while traffic continues to arrive. Click a layer to inspect its bytes. **Follow** returns to the newest matching packet.
 3. Use **Stop capture** to release the device. Replay the retained window or save it as a PCAP. **Ctrl+C** in the terminal shuts down the launcher.
-
-See [adapter setup, permissions and a loopback test](local/README.md) for Windows, macOS and Linux. To generate fresh traffic between two isolated hosts on Linux, use the [live lab](live/README.md).
 
 | Control | Action |
 | --- | --- |
@@ -59,20 +49,20 @@ See [adapter setup, permissions and a loopback test](local/README.md) for Window
 The [Censorate provider](plugin/censorate.cpp) registers `__import("wire.censorate")` with FTLC. It generates bounds-checked readers for Ethernet, VLAN, ARP, IPv4, IPv6, extensions, ICMP, TCP, UDP, DNS and TLS. FTLC's CSV loader checks [operation labels](intents.csv). The [runtime decoder](censorate.hpp) parses variable lengths and application messages, tracks flows and accounts for every byte, including unparsed data. Both the native executable and the browser's WebAssembly module use this code.
 
 ```sh
-# Linux x86-64, GCC 14+, static C++ libraries, Git, Make and Python 3.10+
+# Install the prerequisites in docs/build.md first
 git clone https://github.com/rysana-os/ftlc.git ../ftlc
 git -C ../ftlc checkout "$(cat plugin/ftlc.rev)"
-make
+make native
 build/ftlc-censorate --plugins
 build/analyze sample/traffic.pcap
 make test
 ```
 
-Only `dumpcap` needs device access. FTLC runs during the build. The compiled readers process packets as they arrive.
+FTLC runs during the build. The compiled readers process packets as they arrive. GCC builds the C++23 Linux host and the separate libpcap helper. Only the helper opens a device. The [Hashstack development guide](AGENTS.md) describes the boundaries and checks.
 
 ## Agent memory
 
-After the native build, configure your agent to launch `python3 /absolute/censorate/censorate_mcp.py`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--pcap` or `--live` at startup. The agent can read metadata and evidence through four tools. It cannot change the source or request raw packet bytes.
+Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--pcap` or `--live` at startup. The agent can read metadata and evidence through four tools. It cannot change the source or request raw packet bytes.
 
 Try `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
 

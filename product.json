@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-26T18:21:52.919Z",
+    "lastGenerated": "2026-12-26T20:35:00.347Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:0ec34e550965f65c2457d6449037977bb5ee5921bac5b1ef32ebaa137c311a17"
+    "digest": "sha256:2c80c37dc055513c77192db72ccbf373b139dd9f2b65f45f6fecbc77b93cdae4"
   },
   "identity": {
     "name": "Censorate",
@@ -54,10 +54,21 @@
       "matchedBy": "source tree"
     },
     {
+      "name": "Capture helper",
+      "kind": "Linux executable",
+      "language": "C++23",
+      "description": "Open one local interface with libpcap, release capabilities and stream classic PCAP.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    },
+    {
       "name": "Viewer",
       "kind": "Local application",
-      "language": "Python and JavaScript",
-      "description": "Select a local source, display packet diagrams and save a retained window.",
+      "language": "C++23 and JavaScript",
+      "description": "Serve the FTLC WebAssembly viewer over a private loopback session and export a retained window.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -67,8 +78,8 @@
     {
       "name": "Packet graph",
       "kind": "MCP server",
-      "language": "Python",
-      "description": "Answer read-only questions about one capture.",
+      "language": "C++23",
+      "description": "Launch the native FTLC decoder and answer read-only questions about retained packet evidence.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -111,9 +122,10 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 2,
+    "count": 3,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
+      "docs/decisions/ADR-0003-native-host.md",
       "docs/decisions/DDR-0002-evidence.md"
     ]
   },
@@ -132,6 +144,12 @@
       "version": "0.4.24",
       "pinFile": "plugin/ftlc.rev",
       "pinHash": "sha256:51091b56a783ea245e78288bc2fd85610c5d62e93e3e060c3ede7c97557cff0b"
+    },
+    {
+      "name": "cpp-httplib",
+      "version": "0.72.0",
+      "pinFile": "native/http.sh",
+      "pinHash": "sha256:c586a961f8556620a0c1fdd03bd802dcd4d2ca22d340d4a775411ce4c75e3845"
     }
   ],
   "hosting": {

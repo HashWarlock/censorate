@@ -1,13 +1,13 @@
 flowchart LR
-    device[Authorized interface] --> cap[dumpcap]
-    cap --> bridge[Loopback bridge]
+    device[Authorized interface] --> cap[Restricted libpcap helper]
+    cap --> bridge[C++ loopback host]
     bridge --> wasm[FTLC WebAssembly decoder]
     file[Local PCAP] --> wasm
     wasm --> ui[Browser inspector]
     cap --> cli[Native FTLC decoder]
     file --> cli
     cli --> window[Bounded event window]
-    window --> tools[Read-only packet MCP]
+    window --> tools[C++ read-only packet MCP]
     tools <-->|stdio| agent[Agent]
     catalog[Git development records] --> index[Local Hashstack index]
     index <-->|Separate stdio server| agent

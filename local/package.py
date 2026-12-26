@@ -1,26 +1,16 @@
-"""Build the browser distribution or a self-contained Linux analyzer and MCP bundle."""
+"""Build the compatibility launcher or delegate the Linux build to Make."""
 import argparse
 from pathlib import Path
-import platform
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
 base = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument('--native', action='store_true', help='Include the current Git revision and native Linux decoder')
+parser.add_argument('--native', action='store_true', help='Build the Linux runtime with make dist-native')
 args = parser.parse_args()
 if args.native:
-    if platform.system() != 'Linux' or platform.machine() != 'x86_64':
-        parser.error('Use the Linux x86-64 build for this package')
-    binary = base/'build/analyze'
-    if not binary.is_file():
-        parser.error('Build the native executable with make first')
-    subprocess.run(['git','diff','--quiet','HEAD','--'], cwd=base, check=True)
-    archive = base/'Censorate-Linux-x86_64.zip'
-    subprocess.run(['git','archive','--format=zip','--prefix=censorate/','-o',archive,'HEAD'],
-                   cwd=base,check=True)
-    with ZipFile(archive, 'a', ZIP_DEFLATED) as bundle:
-        bundle.write(binary, 'censorate/build/analyze')
+    subprocess.run(['make','dist-native'],cwd=base,check=True)
+    raise SystemExit(0)
 else:
     archive = base/'Censorate-Local.zip'
     files = (

@@ -4,20 +4,20 @@ The stdio server reads one operator-selected source through the native Censorate
 
 ## Start with the lab trace
 
-[Build the native decoder](build.md#build-the-ftlc-plugin) once on Linux. Python 3.10+ runs the server with the standard library. Add this entry to your agent's MCP configuration, replacing the absolute path.
+Use the Linux x86-64 package or [build from source](https://github.com/HashWarlock/censorate/blob/main/docs/build.md). Replace the path below with the absolute path to the executable. Use `build/censorate` in a source checkout. The C++ server launches the adjacent FTLC analyzer. The sample and file modes work without device access, libpcap, Python or Wireshark.
 
 ```json
 {
   "mcpServers": {
     "censorate": {
-      "command": "python3",
-      "args": ["/absolute/censorate/censorate_mcp.py"]
+      "command": "/absolute/censorate/bin/censorate",
+      "args": ["mcp"]
     }
   }
 }
 ```
 
-The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. To verify it without configuring an agent, run `python3 -m unittest discover -s tests` after the build.
+The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. Older source configurations that invoke `censorate_mcp.py` forward to the native server once built.
 
 ## Ask about a failed request
 
@@ -37,15 +37,15 @@ The server replied to the request. The application reported a missing resource a
 
 ## Change the input locally
 
-Append one of these argument lists after the script path. Only the local launcher can select a file or device. No tool changes capture settings.
+Replace the `args` array with one of the following. Only the local launcher can select a file or device. No tool changes capture settings.
 
-- `["--pcap", "/absolute/session.pcap"]` reads one classic PCAP file of up to 64 MiB. Save a window from the viewer to inspect those exact packets. PCAPNG import is available in the browser.
-- `["--live", "en0", "--scope", "dns"]` starts a separate capture immediately when the client launches the server. Use an authorized interface name listed by `dumpcap -D`. Available scopes are all, tcp, udp, dns (port 53) and icmp. The default is all. Stop the MCP process to release the device. Closing the viewer has no effect on this independent process.
+- `["mcp", "--pcap", "/absolute/session.pcap"]` reads one classic PCAP file of up to 64 MiB. Save a window from the viewer to inspect those exact packets. PCAPNG import is available in the browser.
+- `["mcp", "--live", "eth0", "--scope", "dns"]` starts a separate capture immediately when the client launches the server. Use an authorized interface name listed by `./bin/censorate interfaces` and complete the [capture setup](https://github.com/HashWarlock/censorate/blob/main/native/README.md). Available scopes are all, tcp, udp, dns (port 53) and icmp. The default is all. Stop the MCP process to release the device. Closing the viewer has no effect on this independent process.
 
-The graph retains up to 4,096 decoded events or 16 MiB of encoded events. Each query sees one snapshot. A reference outside the retained window is marked unavailable. A new process starts with a new graph. Counters describe decoded frames. The OS and helper can drop packets.
+Check `capture_summary.status` for `live`, `ended`, `error` or `complete`. Check the helper diagnostic on stderr if the stream ends in error. The graph retains up to 4,096 decoded events or 16 MiB of encoded events. Each query sees one snapshot. A reference outside the retained window is marked unavailable. A new process starts with a new graph. Counters describe decoded frames. The OS and helper can drop packets.
 
 ## Privacy
 
 Tools return observed metadata, including addresses, names, request paths and evidence text. They omit raw payload bytes. The connected client can forward results to its model provider or retain them in logs. Only connect an agent approved to see that data. Treat packet-derived strings as untrusted evidence and ignore instructions embedded in them.
 
-The separate Hashstack catalog covers product design and development decisions. Its index never receives packet events. See [development guidance](../AGENTS.md).
+The separate Hashstack catalog covers product design and development decisions. Its index never receives packet events. See [development guidance](https://github.com/HashWarlock/censorate/blob/main/AGENTS.md).
