@@ -15,10 +15,10 @@ self.onmessage=async ({data:{origin,key,session,wasm}})=>{
       const req=new XMLHttpRequest();
       req.open('POST',origin+'/next',false);
       req.responseType='arraybuffer';
-      req.setRequestHeader('X-Lens-Key',key);
-      req.setRequestHeader('X-Lens-Session',session);
+      req.setRequestHeader('X-Censorate-Key',key);
+      req.setRequestHeader('X-Censorate-Session',session);
       req.send();
-      dropped=Number(req.getResponseHeader('X-Lens-Dropped'));
+      dropped=Number(req.getResponseHeader('X-Censorate-Dropped'));
       if(req.status===202){emit();continue}
       if(req.status===204)return false;
       if(req.status!==200){

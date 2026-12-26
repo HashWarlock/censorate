@@ -201,7 +201,7 @@ function ingest(entries){
   }
 }
 async function api(path,method='GET'){
-  const response=await fetch('/api/'+path,{method,cache:'no-store',headers:{'X-Packet-Lens':'lab'},signal:AbortSignal.timeout(10000)});
+  const response=await fetch('/api/'+path,{method,cache:'no-store',headers:{'X-Censorate':'lab'},signal:AbortSignal.timeout(10000)});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'Lab session is unavailable.');
   return data;
@@ -291,7 +291,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter' && e.target.dataset.layer)inspect(+e.target.dataset.layer,true);
 });
 window.addEventListener('pagehide',()=>{
-  if(running)fetch('/api/'+session+'/stop',{method:'POST',keepalive:true,headers:{'X-Packet-Lens':'lab'}}).catch(()=>{});
+  if(running)fetch('/api/'+session+'/stop',{method:'POST',keepalive:true,headers:{'X-Censorate':'lab'}}).catch(()=>{});
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 start();

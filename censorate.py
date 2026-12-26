@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packet Lens local launcher. Only dumpcap needs permission to read the device."""
+"""Censorate local launcher. Only dumpcap needs permission to read the device."""
 import argparse
 import json
 import os
@@ -108,11 +108,14 @@ def list_devices():
     return helper, fmt, devices
 
 
-def command(helper, fmt, name, scope, port):
+def command(helper, fmt, name, scope, port=None):
     # Avoid a feedback loop when the selected adapter is loopback.
-    exclude = f'not (host 127.0.0.1 and tcp port {port})'
-    expression = f'{SCOPES[scope]} and {exclude}' if SCOPES[scope] else exclude
-    return [helper, '-i', name, '-p', '-q', *fmt, '-s', '65535', '-f', expression, '-w', '-']
+    filters = [SCOPES[scope]]
+    if port is not None:
+        filters.append(f'not (host 127.0.0.1 and tcp port {port})')
+    expression = ' and '.join(f for f in filters if f)
+    options = ['-f', expression] if expression else []
+    return [helper, '-i', name, '-p', '-q', *fmt, '-s', '65535', *options, '-w', '-']
 
 
 class Capture:
@@ -219,7 +222,7 @@ class Capture:
         self.reader.join(3)
 
 
-class Lens(ThreadingHTTPServer):
+class Censorate(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self):
@@ -284,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Security-Policy', "frame-ancestors 'none'")
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
-        self.send_header('X-Lens-Dropped', str(dropped))
+        self.send_header('X-Censorate-Dropped', str(dropped))
         self.end_headers()
         if payload:
             self.wfile.write(payload)
@@ -300,15 +303,15 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.send(400)
         if (self.headers.get('Host') != app.host or self.headers.get('Origin') != app.origin
-                or not secrets.compare_digest(self.headers.get('X-Lens-Key', '').encode(), app.key.encode())):
+                or not secrets.compare_digest(self.headers.get('X-Censorate-Key', '').encode(), app.key.encode())):
             return self.send(403, {'error': 'Open the private link printed by the local launcher.'})
         try:
             if self.path == '/interfaces':
                 return self.send(200, app.scan())
             if self.path == '/start':
-                return self.send(200, app.start(self.headers.get('X-Lens-Device'), self.headers.get('X-Lens-Scope')))
+                return self.send(200, app.start(self.headers.get('X-Censorate-Device'), self.headers.get('X-Censorate-Scope')))
             session = app.active
-            if not session or self.headers.get('X-Lens-Session') != session.key:
+            if not session or self.headers.get('X-Censorate-Session') != session.key:
                 return self.send(409, {'error': 'This capture has ended. Start a new capture.'})
             if self.path == '/stop':
                 session.shutdown()
@@ -324,13 +327,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    cli = argparse.ArgumentParser(description='Run Packet Lens on this computer only.')
+    cli = argparse.ArgumentParser(description='Run Censorate on this computer only.')
     cli.add_argument('--no-browser', action='store_true', help='Print the private link without opening it.')
     args = cli.parse_args()
     def interrupt(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupt)
-    with Lens() as app:
+    with Censorate() as app:
         url = app.origin + '/#' + app.key
         print('Open this private local link in your browser\n' + url, flush=True)
         print('Select an interface and start capture in the viewer. Ctrl+C stops the app.', flush=True)
@@ -339,7 +342,7 @@ def main():
         try:
             app.serve_forever()
         except KeyboardInterrupt:
-            print('\nStopping Packet Lens.')
+            print('\nStopping Censorate.')
 
 
 if __name__ == '__main__':

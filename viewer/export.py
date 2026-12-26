@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     p=b.new_page(viewport={'width':1440,'height':850},accept_downloads=True)
     errors=[]
     p.on('pageerror',lambda err: errors.append(str(err)))
-    p.set_content(Path('Packet-Lens.html').read_text())
+    p.set_content(Path('Censorate.html').read_text())
     p.add_script_tag(content=Path('viewer/tour.js').read_text())
     p.screenshot(path='build/viewer.png',full_page=True)
     p.set_default_timeout(4000)

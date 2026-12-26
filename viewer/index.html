@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Packet Lens // PCAP terminal</title>
+<title>Censorate // PCAP terminal</title>
 <style>
 :root{color-scheme:dark;--bg:#0a1014;--panel:#0e161b;--text:#e1eaeb;--mute:#91a6ae;--line:#33454d;--green:#6bf2b9;--bright:#92ffd0;--gold:#ffc378;--mono:"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#44575e var(--bg)}
@@ -104,7 +104,7 @@ dialog::backdrop{background:#03080cbd}
 </style></head>
 <body>
 <header>
-<div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg>PACKET<b>LENS</b></div>
+<div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg><span>CENSOR<b>ATE</b></span></div>
 <div class="file"><span id="filename"></span><span id="mark"></span></div>
 <div class="actions"><span class="local" title="Capture files stay in this tab. No upload to a server.">● LOCAL ONLY</span>
 <button id="reset" hidden title="Clear the current file and load the built-in example">Demo</button>

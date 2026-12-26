@@ -1,10 +1,10 @@
-# Packet Lens live lab
+# Censorate live lab
 
 Generate a fresh DNS, HTTP and TLS exchange on an isolated virtual Ethernet link. To monitor your own adapter, use the [local capture launcher](../local/README.md).
 
 ## Start a new live session
 
-From a source checkout, [build the native FTLC decoder](../docs/build.md#build-with-the-ftlc-data-plugin) and then run the following from the project root. The reference environment used Linux x86-64, Python 3.13 and OpenSSL 3.5.
+From a source checkout, [build the native FTLC decoder](../docs/build.md#build-the-ftlc-plugin) and then run the following from the project root. The reference environment used Linux x86-64, Python 3.13 and OpenSSL 3.5.
 
 ```sh
 git clone --depth 1 --branch STABLE-2_2_1_RELEASE https://github.com/lwip-tcpip/lwip.git ../lwip
@@ -15,7 +15,7 @@ python3 live/serve.py
 
 Open http://127.0.0.1:3000/live/ in a modern browser. The server listens on loopback by default. The live demo requires no capture or administrator privileges.
 
-The full **Packet-Lens-PoC.zip** demonstration bundle includes `build/analyze`, `build/host.so` and the offline viewer for recent x86-64 Linux systems with AVX2. In that bundle, start directly with `python3 live/serve.py`. The `live-demo` directory in the bundle contains a recording, its PCAP and four screenshots. These generated artifacts are excluded from the source repository.
+The full **Censorate-PoC.zip** demonstration bundle includes `build/analyze`, `build/host.so` and the offline viewer for recent x86-64 Linux systems with AVX2. In that bundle, start directly with `python3 live/serve.py`. The `live-demo` directory in the bundle contains a recording, its PCAP and four screenshots. These generated artifacts are excluded from the source repository.
 
 ## Present the run
 

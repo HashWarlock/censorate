@@ -1,0 +1,13 @@
+# Header name, minimum bytes, then repeating field name / byte offset / width.
+# Numeric fields are unsigned and big-endian. Dynamic lengths are checked at runtime.
+Ethernet 14 type 12 2
+Vlan 4 tci 0 2 type 2 2
+Arp 28 hardware 0 2 protocol 2 2 widths 4 2 opcode 6 2
+IPv4 20 vihl 0 1 length 2 2 fragment 6 2 ttl 8 1 protocol 9 1
+IPv6 40 version 0 1 length 4 2 next 6 1 hops 7 1
+IpExtension 2 next 0 1 length 1 1
+Icmp 8 type 0 1 code 1 1 identifier 4 2 sequence 6 2
+Tcp 20 source 0 2 destination 2 2 sequence 4 4 ack 8 4 offset 12 1 flags 13 1
+Udp 8 source 0 2 destination 2 2 length 4 2
+Dns 12 id 0 2 flags 2 2 questions 4 2 answers 6 2
+Tls 5 kind 0 1 major 1 1 minor 2 1 length 3 2

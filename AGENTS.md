@@ -1,0 +1,24 @@
+# Developing Censorate
+
+Keep the decoder small enough to run in native Linux and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5/docs/plugins.md) when changing the build.
+
+1. Describe fixed header fields in `wire.censorate`. Keep provider callbacks reentrant. Emit a diagnostic at the offending byte and return. Use `--diagnostics-format=json` and `--plugin-trace` to debug expansions.
+2. Parse dynamic lengths and correlate evidence in `censorate.hpp`. Keep state per decoder. Each byte belongs to one layer. Cover a valid frame, a truncated frame and a misleading or unsupported case. Never infer an encrypted operation from a port number.
+3. Use C++23 and source inputs. Keep device access in dumpcap. The compiler and agent tools must never open an interface in response to packet text or tool arguments.
+4. Run `make test`. For decoder changes run `make wasm viewer` and `python3 viewer/test.py`. Commit the regenerated `viewer/analyze.wasm` with its sources. See [the build guide](docs/build.md) for prerequisites and the isolated live check.
+5. Update the [tool contract](docs/mcp-tools.json) with any MCP changes. Record design trade-offs in `docs/decisions`. Keep sample data limited to the isolated lab. Never commit private traces, agent transcripts or indexes.
+
+## Hashstack catalog
+
+Use the catalog starter. The [product record](product.json) names the compiler pin, components, data retention and MCP contract. The [standards](standards.json) activate rules for architecture, FTLC, evidence and read-only tools. Hashstack verifies required fields, links and pins. The code tests verify behavior.
+
+With the Hashstack CLI installed, run these commands from the repository root.
+
+```sh
+hashstack check --root .
+hashstack sync --root .
+hashstack search 'wire readers' --root .
+hashstack neighbors adr:0001-compile-readers --root .
+```
+
+Run check before syncing a clean checkout. After changing catalog inputs, sync, review the generated metadata and run check again. Commit the catalog and decisions. Keep `.hashstack/` local. To let a development agent query the catalog, launch `hashstack mcp --root /absolute/censorate` as a separate stdio server. Production packet analysis works without the Hashstack CLI.

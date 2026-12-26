@@ -1,4 +1,4 @@
-# Packet Lens · live capture
+# Censorate · live capture
 
 Run the terminal-style packet inspector on the computer whose traffic you want to see. The launcher opens a private browser tab on 127.0.0.1. Choose one interface and explicitly start capture. The examples at startup are labeled **DEMO**.
 
@@ -8,16 +8,16 @@ Use Python 3.10 or newer, a recent desktop version of Chrome, Edge or Chromium, 
 
 | Platform | Capture setup | Command in the extracted folder |
 | --- | --- | --- |
-| Windows | Install Wireshark with **Npcap** and allow capture for your account. Install [Python 3](https://www.python.org/downloads/) if needed. | Double-click **Start.cmd** or run `py -3 packet_lens.py` |
-| macOS | Install Wireshark in Applications and install its **ChmodBPF** component to grant capture access. Sign out and back in if required. | `python3 packet_lens.py` |
-| Linux | Install your distribution's Wireshark capture tools. On Debian or Ubuntu, the package is **wireshark-common**. Enable packet capture for non-root users and have your account added to the **wireshark** group if required. Sign out and back in after group changes. | `python3 packet_lens.py` |
+| Windows | Install Wireshark with **Npcap** and allow capture for your account. Install [Python 3](https://www.python.org/downloads/) if needed. | Double-click **Start.cmd** or run `py -3 censorate.py` |
+| macOS | Install Wireshark in Applications and install its **ChmodBPF** component to grant capture access. Sign out and back in if required. | `python3 censorate.py` |
+| Linux | Install your distribution's Wireshark capture tools. On Debian or Ubuntu, the package is **wireshark-common**. Enable packet capture for non-root users and have your account added to the **wireshark** group if required. Sign out and back in after group changes. | `python3 censorate.py` |
 
 Use your normal user account for the launcher and browser. Only the Wireshark helper needs capture privileges. The picker shows local devices reported by dumpcap. Remote sources, aggregate devices such as Linux “any” and some non-network devices are excluded. The app checks the default Wireshark install locations and the system PATH.
 
 ## First run
 
-1. Extract the entire ZIP. Open a terminal in the folder containing **packet_lens.py** and run the command for your platform. Keep that terminal open. If a browser doesn't open, copy the private link printed in the terminal into a browser on the same machine. Pass **--no-browser** to print the link only. Keep this link private.
-2. Choose the active **Wi-Fi** or **Ethernet** adapter. Where available, the picker shows its address. Pick **All traffic** or a narrower capture filter, then **Start capture**. The sample disappears while Packet Lens waits for the first matching packet.
+1. Extract the entire ZIP. Open a terminal in the folder containing **censorate.py** and run the command for your platform. Keep that terminal open. If a browser doesn't open, copy the private link printed in the terminal into a browser on the same machine. Pass **--no-browser** to print the link only. Keep this link private.
+2. Choose the active **Wi-Fi** or **Ethernet** adapter. Where available, the picker shows its address. Pick **All traffic** or a narrower capture filter, then **Start capture**. The sample disappears while Censorate waits for the first matching packet.
 3. Use the network normally, for example by opening a website. **TCP** can show a handshake or reset. **DNS** captures port 53, so it may stay quiet with a cached response or encrypted DNS. TLS payloads stay encrypted. Each packet's description concerns its observable protocol operation.
 4. Select a packet or press **Space** to hold the display while collection continues. Click a layer to see the corresponding raw bytes. **H** toggles hex, **F** isolates the flow, **I** opens statistics, and **S** exports the diagram as a PNG. Arrow keys step through the view. **Follow** or **Space** returns to the latest matching packet.
 5. **Stop capture** releases the interface. Replay with **Play** or scrub the timeline. **Save PCAP** saves the retained window with the original packet bytes and timestamps. **Open PCAP** also accepts PCAPNG. To switch adapters, stop, save anything you want to keep and start a new capture. Close the tab and press **Ctrl+C** in the terminal to shut down the launcher.

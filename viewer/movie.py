@@ -23,7 +23,7 @@ for k,duration,title in shots:
     elapsed+=duration
 manifest+=f"file '{path.relative_to(work)}'\n"
 (work/'shots.txt').write_text(manifest)
-metadata=';FFMETADATA1\ntitle=Packet Lens | Inside a network exchange\n'
+metadata=';FFMETADATA1\ntitle=Censorate | Inside a network exchange\n'
 for i,(name,start) in enumerate(markers):
     end=markers[i+1][1] if i+1<len(markers) else elapsed
     metadata+=f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={start*1000}\nEND={end*1000}\ntitle={name}\n'
@@ -34,5 +34,5 @@ subprocess.run(['ffmpeg','-loglevel','error','-y','-f','concat','-i','build/shot
                 f"[base][bar]overlay=x='-W+W*t/{elapsed}':y=H-h:shortest=1[v]",
                 '-map','[v]','-map_metadata','1','-map_chapters','1','-t',str(elapsed),
                 '-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','15',
-                '-pix_fmt','yuv420p','-movflags','+faststart','Packet-Lens.mp4'],check=True)
+                '-pix_fmt','yuv420p','-movflags','+faststart','Censorate.mp4'],check=True)
 print(elapsed,'seconds;',len(markers),'chapters')

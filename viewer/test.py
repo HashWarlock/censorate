@@ -155,7 +155,7 @@ if __name__=='__main__':
             page.goto(sys.argv[1])
             requests.clear()
         else:
-            page.set_content(Path('Packet-Lens.html').read_text())
+            page.set_content(Path('Censorate.html').read_text())
         browser_test(page)
         assert not errors and not requests,(errors,requests)
         print('No page errors or outbound HTTP(S) requests during imports')

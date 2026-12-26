@@ -1,0 +1,162 @@
+{
+  "meta": {
+    "id": "censorate",
+    "status": "draft",
+    "lastGenerated": "2026-12-26T18:21:52.919Z",
+    "sources": [
+      "https://github.com/HashWarlock/censorate",
+      "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
+    ],
+    "digest": "sha256:0ec34e550965f65c2457d6449037977bb5ee5921bac5b1ef32ebaa137c311a17"
+  },
+  "identity": {
+    "name": "Censorate",
+    "aliases": [],
+    "description": "Inspect packet structure, protocol evidence and relationships across one authorized capture.",
+    "source": "manual"
+  },
+  "classification": {
+    "portfolio": "Developer tools",
+    "productFamily": "Network diagnostics",
+    "productTopic": "Packet analysis",
+    "tier": "",
+    "lifecycle": "Prototype",
+    "sourcing": "In-house",
+    "vendor": ""
+  },
+  "people": {
+    "productOwner": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    },
+    "technicalOwner": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    },
+    "supportTeam": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    }
+  },
+  "components": [
+    {
+      "name": "Decoder",
+      "kind": "FTLC provider and runtime",
+      "language": "C++23",
+      "description": "Generate bounded wire readers and analyze a stream in capture order.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    },
+    {
+      "name": "Viewer",
+      "kind": "Local application",
+      "language": "Python and JavaScript",
+      "description": "Select a local source, display packet diagrams and save a retained window.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    },
+    {
+      "name": "Packet graph",
+      "kind": "MCP server",
+      "language": "Python",
+      "description": "Answer read-only questions about one capture.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    }
+  ],
+  "documents": {
+    "sad": "docs/SAD.md",
+    "tad": "docs/TAD.md",
+    "networkDiagram": "docs/network.mmd",
+    "other": [
+      "docs/build.md",
+      "docs/verification.md",
+      "docs/mcp.md"
+    ]
+  },
+  "apis": {
+    "exposes": [
+      {
+        "name": "Decoder",
+        "protocol": "C++23",
+        "contract": "docs/TAD.md",
+        "description": "One stateful decoder per capture. Emits a packet with ordered layers and supporting evidence."
+      }
+    ],
+    "consumes": []
+  },
+  "mcps": {
+    "exposes": [
+      {
+        "name": "Censorate",
+        "protocol": "MCP stdio",
+        "contract": "docs/mcp-tools.json",
+        "description": "Inspect packet evidence, relations and counts in memory."
+      }
+    ],
+    "consumes": []
+  },
+  "integrations": [],
+  "decisions": {
+    "location": "docs/decisions",
+    "count": 2,
+    "examples": [
+      "docs/decisions/ADR-0001-compile-readers.md",
+      "docs/decisions/DDR-0002-evidence.md"
+    ]
+  },
+  "approver": {
+    "id": "",
+    "name": "",
+    "source": "GitHub"
+  },
+  "stack": "catalog",
+  "traits": [
+    "mcp"
+  ],
+  "technology": [
+    {
+      "name": "FTLC",
+      "version": "0.4.24",
+      "pinFile": "plugin/ftlc.rev",
+      "pinHash": "sha256:51091b56a783ea245e78288bc2fd85610c5d62e93e3e060c3ede7c97557cff0b"
+    }
+  ],
+  "hosting": {
+    "type": "Local process",
+    "environments": [
+      "workstation",
+      "isolated lab"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Packet",
+      "description": "Original captured bytes, timestamps and wire length.",
+      "classification": "Sensitive network data",
+      "retention": "The viewer keeps up to 4096 packets or 16 MiB, plus a held view. Explicit exports remain with the operator."
+    },
+    {
+      "name": "Event",
+      "description": "Observed endpoints, layers, operation, confidence and any earlier related frame.",
+      "classification": "Sensitive metadata",
+      "retention": "The MCP window keeps at most 4096 events or 16 MiB of encoded events. The graph expires on process exit."
+    }
+  ],
+  "quality": {
+    "missingMustFields": [],
+    "warnings": []
+  }
+}

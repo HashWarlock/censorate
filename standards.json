@@ -1,0 +1,60 @@
+{
+  "philosophy": [
+    "Keep adapter privileges in dumpcap. Never compile a capture or execute its contents.",
+    "Generate checked C++23 wire readers at build time. Parse variable lengths and relate packets in one decoder per stream.",
+    "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly."
+  ],
+  "apply": [
+    "architecture",
+    "ftlc",
+    "evidence"
+  ],
+  "rules": {
+    "architecture": {
+      "statement": "Describe the local data path, components and operator controls.",
+      "requires": [
+        "identity.name",
+        "identity.description",
+        "components",
+        "components.*.repoUrl",
+        "documents.sad",
+        "documents.tad",
+        "documents.networkDiagram"
+      ]
+    },
+    "ftlc": {
+      "statement": "Pin the compiler. Register a native provider with FTLC_PLUGIN, emit source-located diagnostics, and verify debug, optimized and WebAssembly behavior.",
+      "requires": [
+        "technology",
+        "technology.*.version",
+        "technology.*.pinFile",
+        "technology.*.pinHash",
+        "apis.exposes",
+        "apis.exposes.*.contract"
+      ]
+    },
+    "evidence": {
+      "statement": "Classify capture data, bound retention and keep private traces out of Git.",
+      "requires": [
+        "dataObjects",
+        "dataObjects.*.classification",
+        "dataObjects.*.retention"
+      ]
+    },
+    "mcp-contract": {
+      "statement": "Expose a documented, read-only tool contract. Agent input cannot select a capture source.",
+      "requires": [
+        "mcps.exposes",
+        "mcps.exposes.*.contract"
+      ]
+    }
+  },
+  "traits": {
+    "mcp": {
+      "description": "Serve the local packet graph over stdio.",
+      "rules": [
+        "mcp-contract"
+      ]
+    }
+  }
+}

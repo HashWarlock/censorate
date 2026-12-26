@@ -2,7 +2,7 @@
 /build/
 /preview/
 /live-demo/
-/Packet-Lens.html
+/Censorate.html
 *.zip
 *.mp4
 *.webm
@@ -24,7 +24,7 @@
 !/sample/traffic.pcap
 !/sample/events.jsonl
 !/sample/clients.log
-!/docs/packet-lens.png
+!/docs/censorate.png
 
 # Local credentials, generated test certificates and development files
 .env
@@ -41,3 +41,8 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Local catalog and earlier generated files
+.hashstack/
+/*.html
+*.bundle

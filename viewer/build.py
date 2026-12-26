@@ -28,6 +28,6 @@ def render(pcap, events):
 
 
 if __name__ == '__main__':
-    pcap, events, output = map(Path, sys.argv[1:] or ['sample/traffic.pcap', 'sample/events.jsonl', 'Packet-Lens.html'])
+    pcap, events, output = map(Path, sys.argv[1:] or ['sample/traffic.pcap', 'sample/events.jsonl', 'Censorate.html'])
     output.write_text(render(pcap, events), encoding='utf-8')
     print(output, output.stat().st_size, 'bytes')

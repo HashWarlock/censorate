@@ -18,7 +18,7 @@ On an isolated Ethernet link the client at 192.0.2.10 and server at 192.0.2.20 e
 
 **Practical verdict.** The strongest use case is explaining where an exchange failed and why a protocol label is justified. The IP address in packet 6 also matches the deliberately unrelated port 9000 test. That match is shown as a possible link only. Confidence describes the packet operation, never a person's motive. These are seven designed cases, not a statistical accuracy estimate.
 
-## Verification and performance
+## Original baseline before the native provider
 
 - All 48 JSON events arrived before the input pipe closed. Median observed delay from the Python tee sending a complete record to reading its JSON line was 0.130 ms. The 95th percentile was 0.341 ms. This includes pipe and scheduler overhead and excludes capture delay.
 - FTLC 0.4.24 with its CSV plugin and GCC 14.2 at -O3 produced byte-identical JSONL for the same capture. Scapy 2.6.1 independently checked the frame lengths, transport headers and endpoints, DNS questions and NXDOMAIN result, and TCP SYN and RST flags. TLS visibility and HTTP results were checked against controlled client behavior.
@@ -33,6 +33,10 @@ In the test run, the UI displayed the first 11 frames while capture was still op
 
 These tests do not establish physical-adapter throughput, packet loss or driver compatibility. The [loopback check](../local/README.md#a-quick-test-on-your-own-machine) exercises the installed capture driver on your computer.
 
+## Native plugin and agent checks
+
+The Censorate provider compiled the same layouts for the native executable and WASI viewer. The lab results matched the reference events. The compiler tests check malformed layout diagnostics, network byte order and short headers. The link tests cover stacked VLANs, IPv6 extensions, fragmentation, raw IP, loopback and Linux cooked capture. The MCP tests exercise negotiation, read-only argument validation, a streaming source, pagination, retention and the link between frames 19 and 20. The throughput numbers above belong to the original prototype.
+
 ## Scope
 
-Packet Lens is a proof of concept for inspecting small traces. It supports Ethernet, one VLAN tag, basic IPv4 and IPv6, Ethernet/IPv4 ARP, ICMPv4 and ICMPv6 echo and selected errors, UDP DNS with one uncompressed question and a limited first A or AAAA answer, TCP flags, single-segment HTTP/1 GET and status lines, and selected TLS record types. The analyzer stores one pending in-order TLS record per direction. It does not fully reassemble TCP streams or IP fragments, validate checksums, parse IPv6 extension chains, handle all retransmissions, decrypt TLS, or classify QUIC. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. HTTP matching assumes one outstanding request. Production use requires more diverse labeled captures, stronger parser testing, isolation and loss measurement at the capture interface.
+Censorate is a proof of concept for inspecting small traces. It supports Ethernet, up to four VLAN tags, IPv4 and IPv6 with up to eight supported extension headers, Ethernet/IPv4 ARP, ICMPv4 and ICMPv6 echo and selected errors, UDP DNS with one uncompressed question and a limited first A or AAAA answer, TCP flags, single-segment HTTP/1 GET and status lines, and selected TLS record types. The analyzer stores one pending in-order TLS record per direction. It does not fully reassemble TCP streams or IP fragments, validate checksums, handle all retransmissions, decrypt TLS, or classify QUIC. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. HTTP matching assumes one outstanding request. Production use requires more diverse labeled captures, stronger parser testing, isolation and loss measurement at the capture interface.

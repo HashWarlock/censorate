@@ -71,7 +71,7 @@ for endian in ['<','>']:
         result=replay(frames,endian=endian,nano=nano)
         assert result[0]['us']==(1000001 if nano else 1001000)
         assert [r['op'] for r in result]==[p['op'] for p in packets]
-for b in (b'',pcap[:-1],pcap[:20]+struct.pack('<I',101),pcap[:32]+b'\xff'*8):
+for b in (b'',pcap[:-1],pcap[:20]+struct.pack('<I',9999),pcap[:32]+b'\xff'*8):
     assert subprocess.run(['build/analyze'], input=b, capture_output=True).returncode==2
 cuts=[b[:n] for b in frames for n in range(len(b))]
 assert all(p['op'] in ('INCOMPLETE','OTHER') for p in replay(cuts))

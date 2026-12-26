@@ -77,12 +77,12 @@ for (path,t),(_,u) in zip(shots,shots[1:]):
 manifest+="file '"+shots[-1][0].name+"'\n"
 (work/'timeline.txt').write_text(manifest)
 chapters[0]=(0,chapters[0][1])
-markers=';FFMETADATA1\ntitle=Packet Lens | Live lab '+session+'\n'
+markers=';FFMETADATA1\ntitle=Censorate | Live lab '+session+'\n'
 for (t,name),(u,_) in zip(chapters,chapters[1:]+[(round(total*1000),'')]):
     markers+=f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={t}\nEND={u}\ntitle={name}\n'
 (work/'chapters.txt').write_text(markers)
 subprocess.run(['ffmpeg','-loglevel','error','-y','-f','concat','-i',work/'timeline.txt',
                 '-i',work/'chapters.txt','-map','0:v:0','-map_metadata','1','-map_chapters','1',
                 '-vf','fps=25,format=yuv420p','-c:v','libx264','-threads','4','-crf','14',
-                '-preset','veryfast','-movflags','+faststart','-an',out/'Packet-Lens-Live.mp4'],check=True)
-print('Saved',out/'Packet-Lens-Live.mp4')
+                '-preset','veryfast','-movflags','+faststart','-an',out/'Censorate-Live.mp4'],check=True)
+print('Saved',out/'Censorate-Live.mp4')

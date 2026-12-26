@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Only the lab UI starts/stops a fixed exchange. It supplies no network
         # destination, file path, payload, command or capture data.
-        if self.headers.get('X-Packet-Lens')!='lab' or self.headers.get('Sec-Fetch-Site')=='cross-site':
+        if self.headers.get('X-Censorate')!='lab' or self.headers.get('Sec-Fetch-Site')=='cross-site':
             return self.send(403,{})
         if self.path=='/api/start':
             run=new_run()
@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
         if path in ('/','/index.html'):
-            offline=(ROOT/'Packet-Lens.html').read_text()
+            offline=(ROOT/'Censorate.html').read_text()
             html=offline.replace('<div class="actions">','<div class="actions"><a href="/live/" style="color:var(--green);white-space:nowrap">Live lab</a>')
             return self.send(200,html.encode(),'text/html; charset=utf-8')
         if path in ('/live','/live/'):

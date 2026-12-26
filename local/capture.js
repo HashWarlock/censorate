@@ -1,19 +1,19 @@
 // Packet data stays in memory. The held view is a snapshot of the rolling window.
 const maxFrames=4096,maxRecordBytes=16*1024*1024;
-const key=location.hash.slice(1)||sessionStorage.getItem('lens')||'';
+const key=location.hash.slice(1)||sessionStorage.getItem('censorate')||'';
 if(key){
-  sessionStorage.setItem('lens',key);
+  sessionStorage.setItem('censorate',key);
   history.replaceState(null,'',location.pathname);
 }
 let active=null;
 async function request(path,headers={},keepalive=false){
-  const resp=await fetch('/'+path,{method:'POST',headers:{'X-Lens-Key':key,...headers},keepalive});
+  const resp=await fetch('/'+path,{method:'POST',headers:{'X-Censorate-Key':key,...headers},keepalive});
   if(resp.status===204)return;
   const body=await resp.json();
   if(!resp.ok)throw new Error(body.error||'Local capture failed.');
   return body;
 }
-const halt=(s,keep=false)=>request('stop',{'X-Lens-Session':s.id},keep);
+const halt=(s,keep=false)=>request('stop',{'X-Censorate-Session':s.id},keep);
 function controls(){
   const busy=!!active;
   $('toggle').disabled=busy?(!active.id||active.stopping):!$('device').value;
@@ -126,7 +126,7 @@ async function begin(){
   $('state').textContent='○ STARTING';
   $('waitname').textContent=$('device').selectedOptions[0].text+'  /  '+$('scope').selectedOptions[0].text;
   try{
-    const info=await request('start',{'X-Lens-Device':$('device').value,'X-Lens-Scope':$('scope').value});
+    const info=await request('start',{'X-Censorate-Device':$('device').value,'X-Censorate-Scope':$('scope').value});
     s.id=info.session;s.name=info.name;
     let last=performance.now(),prev=0;
     s.sample=setInterval(()=>{
@@ -169,7 +169,7 @@ $('download').onclick=()=>{
   const blob=new Blob([capture.header,...rows.map(r=>r.record)],{type:'application/vnd.tcpdump.pcap'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='packet-lens-'+new Date().toISOString().replaceAll(':','-')+'.pcap';
+  a.download='censorate-'+new Date().toISOString().replaceAll(':','-')+'.pcap';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };

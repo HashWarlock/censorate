@@ -14,14 +14,16 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
-import packet_lens as lens
+import censorate
+import censorate_mcp
 
 def check_auth(server):
     def post(path, origin=None, key=None, host=None, headers=None):
         c=http.client.HTTPConnection(server.host, timeout=4)
-        c.request('POST',path,headers={'Origin':origin or server.origin, 'X-Lens-Key':key or server.key,
+        c.request('POST',path,headers={'Origin':origin or server.origin, 'X-Censorate-Key':key or server.key,
                                       'Host':host or server.host, **(headers or {})})
         response=c.getresponse()
         response.read()
@@ -30,7 +32,7 @@ def check_auth(server):
     assert post('/interfaces',key='bogus')==403
     assert post('/interfaces',host='example.test')==403
     assert post('/interfaces',origin='https://example.test')==403
-    assert post('/start',headers={'X-Lens-Device':'eth0','X-Lens-Scope':'all'})==400
+    assert post('/start',headers={'X-Censorate-Device':'eth0','X-Censorate-Scope':'all'})==400
     assert post('/next')==409
     assert not server.active
     print('PASS  Host, origin, private key, interface allowlist and capture session validation')
@@ -49,7 +51,7 @@ def exercise(server, page, helper, fmt, temp):
                               server.active and server.active.diagnostic))
     def snapshot(name):
         page.screenshot(path='build/'+name+'.png',full_page=True)
-    with patch.object(lens,'find_dumpcap',side_effect=ValueError(lens.NO_HELPER)):
+    with patch.object(censorate,'find_dumpcap',side_effect=ValueError(censorate.NO_HELPER)):
         page.goto(server.origin+'/#'+server.key)
         until("!$('refresh').disabled")
         assert 'not found' in page.locator('#message').text_content()
@@ -68,11 +70,11 @@ def exercise(server, page, helper, fmt, temp):
             data=data[os.write(feed,data):]
     # Device is injected only by the test harness. No user-provided paths are accepted by the app.
     adapter=(helper,fmt,{str(fifo):'lab0  ·  Isolated lab'})
-    with patch.object(lens,'list_devices',return_value=adapter):
+    with patch.object(censorate,'list_devices',return_value=adapter):
         page.click('#refresh')
         until("$('device').options[1]?.text.includes('lab0')")
         page.select_option('#device',index=1)
-        with patch.object(lens,'command',return_value=[sys.executable,'-c',
+        with patch.object(censorate,'command',return_value=[sys.executable,'-c',
              'import sys; sys.stderr.write("Permission denied"); sys.exit(1)']):
             page.click('#toggle')
             until("!active && !$('notice').hidden")
@@ -91,7 +93,7 @@ def exercise(server, page, helper, fmt, temp):
         page.select_option('#scope','all')
         page.click('#toggle')
         until("active?.id && !$('waiting').hidden")
-        assert server.active.proc.args==lens.command(helper,fmt,str(fifo),'all',server.server_port)
+        assert server.active.proc.args==censorate.command(helper,fmt,str(fifo),'all',server.server_port)
         assert '-p' in server.active.proc.args and '127.0.0.1' in server.active.proc.args[-3]
         source=bytearray()
         with subprocess.Popen([sys.executable,'lab/traffic.py'],stdout=subprocess.PIPE) as lab:
@@ -173,9 +175,30 @@ def exercise(server, page, helper, fmt, temp):
         print('PASS  Tab close releases capture. No external HTTP requests or page errors.')
     os.close(feed)
 
+    # Exercise the independent native MCP stream through real dumpcap as well.
+    with patch.object(censorate,'list_devices',return_value=adapter):
+        fd=os.open(fifo,os.O_RDWR)
+        try:
+            with censorate_mcp.source(SimpleNamespace(live=str(fifo),scope='all')) as graph:
+                with os.fdopen(os.dup(fd), 'wb') as pipe:
+                    pipe.write(source)
+                for _ in range(100):
+                    counts=graph.query('capture_summary',{})
+                    if counts['decoded']==len(expected):
+                        break
+                    time.sleep(.05)
+                assert counts['status']=='live' and counts['decoded']==len(expected),counts
+                hit=graph.query('memory_search',{'query':'HTTP_404','kind':'packet'})['items'][0]
+                node=graph.query('memory_get',{'id':hit['id']})
+                original=graph.query('memory_get',{'id':'packet:'+str(node['related'])})
+                assert original['op']=='HTTP_GET' and '/missing' in original['evidence']
+                print('PASS  Native MCP graph connected a 404 to GET /missing before dumpcap closed')
+        finally:
+            os.close(fd)
+
 def main():
-    helper,fmt,_=lens.list_devices()
-    with lens.Lens() as server, tempfile.TemporaryDirectory(dir='build') as temp, sync_playwright() as pw:
+    helper,fmt,_=censorate.list_devices()
+    with censorate.Censorate() as server, tempfile.TemporaryDirectory(dir='build') as temp, sync_playwright() as pw:
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         try:

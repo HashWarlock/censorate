@@ -1,0 +1,10 @@
+# Censorate solution architecture
+
+An operator wants to distinguish a failed DNS lookup, a refused connection and an application error. The viewer shows the bytes. An authorized agent can follow references between events to explain the same exchange.
+
+- The operator selects one input before analysis. Only the capture helper needs adapter access. A saved file can be analyzed without device privileges.
+- The browser runs the decoder as WebAssembly and displays the original [[data:Packet]]. The separate stdio server runs the native decoder and answers questions about [[data:Event]] through [[mcp:exposes:Censorate]].
+- The two processes own separate sessions. To inspect the same window, save a classic PCAP in the viewer and start the server on that file. Frame numbers restart at one.
+- The development catalog contains technical decisions and contracts. It never ingests captures. Its local index can be rebuilt from Git.
+
+The [data path](network.mmd) and [technical contract](TAD.md) describe where privileges and retained data live.
