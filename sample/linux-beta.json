@@ -1,0 +1,146 @@
+{
+  "steady": {
+    "started": "2026-12-27T04:12:00.005+00:00",
+    "topology": "private Linux veth, inbound UDP",
+    "mode": "steady",
+    "concurrentTrials": true,
+    "binaries": {
+      "censorate": "0734d94c21f07e4a16a0e37187beabbbe4e18e635f1bab6fec6eb77a74527aae",
+      "censorate-capture": "03ae7f8aaf8dec28883fabc16618ad42db588f7eafabeb9f20df4db952d36b0c",
+      "analyze": "1fa5dd16ee535abdb46f54499bdd7e059a728138c6c51c852ce804ea02294ec5"
+    },
+    "targetSeconds": 3600,
+    "packetsPerSecond": 4000,
+    "payloadBytes": 512,
+    "batchPackets": 4,
+    "preflight": {
+      "captureChecksPassed": true,
+      "captureIssues": [],
+      "offlineChecksPassed": true,
+      "offlineIssues": [],
+      "scope": "Static file and permission checks only. Verify libpcap and the authorized adapter with profile."
+    },
+    "trafficStarted": "2026-12-27T04:12:03.125+00:00",
+    "finished": "2026-12-27T05:12:13.540+00:00",
+    "sent": 14400000,
+    "loadSeconds": 3600.00183575,
+    "actualPacketsPerSecond": 3999.997960278818,
+    "payloadMbps": 16.38399164530204,
+    "receiverPackets": 14400000,
+    "receiverSequenceDiscontinuities": 0,
+    "profile": {
+      "bytes": 7977600000,
+      "captureStats": {
+        "captureDrops": 0,
+        "delivered": 14400000,
+        "interfaceDrops": null,
+        "received": 14400000
+      },
+      "children": {
+        "peakRssKiB": 12876,
+        "systemSeconds": 39.732826,
+        "userSeconds": 71.326283
+      },
+      "decoded": 14400000,
+      "host": {
+        "peakRssKiB": 9660,
+        "systemSeconds": 9.576814,
+        "userSeconds": 189.71374
+      },
+      "megabitsPerSecond": 17.678621319759948,
+      "netdev": {
+        "driver": null,
+        "kind": "virtual",
+        "rx_dropped": 0,
+        "rx_errors": 0,
+        "rx_packets": 14400118,
+        "tx_dropped": 0,
+        "tx_errors": 0,
+        "tx_packets": 104
+      },
+      "packetsPerSecond": 3988.8586010288686,
+      "scope": "udp",
+      "seconds": 3610.055266508
+    },
+    "differences": {
+      "sentMinusSocket": 0,
+      "sentMinusPcap": 0,
+      "pcapMinusDelivered": 0,
+      "deliveredMinusDecoded": 0
+    },
+    "complete": true,
+    "matched": true
+  },
+  "bursts": {
+    "started": "2026-12-27T04:12:00.012+00:00",
+    "topology": "private Linux veth, inbound UDP",
+    "mode": "bursts",
+    "concurrentTrials": true,
+    "binaries": {
+      "censorate": "0734d94c21f07e4a16a0e37187beabbbe4e18e635f1bab6fec6eb77a74527aae",
+      "censorate-capture": "03ae7f8aaf8dec28883fabc16618ad42db588f7eafabeb9f20df4db952d36b0c",
+      "analyze": "1fa5dd16ee535abdb46f54499bdd7e059a728138c6c51c852ce804ea02294ec5"
+    },
+    "targetSeconds": 3600,
+    "packetsPerSecond": 4000,
+    "payloadBytes": 512,
+    "batchPackets": 200,
+    "preflight": {
+      "captureChecksPassed": true,
+      "captureIssues": [],
+      "offlineChecksPassed": true,
+      "offlineIssues": [],
+      "scope": "Static file and permission checks only. Verify libpcap and the authorized adapter with profile."
+    },
+    "trafficStarted": "2026-12-27T04:12:03.201+00:00",
+    "finished": "2026-12-27T05:12:13.511+00:00",
+    "sent": 14400000,
+    "loadSeconds": 3600.00223516,
+    "actualPacketsPerSecond": 3999.997516490431,
+    "payloadMbps": 16.383989827544806,
+    "receiverPackets": 14400000,
+    "receiverSequenceDiscontinuities": 0,
+    "profile": {
+      "bytes": 7977600000,
+      "captureStats": {
+        "captureDrops": 0,
+        "delivered": 14400000,
+        "interfaceDrops": null,
+        "received": 14400000
+      },
+      "children": {
+        "peakRssKiB": 12768,
+        "systemSeconds": 36.558467,
+        "userSeconds": 72.709763
+      },
+      "decoded": 14400000,
+      "host": {
+        "peakRssKiB": 9864,
+        "systemSeconds": 15.400635,
+        "userSeconds": 195.931141
+      },
+      "megabitsPerSecond": 17.67865071819104,
+      "netdev": {
+        "driver": null,
+        "kind": "virtual",
+        "rx_dropped": 0,
+        "rx_errors": 0,
+        "rx_packets": 14400126,
+        "tx_dropped": 0,
+        "tx_errors": 0,
+        "tx_packets": 113
+      },
+      "packetsPerSecond": 3988.865234248881,
+      "scope": "udp",
+      "seconds": 3610.049263224
+    },
+    "differences": {
+      "sentMinusSocket": 0,
+      "sentMinusPcap": 0,
+      "pcapMinusDelivered": 0,
+      "deliveredMinusDecoded": 0
+    },
+    "complete": true,
+    "matched": true
+  }
+}

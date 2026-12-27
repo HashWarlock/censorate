@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-06) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-07-beta-1) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -133,3 +133,48 @@ Two separate 30-second outbound tests each sent 120,000 UDP datagrams on a priva
 The TUI measurement covers the newest displayed packet before paint. It does not measure the age of every packet in a batch. MCP measured sequential stdio round trips with a full window, including JSON processing. Search requested one packet result. Timeline and diagnosis referenced the active flow. These numbers include the lab transport. They say little about different protocols, hardware, simultaneous clients or higher rates.
 
 **Slow consumer control.** The initial 30-second browser run launched Docker exec and curl for every poll. The helper delivered all 120,000. The viewer decoded 105,978 and reported 14,022 queue drops. The 95th percentile newest-packet age was 2,121.3 ms. The separate MCP run decoded all 120,000. Changing only the polling approach in the follow-up removed the observed queue loss in that trial. No production queue limit was raised. A stalled consumer can lose records before the rolling window. Watch queue drops and pin an exchange promptly. See [how to reproduce both conditions](build.md#linux-beta-validation).
+
+### Preserving evidence across rotation
+
+The operator pinned a split GET and an HTTP 404 at frames 7, 9, 11 and 13 on a private virtual link. The peer then received 32,000 UDP datagrams over eight seconds with no sequence discontinuity. Including setup and other link traffic, the live browser decoded 32,020 frames with zero reported capture and viewer queue drops. The interface-drop count was unavailable. Stopping left frames 27,925–32,020 in the rolling window. The operator could still save the pin, reopen it and reproduce the same four citations with the native MCP server. The pin belonged to the browser tab until explicitly saved.
+
+### The missing receipt
+
+A separate, 50-frame live test used a fictional box office. An engineer wanted to know why the service looked healthy when a customer could not retrieve the receipt for order 1042. The recording used cleartext HTTP/1.1 between two lab peers.
+
+| Question | Evidence | Decision |
+| --- | --- | --- |
+| Was the server reachable? | Health request 7 received HTTP 200 in 9. | Repeat the customer’s actual request. |
+| What did the client send? | Segments 20, 22 and 24 completed `GET /v1/receipts/1042`. Frame 26 returned 404. | Compare the path with the application's routing table. |
+| What can a teammate verify? | The four-frame redacted snapshot retained the same links and HTTP status over MCP. | Share the failure classification without the path, order number, packet bytes or timing. |
+| What caused the mismatch? | Outside Censorate, the client setting supplied `/v1/receipts/` and the test server listed `/v2/receipts/{order}`. | Change the client base path and retry the same order. |
+| Did the fix work? | Frames 36, 38 and 40 completed the new GET. Frame 42 returned 200. The test client read order `1042` and receipt `R-1042` from the response body. | Send the corrected link in the story. |
+
+The native decoder agreed with the browser on all 50 events. The viewer and read-only graph agreed on the diagnoses. The application check and client result are separate evidence. A 404 cannot explain routing policy and a 200 alone cannot verify receipt contents. This exercise used a disposable fixture with no production traffic. Its frame numbers belong only to that recording.
+
+### Reproducible packages
+
+Two clean builds from `9f4cc2aa7f7c9bfbedaf21599fb2ccd1b83c5890` using the same toolchain produced byte-identical Linux ZIP and Debian packages. The tested SHA-256 digests follow. They identify these files without authenticating the publisher.
+
+```text
+59a44b988517def578144df4623d790138aead786eafdaa8ece3c4ca525c1741  Censorate-Linux-x86_64.zip
+9d0f9f114ef670bf34a99fc416c459817ef3727bbdbe514a2335615b6e1b1b0f  censorate_0.7.0~beta1_amd64.deb
+```
+
+### Inbound endurance
+
+Two independent private Linux virtual Ethernet bridges ran concurrently for one hour each. Each sender targeted 4,000 UDP datagrams/s on one flow with 512-byte payloads, about 16.384 Mbit/s of payload per link. The host shared a four-CPU quota and 16 GiB memory limit with other development work. Each profile kept one helper and one native decoder running throughout. The 3,610-second profiles include readiness and drain time in addition to 3,600 seconds of traffic. See [aggregate counters](../sample/linux-beta.json) and the [repeatable procedure](build.md#linux-beta-validation).
+
+| Schedule | Sent | Received by socket | libpcap received | Helper delivered | FTLC decoded | Capture drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 every 1 ms | 14,400,000 | 14,400,000 | 14,400,000 | 14,400,000 | 14,400,000 | 0 |
+| 200 every 50 ms | 14,400,000 | 14,400,000 | 14,400,000 | 14,400,000 | 14,400,000 | 0 |
+
+| Schedule | Host CPU seconds | Child CPU seconds | Host peak RSS in KiB | Largest child peak RSS in KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Steady | 199.29 | 111.06 | 9,660 | 12,876 |
+| Bursts | 211.33 | 109.27 | 9,864 | 12,768 |
+
+CPU seconds include user and system time. The host is the `profile` process. Child CPU time combines the helper and decoder. Their peak memory figures cannot be added to obtain a simultaneous memory peak. Neither receiver reported a sequence discontinuity. The socket and capture observations are independent. Whole-interface sysfs counters included other traffic and reported zero RX or TX drops and errors. The libpcap interface-drop field was unavailable.
+
+These runs establish a baseline for this virtual setup. They do not measure the TUI, MCP, mixed protocol workloads, maximum throughput or physical NIC behavior. The slow viewer trial above demonstrates why matching helper and decoder counts alone cannot establish what an operator will see.
