@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate investigation snapshot v1",
+  "description": "Reported metadata for one focus frame and only its linked predecessors. Readers also enforce chronology, evidence closure, layer sums and byte budgets.",
+  "x-maxBytes": 1048576,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "decoder", "ftlc", "captureId", "focus", "mode", "frames"],
+  "properties": {
+    "schema": {"const": "censorate.snapshot.v1"},
+    "decoder": {"const": "0.5.0"},
+    "ftlc": {"const": "2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"},
+    "captureId": {"type": "string", "pattern": "^[0-9a-f]{32}$", "maxLength": 32},
+    "focus": {"$ref": "#/$defs/identifier"},
+    "mode": {"enum": ["redacted", "details"]},
+    "frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}, "maxItems": 128, "minItems": 1}
+  },
+  "if": {"properties": {"mode": {"const": "redacted"}}},
+  "then": {
+    "properties": {
+      "frames": {
+        "items": {
+          "required": ["src", "dst", "layers"],
+          "properties": {
+            "src": {"$ref": "#/$defs/alias"},
+            "dst": {"$ref": "#/$defs/alias"},
+            "layers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "n"],
+                "properties": {"name": {"$ref": "#/$defs/layerName"}, "n": {"$ref": "#/$defs/size"}}
+              },
+              "maxItems": 64
+            },
+            "evidence": false
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "frames": {
+        "items": {
+          "required": ["src", "dst", "evidence", "layers"],
+          "properties": {
+            "src": {"$ref": "#/$defs/text"},
+            "dst": {"$ref": "#/$defs/text"},
+            "evidence": {"$ref": "#/$defs/text"},
+            "layers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "n", "detail"],
+                "properties": {
+                  "name": {"$ref": "#/$defs/layerName"},
+                  "n": {"$ref": "#/$defs/size"},
+                  "detail": {"$ref": "#/$defs/text"}
+                }
+              },
+              "maxItems": 64
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+    "unsigned": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "alias": {"type": "integer", "minimum": 0, "maximum": 256},
+    "size": {"type": "integer", "minimum": 0, "maximum": 262144},
+    "text": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "description": "At most 4096 bytes when encoded as UTF-8."
+    },
+    "layerName": {
+      "enum": [
+        "Ethernet",
+        "Linux SLL",
+        "Linux SLL2",
+        "Loopback",
+        "VLAN",
+        "ARP",
+        "IPv4",
+        "IPv6",
+        "IPv6 ext",
+        "TCP",
+        "UDP",
+        "ICMP",
+        "ICMPv6",
+        "DNS",
+        "DHCP",
+        "NTP",
+        "HTTP",
+        "TLS",
+        "QUIC",
+        "SSH",
+        "Payload",
+        "Other"
+      ]
+    },
+    "operation": {
+      "oneOf": [
+        {"const": "ARP_ANNOUNCE", "title": "Announce an address"},
+        {"const": "ARP_WHO", "title": "Find a local device"},
+        {"const": "ARP_REPLY", "title": "Report a hardware address"},
+        {"const": "DNS_A", "title": "Look up an IPv4 address"},
+        {"const": "DNS_ANSWER", "title": "Return an IPv4 address"},
+        {"const": "DNS_NX", "title": "Name does not exist"},
+        {"const": "DNS_OTHER", "title": "Other DNS message"},
+        {"const": "TCP_SYN", "title": "Start a connection"},
+        {"const": "TCP_SYNACK", "title": "Accept a connection request"},
+        {"const": "TCP_OPEN", "title": "Complete the handshake"},
+        {"const": "TCP_ACK", "title": "Acknowledge received bytes"},
+        {"const": "TCP_FIN", "title": "Finish sending"},
+        {"const": "TCP_REFUSED", "title": "Connection refused"},
+        {"const": "TCP_RESET", "title": "Reset the connection"},
+        {"const": "TCP_DATA", "title": "Unclassified TCP data"},
+        {"const": "UDP_DATA", "title": "Unclassified datagram"},
+        {"const": "HTTP_GET", "title": "Request a resource"},
+        {"const": "HTTP_2XX", "title": "Request succeeded"},
+        {"const": "HTTP_404", "title": "Resource not found"},
+        {"const": "HTTP_STATUS", "title": "Return an HTTP status"},
+        {"const": "TLS_PART", "title": "Wait for more TLS bytes"},
+        {"const": "TLS_CLIENT", "title": "Start TLS negotiation"},
+        {"const": "TLS_SERVER", "title": "Select TLS parameters"},
+        {"const": "TLS_PROTECTED", "title": "Protected TLS records"},
+        {"const": "TLS_OTHER", "title": "Other TLS records"},
+        {"const": "INCOMPLETE", "title": "Incomplete packet"},
+        {"const": "OTHER", "title": "Unsupported format"},
+        {"const": "DNS_AAAA", "title": "Look up an IPv6 address"},
+        {"const": "DNS_IPV6", "title": "Return an IPv6 address"},
+        {"const": "ICMP_REQUEST", "title": "Echo request"},
+        {"const": "ICMP_REPLY", "title": "Echo reply"},
+        {"const": "ICMP_UNREACH", "title": "Destination unreachable"},
+        {"const": "ICMP_EXPIRED", "title": "Time exceeded"},
+        {"const": "ICMP_OTHER", "title": "Network control message"},
+        {"const": "TCP_PART", "title": "Wait for more stream data"},
+        {"const": "TCP_GAP", "title": "Wait for missing bytes"},
+        {"const": "TCP_REPEAT", "title": "Sequence range seen earlier"},
+        {"const": "TCP_CONFLICT", "title": "Conflicting stream bytes"},
+        {"const": "TCP_LIMIT", "title": "Stream window exceeded"},
+        {"const": "HTTP_POST", "title": "Submit data"},
+        {"const": "HTTP_METHOD", "title": "Send an HTTP request"},
+        {"const": "SSH_BANNER", "title": "Announce SSH support"},
+        {"const": "DHCP_DISCOVER", "title": "Find a DHCP server"},
+        {"const": "DHCP_OFFER", "title": "Offer a lease"},
+        {"const": "DHCP_REQUEST", "title": "Request a lease"},
+        {"const": "DHCP_ACK", "title": "Confirm DHCP configuration"},
+        {"const": "DHCP_NAK", "title": "Decline a lease request"},
+        {"const": "NTP_REQUEST", "title": "Request the time"},
+        {"const": "NTP_REPLY", "title": "Return time information"},
+        {"const": "QUIC_INITIAL", "title": "QUIC Initial"},
+        {"const": "QUIC_HANDSHAKE", "title": "QUIC handshake"},
+        {"const": "QUIC_0RTT", "title": "QUIC early data"},
+        {"const": "QUIC_RETRY", "title": "QUIC Retry"}
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "flow", "size", "op", "related", "additionalFrames", "src", "dst", "layers"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "flow": {"$ref": "#/$defs/unsigned"},
+        "size": {"$ref": "#/$defs/size"},
+        "op": {"$ref": "#/$defs/operation"},
+        "related": {"$ref": "#/$defs/unsigned"},
+        "additionalFrames": {"type": "array", "items": {"$ref": "#/$defs/identifier"}, "maxItems": 32, "uniqueItems": true},
+        "src": {},
+        "dst": {},
+        "layers": {},
+        "evidence": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

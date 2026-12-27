@@ -101,17 +101,49 @@ dialog::backdrop{background:#03080cbd}
 .stats-body button strong{text-align:left;width:120px}.stats-body button span{width:75px}.stats-body button span:nth-child(5){width:105px}
 #coverage strong{width:174px}.meter{flex:1;height:10px;background:#23303b}.meter i{display:block;height:100%}.local-tip{color:var(--green)}
 @media(max-width:620px){.stats-body{padding:0 6px 15px;font-size:12px}.stats-body button,.stats-head{padding:0 5px;font-size:11px}.stats-head{height:35px}.meter{visibility:hidden}.stats-body button span,.stats-head span{width:50px}.stats-body button span:nth-child(5),.stats-head span:nth-child(4){width:70px}.stats-body button strong{width:65px}#coverage strong{width:129px}.panel-head strong{font-size:12px}#summary,#save{font-size:12px;padding:0 6px}}
+#pin,#pinned{color:var(--green);border:1px solid #42685e;font-size:13px;margin-right:5px;height:28px}
+#narrow button:disabled{opacity:1;cursor:default}#pinned{height:34px;background:#183b33;margin:0}
+#snapshotBanner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 22px;background:#10272a;color:#bfd8da;font-size:13px;border-bottom:1px solid var(--line)}
+#snapshotBanner b,#pinId,.pinFocus,#reviewPin{color:var(--green)}
+#snapshotBanner code,#pinId{overflow-wrap:anywhere;user-select:all;font:13px var(--mono)}
+#snapshotBanner button{height:26px;color:var(--green);border:1px solid #42685e}
+#snapshotGap,#pinWarning,.sensitive,#clearPin{color:var(--gold)}
+#snapshotDialog{max-width:620px}
+.pinBody{padding:18px 22px 22px;font-size:14px;line-height:1.55}
+.pinBody p{margin:10px 0;color:#aec2cb}
+.pinBody input{accent-color:var(--green);margin:0 8px 0 0}
+.pinBody label{display:flex;align-items:center}
+#pinList{max-height:27vh;overflow:auto;background:#091215;border:1px solid var(--line);padding:8px;margin:12px 0 16px}
+#pinList>div{display:grid;grid-template-columns:1fr 1.7fr 2fr;gap:10px;padding:6px 9px;overflow-wrap:anywhere}
+#pinList span:last-child{color:var(--mute)}
+.pinFocus{background:#173e35}
+#pinPrivacy{font-size:13px;min-height:62px}
+.pinActions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:15px}
+.pinActions button{border:1px solid #42685e}
+#clearPin{margin-right:auto;border-color:transparent}
+#savePin{background:var(--green);color:#092518;font-weight:bold}
+#pinWarning,#pinPrivacy.sensitive{color:var(--gold)}
+@media(max-width:1160px){#meta{display:none}footer{font-size:11px}}
+@media(max-width:1080px){footer{flex-wrap:wrap;gap:8px}}
+@media(max-width:780px){#pin,#pinned{font-size:12px;padding:0 6px}#pin span,#save span{display:none}}
+@media(max-width:699px){header .actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}.panel-head{padding:0 8px;gap:4px}#snapshotBanner{padding:8px 12px}.pinBody{padding:10px 13px}.pinActions{font-size:12px}#pinList>div{gap:6px;padding:5px;font-size:12px}}
+@media(max-width:390px){#summary span,.stage .panel-head strong{font-size:0}.stage .panel-head strong:before{content:"FRAME";font-size:12px}}
 </style></head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg><span>CENSOR<b>ATE</b></span></div>
 <div class="file"><span id="filename"></span><span id="mark"></span></div>
 <div class="actions"><span class="local" title="Capture files stay in this tab. No upload to a server.">● LOCAL ONLY</span>
+<button id="pinned" hidden title="Review or save the pinned evidence">Pinned</button>
 <button id="reset" hidden title="Clear the current file and load the built-in example">Demo</button>
-<button id="open" title="Choose a local PCAP or PCAPNG file or drop it anywhere">↑ Open PCAP <span>[O]</span></button>
-<input hidden type="file" id="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap,application/octet-stream"></div>
+<button id="open" title="Choose a PCAP, PCAPNG or .censorate.json snapshot">↑ Open <span>[O]</span></button>
+<input hidden type="file" id="file" accept=".censorate.json,.json,.pcap,.pcapng,.cap,application/vnd.tcpdump.pcap,application/octet-stream"></div>
 </header>
 <div id="notice" hidden role="status"><span id="message"></span><button id="dismiss">Close</button></div>
+<section id="snapshotBanner" hidden aria-label="Snapshot identity">
+<b id="snapshotKind"></b><code id="citation"></code><span>Reported metadata · No packet bytes</span>
+<span id="snapshotGap"></span><button id="focusPin">Jump to pin</button>
+</section>
 <main>
 <div class="layout">
 <div class="panel frames">
@@ -121,7 +153,7 @@ dialog::backdrop{background:#03080cbd}
 <div id="list" aria-label="Select packet"><div id="spacer"></div></div>
 </div>
 <section class="stage panel">
-<div class="panel-head"><div><strong>PACKET INSPECTOR</strong><span id="meta"></span></div><div class="rowbar"><button id="summary">Stats [I]</button><button id="save" title="Export the selected packet view">↓ PNG [S]</button></div></div>
+<div class="panel-head"><div><strong>PACKET INSPECTOR</strong><span id="meta"></span></div><div class="rowbar"><button id="pin" title="Pin this frame and its linked evidence">Pin <span>[P]</span></button><button id="summary">Stats <span>[I]</span></button><button id="save" title="Export the selected packet view">↓ PNG <span>[S]</span></button></div></div>
 <div id="art"></div><div id="narrow"></div>
 </section>
 </div>
@@ -134,8 +166,19 @@ dialog::backdrop{background:#03080cbd}
 <div class="readout"><div id="position"></div><div id="duration"></div></div>
 </div>
 </main>
-<footer><span><kbd>Space</kbd> <span id="spaceAction">Play</span> <kbd>←</kbd><kbd>→</kbd> Step <kbd>/</kbd> Filter <kbd>H</kbd> Hex <kbd>F</kbd> Flow <kbd>Esc</kbd> Clear</span><span id="foot"></span></footer>
-<div id="drop" hidden>Drop a .pcap or .pcapng file here<br>Decoded locally · 64 MiB / 50,000 packets</div>
+<footer><span><kbd>Space</kbd> <span id="spaceAction">Play</span> <kbd>←</kbd><kbd>→</kbd> Step <kbd>/</kbd> Filter <span id="hexHelp"><kbd>H</kbd> Hex</span> <kbd>P</kbd> Pin <kbd>F</kbd> Flow <kbd>Esc</kbd> Clear</span><span id="foot"></span></footer>
+<div id="drop" hidden>Drop a PCAP, PCAPNG or .censorate.json file here<br>Decoded locally · 64 MiB / 50,000 packets</div>
+<dialog id="snapshotDialog" aria-labelledby="pinTitle">
+<div class="panel-head"><strong id="pinTitle">PINNED EVIDENCE</strong><button id="closePin">Close [Esc]</button></div>
+<div class="pinBody">
+<code id="pinId"></code>
+<p id="pinCount"></p>
+<div id="pinList"></div>
+<p id="pinWarning" hidden></p>
+<label><input id="includeDetails" type="checkbox">Include sensitive decoded fields</label>
+<p id="pinPrivacy"></p>
+<div class="pinActions"><button id="clearPin">Unpin</button><button id="reviewPin">Open in viewer</button><button id="savePin">Save redacted</button></div>
+</div></dialog>
 <dialog id="stats" aria-labelledby="stats-title">
 <div class="panel-head"><strong id="stats-title">CAPTURE SUMMARY</strong><button id="close-stats">Close [Esc]</button></div>
 <div class="stats-body">
@@ -149,6 +192,7 @@ dialog::backdrop{background:#03080cbd}
 </div></dialog>
 <script id="decoder" type="text/plain">/* WORKER */</script>
 <script>
+const snapshotSpec=snapshotRules(/* CONTRACT */);
 const demo=/* DATA */;
 const wasm='/* WASM */';
 /* BUNDLE */

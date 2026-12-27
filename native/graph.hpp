@@ -25,7 +25,7 @@ class Graph {
 
     static Json summary(const Json& item) {
         Json brief;
-        for (const auto* key : {"id","kind","label","count"})
+        for (const auto* key : {"id","kind","label","count","citation","missingFrame"})
             if (item.contains(key)) brief[key] = item.at(key);
         return brief;
     }
@@ -126,6 +126,7 @@ class Window {
     Events events;
     size_t bytes = 0, decoded = 0;
     string status = "loading";
+    Json investigation;
 public:
     void add(Json data, size_t size) {
         auto event = std::make_shared<const Event>(std::move(data), size);
@@ -138,6 +139,8 @@ public:
             events.pop_front();
         }
     }
+    // Set once, before serving a file-backed session. Live windows never use it.
+    void snapshot_info(Json info) { investigation=std::move(info); }
     void state(string value) {
         std::lock_guard guard(mutex);
         status = std::move(value);
@@ -149,7 +152,17 @@ public:
         size_t total = decoded;
         string state = status;
         guard.unlock();
-        if (name != "capture_summary") return Graph(snapshot).query(name,args);
+        if (name != "capture_summary") {
+            if (!investigation.is_null() && args.contains("id")) {
+                string id=args.at("id"), prefix=investigation.at("captureId").get<string>()+"#";
+                if (id.starts_with(prefix)) {
+                    Json local=args;
+                    local["id"]="packet:"+id.substr(prefix.size());
+                    return Graph(snapshot).query(name,local);
+                }
+            }
+            return Graph(snapshot).query(name,args);
+        }
         std::set<unsigned> flows;
         std::map<string, size_t> operations, protocols;
         for (const auto& record : snapshot) {
@@ -162,11 +175,13 @@ public:
                 if (seen.insert(key).second) protocols[key]++;
             }
         }
-        return {{"status",state},{"decoded",total},{"retained",snapshot.size()},
+        Json result={{"status",state},{"decoded",total},{"retained",snapshot.size()},
             {"evicted",total-snapshot.size()},{"flows",flows.size()},
             {"first",snapshot.empty() ? Json(nullptr) : snapshot.front()->data.at("id")},
             {"last",snapshot.empty() ? Json(nullptr) : snapshot.back()->data.at("id")},
             {"operations",operations},{"protocols",protocols}};
+        if (!investigation.is_null()) result["snapshot"]=investigation;
+        return result;
     }
 };
 }

@@ -21,6 +21,11 @@ function controls(){
   $('toggle').textContent=busy?(active.stopping?'Stopping…':'■ Stop capture'):'▶ Start capture';
   $('refresh').disabled=$('scope').disabled=$('open').disabled=busy;
   $('device').disabled=busy || $('device').options.length<2;
+  if($('snapshotDialog').open && !busy){
+    $('reviewPin').disabled=false;
+    $('reviewPin').title='';
+    $('reviewPin').textContent='Open in viewer';
+  }
   document.body.classList.toggle('acquiring',busy);
   $('waiting').hidden=!busy||active.started;
   document.body.classList.toggle('starting',!$('waiting').hidden);
@@ -179,12 +184,17 @@ $('download').onclick=()=>{
   if(!capture.header)return;
   hold();
   const blob=new Blob([capture.header,...rows.map(r=>r.record)],{type:'application/vnd.tcpdump.pcap'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='censorate-'+new Date().toISOString().replaceAll(':','-')+'.pcap';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  const dialog=$('rawDialog');
+  $('rawScope').textContent=integer(rows.length)+' packets · '+integer(blob.size)+' bytes';
+  $('rawHidden').textContent=integer(rows.length-visible.length)+' hidden by the current filter or packet list.';
+  $('confirmRaw').onclick=()=>{
+    saveFile(blob,'censorate-'+new Date().toISOString().replaceAll(':','-')+'.pcap');
+    dialog.close();
+  };
+  dialog.showModal();
 };
+$('cancelRaw').onclick=()=>$('rawDialog').close();
+$('rawDialog').onclose=()=>{$('confirmRaw').onclick=null};
 document.addEventListener('captureloaded',()=>{
   if(active)return;
   $('captureStats').hidden=true;

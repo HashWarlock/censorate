@@ -39,6 +39,10 @@ build/optimized sample/traffic.pcap | cmp - build/debug.jsonl
 
 For a C++ application include `censorate.hpp` in the translation unit that owns the decoder, and compile with `build/ftlc-censorate -std=c++23 -I. app.cpp -o build/app`. See the [frame API](TAD.md#decoder-contract). The [plugin test](../tests/plugin.py) compiles a minimal consumer and exercises two independent streams.
 
+## Verify investigation snapshots
+
+`make test` checks the [snapshot contract](snapshots.md), native reader, sparse citations, missing references and input limits. Installing the optional Python `jsonschema` package adds an independent schema check. `make viewer` and `python3 viewer/test.py` exercise the browser, both export modes and MCP interoperability. The browser checks also generate the four [operator trial](operator-test.md) files under `build/operator-cases/`. `make native-live` verifies a filtered pin after more than one full window of rotation. `make native-device` compares a redacted four-frame evidence chain across the viewer and MCP using real traffic on the isolated virtual link.
+
 ## Native streaming and agent access
 
 `build/analyze` reads classic PCAP in either byte order with microsecond or nanosecond timestamps. It supports Ethernet, raw IP, loopback, Linux SLL and SLL2. It accepts a path or standard input and emits one flushed JSON line per frame. Keep PCAP and JSON files local. Use the [MCP setup](mcp.md) to query the graph.

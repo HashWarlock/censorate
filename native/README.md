@@ -1,4 +1,4 @@
-# Censorate 0.4 · native runtime
+# Censorate 0.5 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -6,21 +6,25 @@ Extract the entire ZIP into a new folder. Keep the sibling folders together. Fro
 ./bin/censorate ui
 ```
 
-Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open PCAP** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
+Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
 
-To see TCP reassembly, use **Open PCAP** to load `sample/streams.pcap`. This synthetic trace contains a split POST, an SSH banner, DNS over TCP, NTP, DHCP and an out-of-order GET. Select **#12**. Its five data bytes fill the gap in `GET /order HTTP/1.1`. Click **#010** and **#011** under **Exchange** to inspect the two earlier segments.
+To see TCP reassembly, use **Open** to load `sample/streams.pcap`. This synthetic trace contains a split POST, an SSH banner, DNS over TCP, NTP, DHCP and an out-of-order GET. Select **#12**. Its five data bytes fill the gap in `GET /order HTTP/1.1`. Click **#010** and **#011** under **Exchange** to inspect the two earlier segments.
 
 File analysis, the offline viewer and the MCP server on saved files work without capture permissions, Python, Wireshark or capture libraries. Use a recent desktop browser. Use `build/` in place of `bin/` for a Linux source build.
 
 | Target | Verification and requirements |
 | --- | --- |
 | Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Validated with live virtual Ethernet traffic in an isolated cloud lab, the fixture stream and offline captures. |
-| Windows x64 preview | Targets Windows 10/11. The packaged analyzer, viewer and MCP server passed file tests under Wine on Linux. Native Windows and Npcap testing is pending. |
+| Windows x64 preview | Targets Windows 10/11. The 0.5 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
 
 The viewer also labels QUIC v1 and v2 long headers. Search for `QUIC_INITIAL` to find connection attempts. Version, packet type and identifier lengths are visible. A QUIC Initial alone cannot establish a successful connection, HTTP/3 request or application intent. Encrypted data remains opaque.
+
+## Pin a failure
+
+Select the 404 at frame 20 and press **P**. Check the linked frames, then choose **Save redacted**. Open the resulting file in the viewer or launch `./bin/censorate mcp --snapshot /absolute/path/to/saved.censorate.json`. Both retain the original frame numbers. The [snapshot guide](docs/snapshots.md) covers privacy, missing evidence and agent citations.
 
 ## Work with files or an agent
 

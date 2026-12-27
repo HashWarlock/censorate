@@ -5,7 +5,7 @@ An operator wants to distinguish a failed DNS lookup, a refused connection and a
 - The operator selects one input before analysis. Only [[component:Capture helper]] needs adapter access. It uses system libpcap on Linux or macOS and an existing Npcap installation on Windows. The host and decoder run as ordinary processes. A saved file can be analyzed without device privileges.
 - The C++23 host serves [[component:Viewer]] over a key-protected loopback session. The browser runs the decoder as WebAssembly and displays the original [[data:Packet]]. The separate stdio server runs the native decoder and answers questions about [[data:Event]] through [[mcp:exposes:Censorate]].
 - The capture helper reports session counters separately from the packet stream. The viewer tracks its own queue drops. The local operator can run `profile` to measure native throughput and inspect counters without retaining a trace.
-- The viewer and graph own separate sessions. To inspect the same window, save a classic PCAP in the viewer and start the server on that file. Frame numbers restart at one.
+- The viewer and graph own separate sessions. For the same linked observations, pin an event and supply the saved [[data:Investigation snapshot]] to the server. Citations preserve the session and original frame IDs. Reopening a classic PCAP decodes original bytes with frame numbers starting at one.
 - The [cloud device suite](build.md#validate-a-live-virtual-interface) runs the release binaries on a private virtual Ethernet bridge. Physical hardware verification requires a separately authorized port and independent device inventory.
 - The development catalog contains technical decisions and contracts. It never ingests captures. Its local index can be rebuilt from Git.
 

@@ -6,7 +6,7 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.4
+## Run Censorate 0.5
 
 The native bundles include the FTLC decoder, capture helper, viewer and agent server. They run without Python or Wireshark. Extract the whole ZIP. From the `censorate` directory use this command on Linux x86-64 or Apple Silicon.
 
@@ -18,7 +18,7 @@ On Windows x64, run `.\bin\censorate.exe ui` in PowerShell. The Windows and macO
 
 Open the private loopback link printed in the terminal. Start with the included **48-packet demo**. Try **#19–20** for an HTTP failure, **#44–45** for a DNS failure and **#46–47** for a refused connection. The [lab walkthrough](docs/verification.md) shows the evidence for each.
 
-For an out-of-order example, use **Open PCAP** to load [sample/streams.pcap](sample/streams.pcap). Select **#12**. The five bytes `order` fill the gap in `GET /order HTTP/1.1`. Click **#010** or **#011** under **Exchange** to inspect the other two segments. This 12-frame trace contains synthetic test messages.
+For an out-of-order example, use **Open** to load [sample/streams.pcap](sample/streams.pcap). Select **#12**. The five bytes `order` fill the gap in `GET /order HTTP/1.1`. Click **#010** or **#011** under **Exchange** to inspect the other two segments. This 12-frame trace contains synthetic test messages.
 
 | Goal | Command from the extracted directory |
 | --- | --- |
@@ -30,6 +30,20 @@ For an out-of-order example, use **Open PCAP** to load [sample/streams.pcap](sam
 | Create a self-contained offline viewer | `./bin/censorate viewer > Censorate.html` |
 
 For a source checkout, follow the [build guide](docs/build.md) and run `make native`. Substitute `build/` for `bin/`. The standalone HTML file works offline on all three platforms. The older [compatibility launcher](local/README.md) remains available.
+
+## Pin evidence for an agent
+
+Filter the demo to `#20` and press **Enter**, then **P**. The preview includes the earlier GET at frame 19 even though the search hid it. Choose **Save redacted**. A pin survives live window rotation in this tab. Save it before reloading.
+
+Open the `.censorate.json` file in the viewer or launch the MCP server on that same file.
+
+```sh
+./bin/censorate mcp --snapshot /absolute/path/to/saved.censorate.json
+```
+
+Read `capture_summary.snapshot.focusCitation` and pass it to `memory_get` or `memory_neighbors`. The same ID appears above the packet inspector. An unavailable contributor is marked as missing. Neither snapshot mode contains raw packet bytes. **Include sensitive decoded fields** adds addresses and decoded strings such as paths. Keep those files private.
+
+See the [snapshot guide](docs/snapshots.md) for limits and the [JSON Schema](docs/snapshot-v1.json) for interoperability.
 
 ## Capture on your computer
 
@@ -45,7 +59,8 @@ The live strip separates helper delivery, capture drops, interface drops and vie
 | --- | --- |
 | **/** | Search by protocol, address, text or frame number such as `#20` |
 | **← / →** | Step through matching frames |
-| **H** | Switch between decoded fields and hex |
+| **P** | Pin the selected frame and earlier evidence |
+| **H** | Switch between decoded fields and hex when raw bytes are available |
 | **F** | Isolate the selected flow |
 | **I** | View protocol and visibility statistics |
 | **S** | Export the current packet diagram as a PNG |
@@ -75,7 +90,7 @@ FTLC runs during the build. The compiled readers process packets as they arrive.
 
 ## Agent memory
 
-Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--pcap` or `--live` at startup. The agent can read metadata and evidence through four tools. It cannot change the source or request raw packet bytes.
+Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through four tools. It cannot change the source or request raw packet bytes.
 
 Try `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
 
@@ -84,7 +99,7 @@ See [MCP configuration](docs/mcp.md) and the [tool schemas](docs/mcp-tools.json)
 ## Limits and privacy
 
 - Capture only on interfaces you have permission to inspect. An adapter typically sees this computer's traffic and visible broadcasts. It cannot normally observe every device on a switched network.
-- The live window keeps up to **4,096 packets or 16 MiB**. **Hold** freezes a snapshot. **Save PCAP** includes every retained packet in that snapshot, including rows hidden by search. Save before resuming if an older packet matters. Queue drops exclude losses at the adapter, OS and capture helper.
+- The live window keeps up to **4,096 packets or 16 MiB**. **Hold** freezes a snapshot. **Save PCAP** previews the count and size, then exports all retained packets in that view, including rows hidden by search. Save before resuming if an older packet matters. Queue drops exclude losses at the adapter, OS and capture helper.
 - The offline viewer accepts uncompressed files up to **64 MiB and 50,000 packets**. It handles Ethernet, raw IP, loopback and Linux SLL/SLL2. The native decoder takes classic PCAP with the same link types.
 - The decoder covers ARP, IPv4, IPv6, ICMP, TCP, UDP, selected DNS over UDP or TCP, DHCPv4, NTP, SSH identification, HTTP/1 start lines, TLS records and the first QUIC v1 or v2 long header in a datagram. [Bounded TCP reassembly](docs/TAD.md#tcp-reassembly) handles split and reordered messages and reports gaps, overlaps and limits. Encrypted payloads stay encrypted. An operation label does not establish a user's motive.
 - Files opened in the browser stay local. An MCP client can send observed metadata to its model provider. Use an authorized client. Saved PCAPs, generated HTML and screenshots may include private addresses, names and raw payloads. Keep personal captures out of source control. The checked-in [test capture](sample/traffic.pcap) comes from two isolated lwIP hosts using documentation addresses.

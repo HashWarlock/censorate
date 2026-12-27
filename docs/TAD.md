@@ -44,4 +44,10 @@ The host excludes its own loopback port from UI sessions. Its queue retains whol
 
 The viewer uses a worker and one WASM instance per stream. The native CLI reads classic PCAP and flushes one JSON line per record. The [[component:Packet graph]] builds a consistent view of a bounded event window on each query. The [MCP tools](mcp-tools.json) accept node references and search terms only. Source selection and process lifetime belong to the local operator. MCP requests are limited to 64 KiB and 64 nesting levels. Each query snapshots the retained events under a lock and constructs the graph after releasing it.
 
+## Snapshot boundary
+
+The [v1 schema](snapshot-v1.json) is distributed with the viewer and native host. The browser projects an explicit set of observations from the current frame and its earlier evidence. It retains a bounded pin independently of the live queue. Snapshot views index by original ID because IDs can be sparse. No input control or tool request can start a capture from a snapshot.
+
+The MCP launcher opens one regular file in snapshot mode and never starts the analyzer or helper for that source. Both readers validate the schema version, compiler pin, operation and layer names, numeric limits, body shapes, byte totals and graph closure. They walk IDs in ascending order to propagate missing evidence and descending order to reject unrelated frames. The stored record is reported metadata with limited confidence. See [the contract and disclosure rules](snapshots.md).
+
 See [[rule:ftlc]], [[rule:evidence]] and [[rule:mcp-contract]].

@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-26T21:42:02.849Z",
+    "lastGenerated": "2026-12-27T01:27:55.535Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:92664923902204a0b4fb2c13fd641612190bde29436a2b4fbfa4f1b125020f59"
+    "digest": "sha256:43baddfbaa1346956665e1eea1428380e497ce7b24a87bf2431fd2e1a291a231"
   },
   "identity": {
     "name": "Censorate",
@@ -68,7 +68,7 @@
       "name": "Viewer",
       "kind": "Local application",
       "language": "C++23 and JavaScript",
-      "description": "Serve the FTLC WebAssembly viewer over a private loopback session and export a retained window.",
+      "description": "Inspect bytes in the local FTLC WebAssembly viewer and pin a bounded set of linked observations for later review.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -79,7 +79,7 @@
       "name": "Packet graph",
       "kind": "MCP server",
       "language": "C++23",
-      "description": "Launch the native FTLC decoder and answer read-only questions about retained packet evidence.",
+      "description": "Answer read-only questions about a bounded native decode or a saved snapshot with original capture and frame citations.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -94,7 +94,9 @@
     "other": [
       "docs/build.md",
       "docs/verification.md",
-      "docs/mcp.md"
+      "docs/mcp.md",
+      "docs/snapshots.md",
+      "docs/snapshot-v1.json"
     ]
   },
   "apis": {
@@ -114,7 +116,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Inspect packet evidence, relations and counts in memory."
+        "description": "Inspect packet evidence, relations, snapshot citations and counts in memory."
       }
     ],
     "consumes": []
@@ -122,11 +124,11 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 5,
+    "count": 7,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
-      "docs/decisions/DDR-0002-evidence.md"
+      "docs/decisions/ADR-0006-investigation-snapshots.md"
     ]
   },
   "approver": {
@@ -171,6 +173,12 @@
       "description": "Observed endpoints, layers, operation, confidence and any earlier related frame.",
       "classification": "Sensitive metadata",
       "retention": "The MCP window keeps at most 4096 events or 16 MiB of encoded events. The graph expires on process exit."
+    },
+    {
+      "name": "Investigation snapshot",
+      "description": "Selected event and earlier linked observations with original capture and frame IDs. Redacted by default on export.",
+      "classification": "Sensitive metadata",
+      "retention": "One pin per tab with redacted and optional detailed projections. Each file contains at most 128 events and 1 MiB. Explicit exports remain with the operator."
     }
   ],
   "quality": {

@@ -71,5 +71,5 @@ public:
 
 void ui();
 string viewer(bool live);
-void mcp(const string& pcap, const string& live, const string& scope);
+void mcp(const string& file, const string& live, const string& scope, bool snapshot);
 }

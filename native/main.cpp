@@ -8,13 +8,13 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.4\n"
+    "Censorate 0.5\n"
     "  censorate ui                      Local packet viewer (default)\n"
     "  censorate interfaces              List local adapters\n"
     "  censorate capture --live DEVICE [--scope FILTER] > packets.pcap\n"
     "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER]\n"
     "  censorate analyze [FILE|-]        FTLC decoder to JSON lines\n"
-    "  censorate mcp [--pcap FILE | --live DEVICE [--scope FILTER]]\n"
+    "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
 
@@ -149,12 +149,16 @@ int main(int argc,char** argv) {
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
             string live,file,scope;
+            bool snapshot=false;
             unsigned seconds=0;
             for (int i=2;i<argc;i+=2) {
                 string flag=argv[i];
                 if (i+1>=argc || !*argv[i+1]) throw Error(usage);
                 if (flag=="--live" && live.empty() && file.empty()) live=argv[i+1];
-                else if (flag=="--pcap" && mode=="mcp" && file.empty() && live.empty()) file=argv[i+1];
+                else if ((flag=="--pcap" || flag=="--snapshot") && mode=="mcp" && file.empty() && live.empty()) {
+                    file=argv[i+1];
+                    snapshot=flag=="--snapshot";
+                }
                 else if (flag=="--scope" && scope.empty()) scope=argv[i+1];
                 else if (flag=="--seconds" && mode=="profile" && !seconds) {
                     auto text=string_view(argv[i+1]);
@@ -186,7 +190,7 @@ int main(int argc,char** argv) {
                     file=(root/"sample/traffic.pcap").string();
 #endif
                 }
-                mcp(file,live,scope);
+                mcp(file,live,scope,snapshot);
             }
         } else throw Error(usage);
         return 0;

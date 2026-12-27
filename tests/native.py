@@ -233,8 +233,14 @@ def browser(url,work):
         page.keyboard.press('h')
         page.click('#toggle')
         until('!active && rows.length===48')
+        page.fill('#filter','#20')
+        page.click('#download')
+        assert page.inner_text('#rawScope').startswith('48 packets')
+        assert page.inner_text('#rawHidden').startswith('47 hidden')
+        page.click('#cancelRaw')
         with page.expect_download() as download:
             page.click('#download')
+            page.click('#confirmRaw')
         out = work/'export.pcap'
         download.value.save_as(str(out))
         assert out.read_bytes() == trace
@@ -247,11 +253,47 @@ def browser(url,work):
         print('PASS  Fresh lwIP → libpcap → TUI hold, follow, hex, stop, export and FTLC parity')
         page.click('#toggle')
         until('!!active?.id')
-        feed.write(trace[:24]+trace[24:]*94)
+        feed.write(trace)
+        until("active?.total===48 && current.id===48")
+        page.fill('#filter','#20')
+        page.press('#filter','Enter')
+        page.click('#pin')
+        assert '1 hidden' in page.inner_text('#pinCount') and page.is_disabled('#reviewPin')
+        capture_id=page.evaluate('capture.captureId')
+        page.click('#closePin')
+        page.keyboard.press('Escape')
+        page.click('#play')
+        until('active.following')
+        feed.write(trace[24:]*93)
         until('active?.total===4512 && rows.length===4096 && current.id===4512')
         page.click('#toggle')
         until('!active')
         assert page.evaluate('rows[0].id===417')
+        page.click('#pinned')
+        page.screenshot(path='build/v05-after-rotation.png',full_page=True)
+        pinned=work/'held.censorate.json'
+        with page.expect_download() as download:
+            page.click('#savePin')
+        download.value.save_as(pinned)
+        doc=json.loads(pinned.read_text())
+        assert doc['captureId']==capture_id and doc['mode']=='redacted'
+        assert [r['id'] for r in doc['frames']]==[19,20]
+        assert '/missing' not in pinned.read_text() and '192.0.2.' not in pinned.read_text()
+        page.locator('#file').set_input_files(str(pinned))
+        until('!pending && current.id===20 && capture.snapshot==="redacted"')
+        assert page.inner_text('#citation')==capture_id+'#20'
+        page.locator('#screen [aria-label="Go to related packet 19"]').click()
+        assert page.evaluate("current.id===19 && current.op==='HTTP_GET'")
+        from test_graph import native
+        queries=[('capture_summary',{}),('memory_get',{'id':capture_id+'#20'}),
+                 ('memory_neighbors',{'id':'packet:20'}),('memory_get',{'id':'packet:19'})]
+        result=[r['structuredContent'] for r in native(queries,'--snapshot',str(pinned))]
+        summary,response,links,request=result
+        assert summary['snapshot']['focusCitation']==capture_id+'#20'
+        assert response['op']=='HTTP_404' and response['related']==19 and request['op']=='HTTP_GET'
+        assert any(e['peer'].get('citation')==capture_id+'#19' for e in links['items'])
+        assert '/missing' not in json.dumps(result)
+        print('PASS  Pin a filtered 404, rotate 4,464 frames, reopen and cite its request through MCP')
         page.close()
         chrome.close()
         assert not errors,errors

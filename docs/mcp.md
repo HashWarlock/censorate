@@ -1,6 +1,6 @@
 # Analyze a capture through MCP
 
-The stdio server reads one operator-selected source through the native Censorate decoder. It builds a read-only graph in memory. No daemon, listening port or database is required for packets.
+The stdio server reads one operator-selected source. It decodes captures natively or loads a bounded evidence snapshot. It builds a read-only graph in memory. No daemon, listening port or database is required for packets.
 
 ## Start with the lab trace
 
@@ -40,6 +40,12 @@ For a split message, `related` links the primary contributor or matching request
 Try `["mcp", "--pcap", "/absolute/censorate/sample/streams.pcap"]` on the synthetic trace. For `packet:12` the decoded line is `GET /order HTTP/1.1`. `memory_neighbors` links `packet:10` and `packet:11`. Frame 11 arrived ahead of five bytes. Frame 12 supplied those bytes.
 
 For QUIC traces, search `{"kind":"packet","query":"QUIC_INITIAL"}`. Report only the supported version and visible long-header metadata. Identifier and token lengths are available. Their values and any encrypted application data are omitted. A handshake attempt cannot establish the HTTP operation or even that the handshake completed.
+
+## Review a viewer pin
+
+In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The four read-only tools do not accept a path, device or capture filter.
+
+Use `capture_summary` to inspect `snapshot.focusCitation`, `snapshot.mode` and `snapshot.missingFrames`. Pass the focus citation to `memory_get` and `memory_neighbors` as `id`. Each packet includes a capture-scoped citation and retains its original frame ID. Check `missingFrame` before attributing a result to a request. Redacted peer aliases and operation labels cannot recover a private path or address. A versioned snapshot is an operator-provided report. See [the snapshot guide](snapshots.md).
 
 ## Change the input locally
 

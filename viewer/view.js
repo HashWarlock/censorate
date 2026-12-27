@@ -11,10 +11,12 @@ const tag=p=>p.op==='INCOMPLETE'?'SHORT':p.op.split('_')[0], pad=n=>'#'+String(n
 const time=p=>p.untimed?'n/a':((p.us-(capture.startUs??rows[0].us))/1000).toFixed(2);
 const integer=n=>n.toLocaleString('en-US');
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-const lookup=id=>rows[id-rows[0].id];
+const frameIndex=new Map();
+const lookup=id=>frameIndex.get(id);
 const first=op=>rows.find(r=>r.op===op);
 const short={QUIC_INITIAL:'Initial',QUIC_HANDSHAKE:'Handshake',QUIC_RETRY:'Retry',QUIC_0RTT:'Early data',TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
 function brief(p) {
+  if(capture.snapshot==='redacted')return short[p.op]||p.title;
   if(['HTTP_GET','HTTP_POST','HTTP_METHOD'].includes(p.op))return p.evidence.split(' ').slice(0,2).join(' ');
   if(p.op==='HTTP_2XX')return p.evidence.slice(9);
   if(p.op==='TCP_FIN' && !p.evidence.includes('FIN+ACK'))return 'FIN';
@@ -45,6 +47,7 @@ function path(d,stroke,w=1,fill='none',extra=''){
 }
 function circle(x,y,r,fill){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>'}
 function action(type,i,label,content){
+  if(capture.snapshot && type==='layer')return '<g><title>'+esc(label)+'</title>'+content+'</g>';
   return '<g data-action="'+type+'" data-i="'+i+'" style="cursor:pointer" role="button" tabindex="0" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title>'+content+'</g>';
 }
 function endpoint(x,addr,label){
@@ -100,7 +103,8 @@ function fieldPanel(p){
   s+=txt(40,448,hexMode?'OFFSET':'LAYER',14,muted,600);
   s+=txt(hexMode?105:162,448,hexMode?'HEX BYTES':'RANGE',14,muted,600);
   if(!hexMode)s+=txt(265,448,'DECODED FIELDS',14,muted,600);
-  for(const [i,title] of ['Fields','Hex'].entries()){
+  if(capture.snapshot)s+=txt(745,448,'NO RAW BYTES',14,muted,500,mono,'end');
+  else for(const [i,title] of ['Fields','Hex'].entries()){
     let x=590+82*i;
     s+=action('mode',i,title,box(x,426,81,30,Number(hexMode)===i?'#244737':'#0a1014',0)+txt(x+40,446,title,16,Number(hexMode)===i?mint:muted,600,sans,'middle'));
   }
@@ -204,11 +208,12 @@ function exchange(p){
 function phone(p) {
   let html='<div class="bands">',offset=0,fields='',hex='';
   for(const [i,l] of p.layers.entries()) {
-    let c=color(l.name),act=' data-action="layer" data-i="'+i+'"';
+    let c=color(l.name),act=capture.snapshot?' disabled':' data-action="layer" data-i="'+i+'"';
     html+='<button'+act+' style="background:'+c+';flex:'+l.n+';" aria-label="'+esc(l.name)+'"></button>';
     fields+='<button'+act+'><strong style="color:'+c+'">'+esc(l.name)+'</strong><span>Bytes '+offset+'–'+(offset+l.n-1)+' · '+l.n+' B</span><code>'+esc(l.detail)+'</code></button>';
     offset+=l.n;
   }
+  if(capture.snapshot)return html+'</div><div class="fields">'+fields+'</div>';
   html+='</div><div class="views"><button data-action="mode" data-i="0">Decoded fields</button><button data-action="mode" data-i="1">Hex</button></div>';
   if(!hexMode)return html+'<div class="fields">'+fields+'</div>';
   for(let i=page*96;i<Math.min(p.size,page*96+96);i++){
@@ -221,6 +226,13 @@ function phone(p) {
 }
 
 function interpret(p){
+  if(capture.snapshot){
+    if(p.missingFrame)return 'Incomplete evidence. Frame '+pad(p.missingFrame)+' is unavailable. The reported operation cannot be verified here.';
+    if(capture.snapshot==='details')return clip(p.evidence||p.op,108);
+    const links=references(p);
+    if(p.op==='HTTP_404' && lookup(p.related)?.op==='HTTP_GET')return 'The 404 response links to GET '+pad(p.related)+'. The path is redacted.';
+    return 'Reported '+p.op.replaceAll('_',' ')+(links.length?' · '+(p.op==='TCP_SYN'?'Possible DNS match ':'Earlier evidence ')+clip(links.map(pad).join(', '),64):'')+'.';
+  }
   let meaning=p.meaning;
   const evidence=p.evidence.split(' / ');
   const safeText=str=>str.length<115;
@@ -242,6 +254,7 @@ function interpret(p){
 }
 function draw(){
   if(!visible.length)return;
+  if(capture.snapshot)$('citation').textContent=capture.captureId+'#'+current.id;
   const p=current, title=tag(p),status=p.confidence==='High'?mint:'#ffc471';
   let top=txt(19,34,'FRAME '+pad(p.id),16,white,600);
   const span=p.wire>p.size?p.size+' of '+p.wire:p.size;
@@ -306,7 +319,8 @@ function pick(i){
 }
 function applyList(items,preferred){
   document.body.classList.toggle('no-match',!items.length);
-  visible=items;order.clear();items.forEach((r,k)=>order.set(r.id,k));
+  visible=items;order.clear();
+  $('pin').disabled=!items.length;items.forEach((r,k)=>order.set(r.id,k));
   $('spacer').style.height=(items.length*30)+'px';
   $('scrub').max=Math.max(0,items.length-1);
   $('count').textContent=integer(items.length);
@@ -344,20 +358,33 @@ function choose(id){
 }
 function loadCapture(next){
   capture=next;lab=next===demo;hexMode=false;
+  next.captureId??=newCaptureId();
+  $('snapshotBanner').hidden=!next.snapshot;
+  $('hexHelp').hidden=!!next.snapshot;
+  for(const option of $('speed').options){
+    if(option.value.startsWith('x'))option.disabled=!!next.snapshot;
+  }
+  if(next.snapshot && $('speed').value.startsWith('x'))$('speed').value='1500';
+  if(next.snapshot){
+    $('snapshotKind').textContent='SNAPSHOT / '+next.format;
+    $('snapshotGap').textContent=next.missingFrames.length?'Unavailable · '+clip(next.missingFrames.map(pad).join(', '),84):'';
+    $('focusPin').textContent='Go to '+pad(next.focus);
+  }
   stop();
   $('filter').value='';$('filename').textContent=next.name;$('filename').title=next.name;
   $('reset').hidden=lab;
   $('list').scrollTop=0;
   indexRows();
-  filter('all',lab?first('DNS_ANSWER')?.id:1);
+  filter('all',lab?first('DNS_ANSWER')?.id:(next.focus||1));
   document.dispatchEvent(new Event('captureloaded'));
 }
 function indexRows(){
   const next=capture;
   rows=next.rows;
-  byFlow.clear();highlights=[];
+  byFlow.clear();frameIndex.clear();highlights=[];
   const seen=new Set();
   for(const p of rows){
+    frameIndex.set(p.id,p);
     if(p.flow){
       if(!byFlow.has(p.flow))byFlow.set(p.flow,[]);
       p.slot=byFlow.get(p.flow).push(p)-1;
@@ -367,7 +394,7 @@ function indexRows(){
   }
   $('mark').textContent=lab?'[DEMO]':'['+next.format+']';
   $('meta').textContent=(next.link||'Ethernet')+' / '+integer(rows.reduce((a,r)=>a+r.size,0))+' B';
-  $('foot').textContent='FTLC / WASM  ·  '+integer(rows.length)+' packets  ·  '+integer(byFlow.size)+' flows  ·  '+time(rows.at(-1))+' ms';
+  $('foot').textContent=next.snapshot?'Snapshot v1  ·  '+rows.length+' frames  ·  Original IDs':'FTLC / WASM  ·  '+integer(rows.length)+' packets  ·  '+integer(byFlow.size)+' flows  ·  '+time(rows.at(-1))+' ms';
 }
 function step(delta){
   stop();
@@ -410,6 +437,7 @@ function play(){
 function activate(el){
   stop();
   const n=Number(el.dataset.i);
+  if(capture.snapshot && ['mode','layer','page'].includes(el.dataset.action))return;
   switch(el.dataset.action){
     case 'jump': choose(n);return;
     case 'links':linksPage=n;break;
@@ -434,12 +462,18 @@ async function openCapture(file){
   $('stats').close();
   dismiss();stop();
   if(file.size>64*1024*1024){notify('64 MiB file limit. Export a smaller capture or time range.',true);return}
+  const snapshot=/\.json$/i.test(file.name);
+  if(snapshot && file.size>snapshotSpec.maxBytes){notify('Snapshot exceeds 1 MiB.',true);return}
   const job={};pending=job;
   const fail=reason=>{if(job===pending){dismiss();notify(reason,true)}};
   notify('Reading '+file.name+' locally…');
   try{
     const buffer=await file.arrayBuffer();
     if(pending!==job)return;
+    if(snapshot){
+      const view=readSnapshot(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer)));
+      dismiss();loadCapture(view);return;
+    }
     const url=URL.createObjectURL(new Blob([$('decoder').textContent],{type:'text/javascript'}));
     const worker=job.worker=new Worker(url);URL.revokeObjectURL(url);
     job.timeout=setTimeout(()=>fail('Decoder timed out. Try a smaller capture.'),60000);
@@ -454,7 +488,7 @@ async function openCapture(file){
       } else notify('Decoding locally · '+integer(data.done)+' / '+integer(data.total)+' packets');
     };
     worker.postMessage({buffer,wasm},[buffer]);
-  }catch(e){fail('Could not read the file. '+e.message)}
+  }catch(e){fail(snapshot?'Invalid or unsupported Censorate snapshot.':'Could not read the file. '+e.message)}
 }
 $('dismiss').onclick=dismiss;
 $('open').onclick=()=>{stop();$('file').click()};
@@ -480,7 +514,7 @@ document.addEventListener('click',e=>{
   if(control)activate(control);
 });
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||$('stats').open)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){
     if(!$('notice').hidden){dismiss();return}
     $('filter').value='';$('filter').blur();filter('all');return;
@@ -493,7 +527,8 @@ document.addEventListener('keydown',e=>{
     case 'i':summary();break;
     case 'o':$('open').click();break;
     case 's':$('save').click();break;
-    case 'h':stop();page=0;selected=-1;hexMode=!hexMode;draw();break;
+    case 'p':$('pin').click();break;
+    case 'h':if(capture.snapshot)break;stop();page=0;selected=-1;hexMode=!hexMode;draw();break;
     case 'f':$('flow').click();break;
     case '/':stop();$('filter').focus();break;
     case 'arrowup':case 'arrowleft':case 'k':step(-1);break;
@@ -523,6 +558,8 @@ $('save').onclick=async()=>{
   a.download='packet-'+current.id+'-'+current.op+(hexMode?'-hex':'')+'.png';
   a.href=await raster();a.click();
 };
+setupSnapshots();
+$('focusPin').onclick=()=>choose(capture.focus);
 loadCapture(demo);
 
 // Count each packet once by its primary operation. A protected TLS record

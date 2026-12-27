@@ -87,7 +87,8 @@ string viewer(bool live) {
         insert("</body>", "<script id=\"stream\" type=\"text/plain\">" + asset("local/stream.js")
             + "</script><script>" + asset("local/capture.js") + "</script></body>");
     }
-    insert("/* BUNDLE */", asset("viewer/view.js"));
+    insert("/* CONTRACT */", Json::parse(asset("docs/snapshot-v1.json")).dump(-1,' ',true));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/view.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* DATA */", sample());

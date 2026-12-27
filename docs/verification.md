@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-04) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-05) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -82,6 +82,15 @@ The steady sender delivered approximately 4,000 packets/s during the load. The 3
 - Under Wine, the Windows x64 package matched Linux on the actual cloud PCAP and synthetic stream and QUIC cases. The Apple Silicon executables were checked for Mach-O arm64 format only. Native Windows, macOS, physical port behavior and maximum sustainable rates remain open.
 
 Run [the device suite](build.md#validate-a-live-virtual-interface) to repeat the measurements. On a separate authorized Linux host use [the physical port checklist](../native/README.md#measure-a-session). Record the backing hardware independently. Cloud VMs can expose virtual devices on a PCI bus.
+
+## Censorate 0.5 checks
+
+The [operator trial](operator-test.md) covers four lab cases. The browser checks produce the files and verify matching MCP citations. Human performance remains unmeasured.
+
+- The live fixture test filtered to response 20, pinned it with request 19, then fed another 4,464 packets. The live list began at frame 417 after rotation. The saved snapshot still opened on frame 20. Both the viewer and MCP reached frame 19 by the original reference.
+- The offline browser exported a 404 and three contributing frames with nonconsecutive IDs. The default file omitted the path and addresses. Opting into details preserved the request line. An absent contributor remained unavailable in the viewer and graph. The readers rejected unsupported versions, unrelated events and invalid fields.
+- The packaged Linux viewer pinned a live 404 on an isolated Docker bridge. The same four-frame file opened in the offline metadata view and the read-only graph. It included the GET and two earlier TCP contributors. A separate 30-second trial delivered 120,000 UDP packets, followed by 24,000 across three burst trials. All were decoded. The capture library reported zero capture drops and did not supply a usable interface-drop count. These trials do not establish physical throughput.
+- The Windows x64 and macOS arm64 0.5 previews were cross-compiled on Linux. Native OS capture remains unverified.
 
 ## Scope
 

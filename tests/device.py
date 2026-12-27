@@ -239,12 +239,43 @@ def browser(sensor,addr,url):
         assert live['queueDrops']==stats['captureDrops']==0 and live['decoded']==stats['delivered']
         with page.expect_download() as event:
             page.click('#download')
+            page.click('#confirmRaw')
         event.value.save_as(OUT/'cloud.pcap')
         events=list(map(json.loads,sp.check_output(['build/analyze',OUT/'cloud.pcap']).splitlines()))
         assert events==page.evaluate('rows.map(({slot,offset,wire,untimed,record,...p})=>p)')
         assert len(events)==live['decoded']
         live['quicInitials']=sum(e['op']=='QUIC_INITIAL' for e in events)
         live['exportMatchesNative']=True
+        # Save the same linked evidence that the operator sees, with the
+        # source selected by the launcher rather than an MCP tool.
+        response=next(e for e in events if e['op']=='HTTP_404')
+        request=events[response['related']-1]
+        contributors=[request['related'],*request['additionalFrames']]
+        assert len(contributors)==2
+        page.fill('#filter','#'+str(response['id']))
+        page.click('#pin')
+        assert page.locator('#pinList>div').count()==4
+        page.screenshot(path=OUT/'pin.png',full_page=True)
+        case=OUT/'response.censorate.json'
+        with page.expect_download() as event:
+            page.click('#savePin')
+        event.value.save_as(case)
+        assert '/missing' not in case.read_text() and addr not in case.read_text()
+        from test_graph import native
+        summary,reply,links=[r['structuredContent'] for r in native([
+            ('capture_summary',{}),('memory_get',{'id':'packet:'+str(response['id'])}),
+            ('memory_neighbors',{'id':'packet:'+str(request['id'])})],'--snapshot',str(case))]
+        assert summary['snapshot']['focusCitation']==reply['citation']
+        assert summary['retained']==4 and not summary['snapshot']['missingFrames']
+        assert reply['related']==request['id']
+        assert {'packet:'+str(i) for i in contributors}<={e['peer']['id'] for e in links['items']}
+        page.locator('#file').set_input_files(str(case))
+        until("!pending && capture.snapshot==='redacted' && current.op==='HTTP_404'")
+        assert page.inner_text('#citation')==reply['citation']
+        page.locator('#screen [aria-label^="Go to related packet"]').first.click()
+        assert page.evaluate('current.id')==request['id']
+        page.screenshot(path=OUT/'snapshot.png',full_page=True)
+        live['snapshotMcpParity']=True
         page.close()
         # Open only this lab's locally exported PCAP via the regular viewer
         # import path. The downloadable replay has no server, key or network.

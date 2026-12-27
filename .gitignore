@@ -18,6 +18,7 @@
 *.cap
 *.pcap.*
 *.pcapng.*
+*.censorate.json
 *.jsonl
 *.log
 *.png

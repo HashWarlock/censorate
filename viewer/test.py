@@ -148,6 +148,114 @@ def browser_test(p):
     p.locator('#screen [aria-label="Go to evidence frame 5"]').click()
     assert p.evaluate('current.id===5')
     print('Reordered TCP, partial DNS, HTTP, NTP, DHCP and SSH match the native decoder')
+
+    from test_graph import native
+    def export(path):
+        with p.expect_download() as item:
+            p.click('#savePin')
+        item.value.save_as(path)
+        return json.loads(path.read_text())
+
+    # Generate the four blinded operator cases through the normal viewer
+    # controls. Confirm each citation also opens in the native graph.
+    load('traffic.pcap',source)
+    # The SYN also points to a possible earlier DNS match at 6 and query 4.
+    cases=Path('build/operator-cases')
+    cases.mkdir(exist_ok=True)
+    session=p.evaluate('capture.captureId')
+    for key,focus,op,ids in [('A',45,'DNS_NX',[44,45]),('B',36,'TLS_PROTECTED',[36]),
+                             ('C',20,'HTTP_404',[19,20]),('D',47,'TCP_REFUSED',[4,6,46,47])]:
+        p.fill('#filter','#'+str(focus))
+        p.press('#filter','Enter')
+        p.click('#pin')
+        path=cases/f'{key}.censorate.json'
+        doc=export(path)
+        assert doc['captureId']==session and doc['focus']==focus and doc['mode']=='redacted'
+        assert [r['id'] for r in doc['frames']]==ids
+        citation=session+'#'+str(focus)
+        summary,packet_result=native([('capture_summary',{}),('memory_get',{'id':citation})],
+                                     '--snapshot',str(path))
+        assert summary['structuredContent']['snapshot']['focusCitation']==citation
+        assert packet_result['structuredContent']['op']==op
+        p.click('#pinned')
+        p.click('#clearPin')
+    for path in sorted(cases.glob('[ABCD].censorate.json')):
+        doc=json.loads(path.read_text())
+        p.locator('#file').set_input_files(path)
+        until('pending===null')
+        assert p.inner_text('#citation')==session+'#'+str(doc['focus'])
+        assert p.evaluate('current.op')==doc['frames'][-1]['op']
+    print('Operator cases for DNS, protected TLS, HTTP and TCP agree in the viewer and MCP')
+
+    # The 404 arrived after three out-of-order segments. Leave unrelated
+    # traffic between them to check original IDs and sparse selection.
+    traffic=[packet(b'GET /',900),packet(b'anything',port=12345,udp=True),
+             packet(b' HTTP/1.1\r\n',910),packet(b'order',905),
+             packet(b'HTTP/1.1 404 Not Found\r\n',100,reverse=True)]
+    load('private-name.pcap',encode(traffic))
+    p.keyboard.press('End')
+    p.keyboard.press('p')
+    assert p.locator('#snapshotDialog').is_visible()
+    assert p.locator('#pinList>div').count()==4
+    p.screenshot(path='build/v05-pin.png',full_page=True)
+    safe_path=Path('build/redacted.censorate.json')
+    safe=export(safe_path)
+    assert [e['id'] for e in safe['frames']]==[1,3,4,5]
+    assert not any(s in safe_path.read_text() for s in ['order','192.0.2','50100','private-name','evidence','detail','"us"','hex'])
+    p.click('#pinned')
+    p.check('#includeDetails')
+    details_path=Path('build/details.censorate.json')
+    details=export(details_path)
+    assert details['mode']=='details' and details['captureId']==safe['captureId']
+    assert details['frames'][2]['evidence']=='GET /order HTTP/1.1'
+    assert 'anything' not in details_path.read_text()
+    assert not ({'hex','wire','record','context','us','offset'} & set(details['frames'][2]))
+    results=native([('memory_get',{'id':safe['captureId']+'#4'}),
+                    ('memory_neighbors',{'id':'packet:4'})],'--snapshot',str(details_path))
+    assert results[0]['structuredContent']['evidence']=='GET /order HTTP/1.1'
+    assert {e['peer']['id'] for e in results[1]['structuredContent']['items'] if e['peer']['kind']=='packet'}=={'packet:1','packet:3','packet:5'}
+    p.click('#pinned')
+    assert not p.is_checked('#includeDetails')
+    p.click('#reviewPin')
+    assert p.evaluate("capture.snapshot==='redacted' && current.id===5 && lookup(2)===undefined")
+    p.keyboard.press('h')
+    assert p.evaluate('!hexMode')
+    assert '/order' not in p.inner_text('body')
+    p.click('#screen [aria-label="Go to related packet 4"]')
+    p.click('#screen [aria-label="Go to evidence frame 3"]')
+    assert p.inner_text('#citation')==safe['captureId']+'#3'
+    p.click('#focusPin')
+    assert p.evaluate('current.id===5')
+    p.click('#pinned')
+    p.click('#clearPin')
+    p.click('#pin')
+    assert p.is_disabled('#includeDetails')
+    p.click('#clearPin')
+    def imported(obj):
+        p.locator('#file').set_input_files(dict(name='case.censorate.json',mimeType='application/json',
+                                                 buffer=json.dumps(obj).encode()))
+        until('pending===null')
+    imported(details)
+    assert p.evaluate("capture.snapshot==='details' && lookup(4).evidence.includes('/order')")
+    p.screenshot(path='build/v05-snapshot.png',full_page=True)
+    for width,height in [(320,720),(390,844),(1280,720)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        assert p.evaluate('document.documentElement.scrollWidth')<=width
+    p.set_viewport_size(dict(width=1440,height=900))
+    missing={**safe,'frames':[safe['frames'][i] for i in [0,2,3]]}
+    imported(missing)
+    assert p.evaluate("current.missingFrame===3 && capture.missingFrames[0]===3")
+    assert 'Incomplete evidence' in p.inner_text('#art')
+    for item in [{**safe,'schema':'v9'},{**safe,'frames':list(reversed(safe['frames']))},
+                 {**safe,'name':'bad'},{**safe,'mode':'details'},{**safe,'focus':4}]:
+        imported(item)
+        assert p.locator('#notice.error').is_visible()
+        assert p.evaluate("capture.missingFrames[0]===3")
+    details['frames'][-1]['evidence']='<svg onload=alert(1)>'
+    imported(details)
+    assert p.evaluate('document.querySelectorAll("[onload]").length===0')
+    print('Snapshot privacy, citations, native agreement, sparse references, missing evidence and import validation OK')
+
     messages=multi_record()+pipeline()
     load('lines.pcap',encode(messages))
     assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*messages)

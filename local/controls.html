@@ -10,6 +10,16 @@
   <div class="meterline"><b id="state">○ IDLE</b><span id="totals"></span></div>
   <button id="download" hidden title="Save all retained packets in this view, including raw payloads">↓ Save PCAP</button>
 </section>
+<dialog id="rawDialog" aria-labelledby="rawTitle">
+  <div class="panel-head"><strong id="rawTitle">EXPORT RAW PCAP</strong><button id="cancelRaw">Close [Esc]</button></div>
+  <div class="pinBody">
+    <b id="rawScope"></b>
+    <p id="rawHidden"></p>
+    <p class="sensitive">All retained packets in this view will be saved, including raw payloads, timestamps and addresses. Filters do not remove packets from this file.</p>
+    <p>For a redacted exchange, close this window and choose Pin.</p>
+    <div class="pinActions"><button id="confirmRaw">Save all raw packets</button></div>
+  </div>
+</dialog>
 <section id="captureStats" aria-label="Live capture counters" hidden>
   <span title="Packets reported by libpcap. May include packets excluded by the filter.">RECEIVED <b id="received">—</b></span>
   <span title="Frames written by the capture helper. Sampled independently of the decoder.">DELIVERED <b id="delivered">—</b></span>

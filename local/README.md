@@ -22,7 +22,7 @@ Use your normal user account for the launcher and browser. Only the Wireshark he
 2. Choose the active **Wi-Fi** or **Ethernet** adapter. Where available, the picker shows its address. Pick **All traffic** or a narrower capture filter, then **Start capture**. The sample disappears while Censorate waits for the first matching packet.
 3. Use the network normally, for example by opening a website. **TCP** can show a handshake or reset. **DNS** captures port 53, so it may stay quiet with a cached response or encrypted DNS. TLS payloads stay encrypted. Each packet's description concerns its observable protocol operation.
 4. Select a packet or press **Space** to hold the display while collection continues. Click a layer to see the corresponding raw bytes. **H** toggles hex, **F** isolates the flow, **I** opens statistics, and **S** exports the diagram as a PNG. Arrow keys step through the view. **Follow** or **Space** returns to the latest matching packet.
-5. **Stop capture** releases the interface. Replay with **Play** or scrub the timeline. **Save PCAP** saves the retained window with the original packet bytes and timestamps. **Open PCAP** also accepts PCAPNG. To switch adapters, stop, save anything you want to keep and start a new capture. Close the tab and press **Ctrl+C** in the terminal to shut down the launcher.
+5. **Stop capture** releases the interface. Replay with **Play** or scrub the timeline. **Save PCAP** saves the retained window with the original packet bytes and timestamps. **Open** also accepts PCAPNG. To switch adapters, stop, save anything you want to keep and start a new capture. Close the tab and press **Ctrl+C** in the terminal to shut down the launcher.
 
 ### A quick test on your own machine
 
