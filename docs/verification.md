@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-05) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-06) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -91,6 +91,13 @@ The [operator trial](operator-test.md) covers four lab cases. The browser checks
 - The offline browser exported a 404 and three contributing frames with nonconsecutive IDs. The default file omitted the path and addresses. Opting into details preserved the request line. An absent contributor remained unavailable in the viewer and graph. The readers rejected unsupported versions, unrelated events and invalid fields.
 - The packaged Linux viewer pinned a live 404 on an isolated Docker bridge. The same four-frame file opened in the offline metadata view and the read-only graph. It included the GET and two earlier TCP contributors. A separate 30-second trial delivered 120,000 UDP packets, followed by 24,000 across three burst trials. All were decoded. The capture library reported zero capture drops and did not supply a usable interface-drop count. These trials do not establish physical throughput.
 - The Windows x64 and macOS arm64 0.5 previews were cross-compiled on Linux. Native OS capture remains unverified.
+
+## Censorate 0.6 checks
+
+- The native debug and optimized decoders matched the checked-in events for the 48-frame fixture. The viewer suite compared all 48 selections with MCP after a WebAssembly decode. It also checked 403 and 502 responses, page controls, timeline PNG export and four redacted operator cases.
+- The [timeline tests](../tests/test_timeline.py) distinguish independent pipelined replies, unmatched statuses, protected QUIC, incomplete input, missing metadata and an evicted request. A clock reversal starts a separate flow. An unavailable timestamp produces no duration.
+- The live Linux virtual bridge test compared a split HTTP request and 404 using the captured PCAP and again using a four-frame snapshot. The earlier segments remained linked. Only the PCAP had timing. A separate helper and decoder profile delivered and decoded 120,000 steady datagrams and 24,000 across three burst runs, with zero capture drops reported and no usable interface-drop counter. These counts do not measure timeline rendering or agent query throughput.
+- Windows x64 and Apple Silicon executables were cross-compiled. Native OS testing and physical hardware qualification are pending. The [operator trial](operator-test.md) still requires human participants.
 
 ## Scope
 

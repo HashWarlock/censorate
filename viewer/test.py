@@ -159,6 +159,40 @@ def browser_test(p):
     # Generate the four blinded operator cases through the normal viewer
     # controls. Confirm each citation also opens in the native graph.
     load('traffic.pcap',source)
+    def compare_timeline(*args):
+        browser_reports=p.evaluate('rows.map(r=>flowReport(r))')
+        reports=native([('flow_timeline',{'id':'packet:'+str(i)})
+                        for i in p.evaluate('rows.map(r=>r.id)')],*args)
+        assert [r['structuredContent'] for r in reports]==browser_reports
+    compare_timeline()
+    p.click('#errors')
+    assert p.evaluate("timelineOpen && visible.map(r=>r.id).join(',')==='20,45,47'")
+    assert '4.322 ms to reply' in p.inner_text('#art')
+    p.screenshot(path='build/v06-timeline.png',full_page=True)
+    with p.expect_download() as item:
+        p.click('#save')
+    item.value.save_as('build/v06-page.png')
+    assert Path('build/v06-page.png').read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a')
+    for width,height in [(1280,720),(980,700),(390,844),(320,720)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        assert p.evaluate('document.documentElement.scrollWidth')<=width
+    p.set_viewport_size(dict(width=1440,height=900))
+    p.locator('#screen [aria-label="Follow link to frame 19"]').click()
+    assert p.evaluate("current.id===19 && flowReport(current).diagnosis.anchor==='packet:20'")
+    p.locator('#screen [data-action=pinFinding]').click()
+    assert p.evaluate("current.id===20 && pinned.redacted.view.focus===20")
+    p.click('#clearPin')
+    p.locator('#screen [data-action=packet]').click()
+    assert p.evaluate("!timelineOpen && current.id===20")
+    p.keyboard.press('t')
+    p.evaluate('choose(36)')
+    assert 'Protected TLS' in p.inner_text('#art')
+    p.locator('#screen [aria-label="Next →"]').click()
+    assert p.evaluate('current.slot===18')
+    p.locator('#screen [aria-label="← Prev"]').click()
+    assert p.evaluate('current.slot<10 && current.slot>=0')
+    p.keyboard.press('t')
+    print('All demo timelines match native MCP, with error filtering, paging, pinning and PNG export')
     # The SYN also points to a possible earlier DNS match at 6 and query 4.
     cases=Path('build/operator-cases')
     cases.mkdir(exist_ok=True)
@@ -185,6 +219,8 @@ def browser_test(p):
         until('pending===null')
         assert p.inner_text('#citation')==session+'#'+str(doc['focus'])
         assert p.evaluate('current.op')==doc['frames'][-1]['op']
+        compare_timeline('--snapshot',str(path))
+        assert p.evaluate('flowReport(current).durationUs===null')
     print('Operator cases for DNS, protected TLS, HTTP and TCP agree in the viewer and MCP')
 
     # The 404 arrived after three out-of-order segments. Leave unrelated
@@ -246,6 +282,15 @@ def browser_test(p):
     imported(missing)
     assert p.evaluate("current.missingFrame===3 && capture.missingFrames[0]===3")
     assert 'Incomplete evidence' in p.inner_text('#art')
+    p.click('#timeline')
+    assert 'Unavailable #003' in p.inner_text('#art')
+    assert p.evaluate("flowReport(current).diagnosis.status==='incomplete'")
+    old={**safe,'decoder':'0.5.0'}
+    imported(old)
+    assert p.evaluate("current.id===5 && flowReport(current).diagnosis.status==='failure'")
+    assert p.evaluate("makePin().redacted.view.decoder==='0.5.0'")
+    p.click('#timeline')
+    imported(missing)
     for item in [{**safe,'schema':'v9'},{**safe,'frames':list(reversed(safe['frames']))},
                  {**safe,'name':'bad'},{**safe,'mode':'details'},{**safe,'focus':4}]:
         imported(item)
@@ -253,13 +298,32 @@ def browser_test(p):
         assert p.evaluate("capture.missingFrames[0]===3")
     details['frames'][-1]['evidence']='<svg onload=alert(1)>'
     imported(details)
+    p.click('#timeline')
     assert p.evaluate('document.querySelectorAll("[onload]").length===0')
+    p.click('#timeline')
     print('Snapshot privacy, citations, native agreement, sparse references, missing evidence and import validation OK')
 
     messages=multi_record()+pipeline()
     load('lines.pcap',encode(messages))
     assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*messages)
     assert p.evaluate("rows[2].op==='TLS_CLIENT' && rows.at(-1).related===5")
+    # The first nine rows used to hide the GET on a page boundary.
+    fake=[packet(b'',flags=16) for _ in range(8)]
+    fake += [packet(b'GET /test HTTP/1.1\r\n'),packet(b'HTTP/1.1 404 Nope\r\n',reverse=True)]
+    load('boundary.pcap',encode(fake))
+    p.click('#errors')
+    assert p.evaluate('current.slot===9')
+    assert p.locator('#screen [aria-label="Select timeline frame 9"]').count()==1
+    assert p.locator('#screen [aria-label="Select timeline frame 10"]').count()==1
+    p.click('#timeline')
+    for status in (403,502):
+        wire=encode([packet(b'GET /test HTTP/1.1\r\n'),
+                     packet(f'HTTP/1.1 {status} Example\r\n'.encode(),reverse=True)])
+        tmp=Path('build/v06-response.pcap')
+        tmp.write_bytes(wire)
+        load('error.pcap',wire)
+        compare_timeline('--pcap',str(tmp))
+        assert p.evaluate("flowReport(current).diagnosis.status==='failure'")
     quic=[packet(b,port=18443,udp=True) for b in quic_samples()]
     load('quic.pcap',encode(quic))
     assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*quic)

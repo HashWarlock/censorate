@@ -74,6 +74,9 @@ def mcp_stream(app, work, trace):
         hit = query('memory_search',kind='packet',query='HTTP_404')['items'][0]
         node = query('memory_get',id=hit['id'])
         assert '/missing' in query('memory_get',id='packet:'+str(node['related']))['evidence']
+        report=query('flow_timeline',id=hit['id'])
+        assert report['diagnosis']['status']=='failure' and report['total']==9
+        assert query('diagnose_flow',id='flow:6')['diagnosis']==report['diagnosis']
         # Leave both the device and the decoder idle and open at client EOF.
         proc.stdin.close()
         assert proc.wait(timeout=3) == 0
@@ -257,10 +260,13 @@ def browser(url,work):
         until("active?.total===48 && current.id===48")
         page.fill('#filter','#20')
         page.press('#filter','Enter')
-        page.click('#pin')
+        page.click('#timeline')
+        assert page.evaluate("timelineOpen && !active.following && flowReport(current).diagnosis.status==='failure'")
+        page.locator('#screen [data-action=pinFinding]').click()
         assert '1 hidden' in page.inner_text('#pinCount') and page.is_disabled('#reviewPin')
         capture_id=page.evaluate('capture.captureId')
         page.click('#closePin')
+        page.click('#timeline')
         page.keyboard.press('Escape')
         page.click('#play')
         until('active.following')
@@ -293,6 +299,10 @@ def browser(url,work):
         assert response['op']=='HTTP_404' and response['related']==19 and request['op']=='HTTP_GET'
         assert any(e['peer'].get('citation')==capture_id+'#19' for e in links['items'])
         assert '/missing' not in json.dumps(result)
+        page.click('#timeline')
+        report=native([('flow_timeline',{'id':capture_id+'#20'})],'--snapshot',str(pinned))[0]['structuredContent']
+        assert page.evaluate('flowReport(current)')==report
+        assert report['diagnosis']['status']=='failure' and report['durationUs'] is None
         print('PASS  Pin a filtered 404, rotate 4,464 frames, reopen and cite its request through MCP')
         page.close()
         chrome.close()

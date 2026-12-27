@@ -39,6 +39,10 @@ build/optimized sample/traffic.pcap | cmp - build/debug.jsonl
 
 For a C++ application include `censorate.hpp` in the translation unit that owns the decoder, and compile with `build/ftlc-censorate -std=c++23 -I. app.cpp -o build/app`. See the [frame API](TAD.md#decoder-contract). The [plugin test](../tests/plugin.py) compiles a minimal consumer and exercises two independent streams.
 
+## Check flow and diagnosis agreement
+
+Run `make wasm viewer` after changing status classifications. Run `make test`, `make native-test`, `make native-live` and `python3 viewer/test.py`. The tests exercise paired and unpaired responses, pipelined requests, incomplete data, encrypted controls, pagination and the earlier snapshot format. Compare all 48 demo selections through the two timelines, including citations and relative times. The device suite checks the same exported virtual traffic as both PCAP and redacted evidence. The [flow rules](flow-rules.json) ship with every runtime package.
+
 ## Verify investigation snapshots
 
 `make test` checks the [snapshot contract](snapshots.md), native reader, sparse citations, missing references and input limits. Installing the optional Python `jsonschema` package adds an independent schema check. `make viewer` and `python3 viewer/test.py` exercise the browser, both export modes and MCP interoperability. The browser checks also generate the four [operator trial](operator-test.md) files under `build/operator-cases/`. `make native-live` verifies a filtered pin after more than one full window of rotation. `make native-device` compares a redacted four-frame evidence chain across the viewer and MCP using real traffic on the isolated virtual link.

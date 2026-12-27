@@ -2,17 +2,17 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-27T01:27:55.535Z",
+    "lastGenerated": "2026-12-27T03:48:58.978Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:43baddfbaa1346956665e1eea1428380e497ce7b24a87bf2431fd2e1a291a231"
+    "digest": "sha256:7ab931a4599451e4ada15dbb12f09e4632776fe880ccbd3312bfb10dc93b14f3"
   },
   "identity": {
     "name": "Censorate",
     "aliases": [],
-    "description": "Inspect packet structure, protocol evidence and relationships across one authorized capture.",
+    "description": "Inspect packet structure, follow flow timelines and diagnose failed exchanges in one authorized capture.",
     "source": "manual"
   },
   "classification": {
@@ -68,7 +68,7 @@
       "name": "Viewer",
       "kind": "Local application",
       "language": "C++23 and JavaScript",
-      "description": "Inspect bytes in the local FTLC WebAssembly viewer and pin a bounded set of linked observations for later review.",
+      "description": "Inspect packet bytes, trace flow timelines and pin linked evidence for a selected diagnosis in the local FTLC WebAssembly viewer.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -79,7 +79,7 @@
       "name": "Packet graph",
       "kind": "MCP server",
       "language": "C++23",
-      "description": "Answer read-only questions about a bounded native decode or a saved snapshot with original capture and frame citations.",
+      "description": "Offer read-only packet, timeline and diagnosis queries over a bounded native decode or saved snapshot with original citations.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -96,7 +96,9 @@
       "docs/verification.md",
       "docs/mcp.md",
       "docs/snapshots.md",
-      "docs/snapshot-v1.json"
+      "docs/snapshot-v1.json",
+      "docs/timelines.md",
+      "docs/flow-rules.json"
     ]
   },
   "apis": {
@@ -116,7 +118,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Inspect packet evidence, relations, snapshot citations and counts in memory."
+        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations and counts in memory."
       }
     ],
     "consumes": []
@@ -124,7 +126,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 7,
+    "count": 8,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

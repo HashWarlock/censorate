@@ -44,6 +44,14 @@ The host excludes its own loopback port from UI sessions. Its queue retains whol
 
 The viewer uses a worker and one WASM instance per stream. The native CLI reads classic PCAP and flushes one JSON line per record. The [[component:Packet graph]] builds a consistent view of a bounded event window on each query. The [MCP tools](mcp-tools.json) accept node references and search terms only. Source selection and process lifetime belong to the local operator. MCP requests are limited to 64 KiB and 64 nesting levels. Each query snapshots the retained events under a lock and constructs the graph after releasing it.
 
+## Flow interpretation
+
+[[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.
+
+The [flow rules](flow-rules.json) describe matched pairs, outcome precedence and reviewed language. Both the viewer and C++ host test direction, related frame, operation, flow and positive layer lengths before attributing a result. They follow contributors iteratively and stop at SYN, keeping any possible DNS association separate. Each diagnosis returns the anchor, evidence citations, missing IDs and an uncertainty statement. Snapshot IDs retain their capture prefix. No packet strings appear in the rule table.
+
+A query takes a consistent copy of retained event references under the window lock. It releases the lock, indexes available frame IDs and scans the selected flow in capture order. It formats only the requested timeline page. The viewer caches flow summaries by the current list of events. A weak key allows eviction when a source rotates or changes. A frame without a flow is a singleton. [Timeline semantics](timelines.md) cover relative time, redaction, pagination and controls.
+
 ## Snapshot boundary
 
 The [v1 schema](snapshot-v1.json) is distributed with the viewer and native host. The browser projects an explicit set of observations from the current frame and its earlier evidence. It retains a bounded pin independently of the live queue. Snapshot views index by original ID because IDs can be sparse. No input control or tool request can start a capture from a snapshot.

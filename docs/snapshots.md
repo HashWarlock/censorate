@@ -1,4 +1,4 @@
-# Pin an investigation in Censorate 0.5
+# Pin an investigation in Censorate
 
 Use **Pin** when a response needs to outlive the rolling packet list. An investigation is a small set of reported observations. Use the PCAP when you need to independently verify the original bytes.
 
@@ -16,6 +16,8 @@ Use **Pin** when a response needs to outlive the rolling packet list. An investi
 
 Use `capture_summary` to check `snapshot.focusCitation`, `mode` and `missingFrames`. Pass the citation as the `id` to `memory_get` or `memory_neighbors`. Local IDs such as `packet:20` also work within that session. `memory_search` returns the citations of matching packet nodes. The graph contains only the included frames. A zero eviction count does not guarantee complete historical evidence.
 
+Try [the timeline](timelines.md) with **T**. Use `flow_timeline` or `diagnose_flow` with the same citation in MCP. A snapshot includes only linked metadata. It cannot supply timings or unrelated frames from the original capture.
+
 ## What gets retained
 
 One pin is held in the current tab, independent of the live window. Pinning holds the display while capture continues. Close the preview, click **Follow**, and use **Pinned #…** to reopen it even after the live rows rotate out. Save while capturing or stop capture to open the pin in this viewer. A new pin requires confirmation to replace the previous one. **Unpin** clears the pin. Reloading or closing the page loses unsaved pins. Unpinning cannot remove a file you already saved or an investigation already open in a viewer or client.
@@ -30,7 +32,7 @@ The [v1 JSON Schema](snapshot-v1.json) records the supported schema, producer ve
 
 | Field | Meaning |
 |---|---|
-| `schema`, `decoder`, `ftlc` | `censorate.snapshot.v1`, Censorate version and compiler revision. This preview accepts the declared version pair only. |
+| `schema`, `decoder`, `ftlc` | `censorate.snapshot.v1`, Censorate version and compiler revision. 0.6 reads 0.5.0 and 0.6.0 files with the pinned FTLC revision and preserves the original decoder version on re-export. The 0.5 reader only accepts its own version. |
 | `captureId` | Random 128-bit ID as 32 lowercase hexadecimal characters. Created per viewer input session. Pins from one session share it. It is independent of the private launch key. |
 | `focus` | Original one-based frame ID, also the last included frame. |
 | `mode` | `redacted` or `details`. |

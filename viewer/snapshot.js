@@ -2,7 +2,7 @@
 // references to the rolling window, packet buffers, source name or URL.
 function snapshotRules(schema){
   const {properties:p,$defs:d}=schema;
-  return {schema:p.schema.const,decoder:p.decoder.const,ftlc:p.ftlc.const,
+  return {schema:p.schema.const,decoder:p.decoder.default,versions:p.decoder.enum,ftlc:p.ftlc.const,
     maxBytes:schema['x-maxBytes'],maxFrames:p.frames.maxItems,layers:d.layerName.enum,
     titles:Object.fromEntries(d.operation.oneOf.map(item=>[item.const,item.title]))};
 }
@@ -28,7 +28,7 @@ function readSnapshot(file){
   shape(file,7);
   const {captureId,mode,focus,frames}=file;
   const safe=mode==='redacted';
-  checkSnapshot(file.schema===spec.schema && file.decoder===spec.decoder && file.ftlc===spec.ftlc &&
+  checkSnapshot(file.schema===spec.schema && spec.versions.includes(file.decoder) && file.ftlc===spec.ftlc &&
     (safe||mode==='details') && typeof captureId==='string' && /^[0-9a-f]{32}$/.test(captureId) &&
     number(focus) && Array.isArray(frames) && frames.length && frames.length<=spec.maxFrames);
   const included=new Map();
@@ -46,6 +46,7 @@ function readSnapshot(file){
       Array.isArray(extra) && extra.length<=32 && (related||!extra.length) &&
       Array.isArray(r.layers) && r.layers.length<=64);
     previous=id;
+    checkSnapshot(file.decoder!=='0.5.0'||!['HTTP_4XX','HTTP_5XX'].includes(op));
     const refs=references(r);
     checkSnapshot(new Set(refs).size===refs.length && refs.every(k=>number(k)&&k>0&&k<id));
     const missingFrame=refs.map(k=>included.has(k)?included.get(k).missingFrame:k).find(Boolean);
@@ -70,7 +71,7 @@ function readSnapshot(file){
     checkSnapshot(needed.delete(records[i].id));
     for(const ref of references(records[i]))needed.add(ref);
   }
-  return {captureId,focus,snapshot:mode,rows:records,missingFrames:[...needed].sort((a,b)=>a-b),
+  return {captureId,focus,decoder:file.decoder,snapshot:mode,rows:records,missingFrames:[...needed].sort((a,b)=>a-b),
     name:'Snapshot '+pad(focus),format:mode.toUpperCase(),link:'Metadata'};
 }
 
@@ -100,7 +101,7 @@ function makePin(){
       return row;
     });
     const {schema,decoder,ftlc}=snapshotSpec;
-    const file={schema,decoder,ftlc,captureId:capture.captureId,focus:current.id,mode:safe?'redacted':'details',frames};
+    const file={schema,decoder:capture.decoder??decoder,ftlc,captureId:capture.captureId,focus:current.id,mode:safe?'redacted':'details',frames};
     const bytes=new Blob([JSON.stringify(file)+'\n'],{type:'application/json'});
     if(bytes.size>snapshotSpec.maxBytes)return null;
     return {view:readSnapshot(file),bytes};

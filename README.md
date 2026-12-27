@@ -6,7 +6,7 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.5
+## Run Censorate 0.6
 
 The native bundles include the FTLC decoder, capture helper, viewer and agent server. They run without Python or Wireshark. Extract the whole ZIP. From the `censorate` directory use this command on Linux x86-64 or Apple Silicon.
 
@@ -30,6 +30,12 @@ For an out-of-order example, use **Open** to load [sample/streams.pcap](sample/s
 | Create a self-contained offline viewer | `./bin/censorate viewer > Censorate.html` |
 
 For a source checkout, follow the [build guide](docs/build.md) and run `make native`. Substitute `build/` for `bin/`. The standalone HTML file works offline on all three platforms. The older [compatibility launcher](local/README.md) remains available.
+
+## Diagnose a failure
+
+Click **Errors** in the demo. The timeline shows the GET at frame 19 and the HTTP 404 at frame 20, separated by 4.322 ms. Step through the other errors to see a failed DNS lookup and a refused TCP connection. Press **T** on frame 36 to see what an encrypted exchange leaves unknown.
+
+Click an evidence number to select the frame. **Inspect** opens the packet breakdown. **Pin diagnosis** keeps the finding's anchor and earlier evidence. The [timeline guide](docs/timelines.md) explains timing, precedence and missing links.
 
 ## Pin evidence for an agent
 
@@ -59,11 +65,12 @@ The live strip separates helper delivery, capture drops, interface drops and vie
 | --- | --- |
 | **/** | Search by protocol, address, text or frame number such as `#20` |
 | **← / →** | Step through matching frames |
+| **T** | Toggle the flow timeline and diagnosis |
 | **P** | Pin the selected frame and earlier evidence |
 | **H** | Switch between decoded fields and hex when raw bytes are available |
 | **F** | Isolate the selected flow |
 | **I** | View protocol and visibility statistics |
-| **S** | Export the current packet diagram as a PNG |
+| **S** | Export the packet diagram or timeline page as a PNG |
 | **Esc** | Clear the current filter |
 
 ## Validate on a cloud network
@@ -90,9 +97,9 @@ FTLC runs during the build. The compiled readers process packets as they arrive.
 
 ## Agent memory
 
-Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through four tools. It cannot change the source or request raw packet bytes.
+Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through six read-only tools. It cannot change the source or request raw packet bytes.
 
-Try `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
+Try `flow_timeline` with `{"id":"flow:6"}` or `diagnose_flow` with `{"id":"packet:20"}`. Both identify the HTTP result and cite its request. For a manual check, use `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
 
 See [MCP configuration](docs/mcp.md) and the [tool schemas](docs/mcp-tools.json). The [Hashstack product catalog](product.json) describes architecture, decisions and development standards separately from the short-lived packet graph.
 

@@ -117,6 +117,65 @@
         "destructiveHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "flow_timeline",
+      "description": "Show one flow in frame order with directions, relative microseconds, evidence citations, possible DNS context and a diagnosis. A and B are the first retained endpoints. Timing is null for untimed or nonmonotonic flows. Pages apply only to timeline items.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Use flow:6 for the strongest outcome or packet:20 for a selected exchange. Snapshot files also accept a captureId#frame citation."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "diagnose_flow",
+      "description": "Summarize the selected exchange or strongest retained flow outcome, with cited observations, unknowns and missing frames. Snapshot metadata is reported evidence. A possible DNS match is a hypothesis. Use flow_timeline for ordered frames.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Use flow:6 for the strongest outcome or packet:20 for a selected exchange. Snapshot files also accept a captureId#frame citation."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }

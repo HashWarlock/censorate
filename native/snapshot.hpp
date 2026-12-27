@@ -50,7 +50,8 @@ inline void load_snapshot(int fd, Window& window) {
         titles[op.at("const").get<string>()]=op.at("title");
     Json file=snapshot::read(fd,spec.at("x-maxBytes"));
     require(file.is_object() && file.size()==7);
-    for (auto key:{"schema","decoder","ftlc"}) require(file.at(key)==props.at(key).at("const"));
+    require(std::ranges::contains(props.at("decoder").at("enum"),file.at("decoder")));
+    for (auto key:{"schema","ftlc"}) require(file.at(key)==props.at(key).at("const"));
     const string capture=file.at("captureId");
     require(capture.size()==32 && capture.find_first_not_of("0123456789abcdef")==string::npos);
     const unsigned focus=number(file.at("focus"));
@@ -71,6 +72,7 @@ inline void load_snapshot(int fd, Window& window) {
         previous=id;
         unsigned flow=number(frame.at("flow")),size=number(frame.at("size"),262144);
         string op=field(frame.at("op"));
+        require(file.at("decoder")!="0.5.0" || (op!="HTTP_4XX" && op!="HTTP_5XX"));
         const auto& title=titles.at(op);
         auto peer=[&](const Json& v) {
             if (!redacted) return field(v);

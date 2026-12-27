@@ -165,6 +165,11 @@ def mcp(sensor,addr):
         request=query('memory_get',id='packet:'+str(response['related']))
         assert request['op']=='HTTP_GET' and request['evidence']=='GET /missing HTTP/1.1'
         assert len(request['additionalFrames'])==1
+        timeline=query('flow_timeline',id=response['id'])
+        finding=query('diagnose_flow',id=request['id'])['diagnosis']
+        assert timeline['diagnosis']==finding and finding['status']=='failure'
+        assert finding['responseUs'] is not None and finding['layer']=='HTTP'
+        assert len(finding['citations'])==4 and not finding['missingFrames']
         links=query('memory_neighbors',id=request['id'])['items']
         refs={(e['relation'],e['peer']['id']) for e in links}
         assert ('related_to','packet:'+str(request['related'])) in refs
@@ -253,6 +258,15 @@ def browser(sensor,addr,url):
         contributors=[request['related'],*request['additionalFrames']]
         assert len(contributors)==2
         page.fill('#filter','#'+str(response['id']))
+        page.click('#timeline')
+        from test_graph import native
+        report=native([('flow_timeline',{'id':'packet:'+str(response['id'])})],
+                      '--pcap',str(OUT/'cloud.pcap'))[0]['structuredContent']
+        assert page.evaluate('flowReport(current)')==report
+        assert report['diagnosis']['responseUs'] is not None
+        page.screenshot(path=OUT/'flow.png',full_page=True)
+        live['flowMcpParity']=True
+        page.click('#timeline')
         page.click('#pin')
         assert page.locator('#pinList>div').count()==4
         page.screenshot(path=OUT/'pin.png',full_page=True)
@@ -261,7 +275,6 @@ def browser(sensor,addr,url):
             page.click('#savePin')
         event.value.save_as(case)
         assert '/missing' not in case.read_text() and addr not in case.read_text()
-        from test_graph import native
         summary,reply,links=[r['structuredContent'] for r in native([
             ('capture_summary',{}),('memory_get',{'id':'packet:'+str(response['id'])}),
             ('memory_neighbors',{'id':'packet:'+str(request['id'])})],'--snapshot',str(case))]
@@ -275,6 +288,13 @@ def browser(sensor,addr,url):
         page.locator('#screen [aria-label^="Go to related packet"]').first.click()
         assert page.evaluate('current.id')==request['id']
         page.screenshot(path=OUT/'snapshot.png',full_page=True)
+        page.click('#timeline')
+        report=native([('flow_timeline',{'id':reply['citation']})],'--snapshot',str(case))[0]['structuredContent']
+        assert page.evaluate('flowReport(current)')==report
+        assert report['diagnosis']['status']=='failure' and len(report['diagnosis']['citations'])==4
+        assert report['durationUs'] is None
+        page.screenshot(path=OUT/'timeline.png',full_page=True)
+        live['timelineMcpParity']=True
         live['snapshotMcpParity']=True
         page.close()
         # Open only this lab's locally exported PCAP via the regular viewer

@@ -94,7 +94,10 @@ class GraphTest(unittest.TestCase):
             call(5,'tools/call',name='memory_get',arguments={'id':'packet:99'}),
             call(6,'tools/call',name='capture_summary',arguments={'path':'somewhere'}),
             call(7,'tools/call',name='memory_search',arguments={'query':'a','limit':True}),
-            'invalid', call(8,'ping')]
+            'invalid', call(8,'ping'),
+            call(9,'tools/call',name='flow_timeline',arguments={'id':'flow:1','limit':101}),
+            call(10,'tools/call',name='diagnose_flow',arguments={'id':'packet:20','path':'x'}),
+            call(11,'tools/call',name='flow_timeline',arguments={'id':'flow:6','offset':-1})]
         data = subprocess.check_output(['build/censorate','mcp'], text=True,
                                        input='\n'.join(requests)+'\n', timeout=10)
         replies = {x['id']:x for x in map(json.loads,data.splitlines())}
@@ -109,6 +112,8 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(replies[7]['error']['code'], -32602)
         self.assertEqual(replies[None]['error']['code'], -32700)
         self.assertEqual(replies[8]['result'], {})
+        for i in (9,10,11):
+            self.assertEqual(replies[i]['error']['code'],-32602)
 
     def test_reassembly_links(self):
         node,edges=native([('memory_get',{'id':'packet:12'}),

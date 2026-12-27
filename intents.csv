@@ -18,6 +18,8 @@ UDP_DATA,Unclassified datagram,The destination port is only a hint. There is ins
 HTTP_GET,Request a resource,The client asks the server to return the identified resource using a readable HTTP request.,High
 HTTP_2XX,Request succeeded,The server reports success. The status alone cannot establish what the user did next.,High
 HTTP_404,Resource not found,The server responded but could not provide the requested resource. The network connection worked.,High
+HTTP_4XX,HTTP client error,The response reports a 4xx status. The reason for rejection is unknown.,High
+HTTP_5XX,HTTP server error,The response reports a 5xx status. Its internal cause is unknown.,High
 HTTP_STATUS,Return an HTTP status,The server reports the outcome of a request.,High
 TLS_PART,Wait for more TLS bytes,The record length exceeds the available payload. The decoder needs the next contiguous TCP segment.,Limited
 TLS_CLIENT,Start TLS negotiation,The client offers security parameters for an encrypted connection. A visible server name is a routing hint.,High

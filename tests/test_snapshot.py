@@ -20,7 +20,8 @@ def observation(frame,op,related=0,extra=None):
 
 
 def example():
-    data={k:SPEC['properties'][k]['const'] for k in ('schema','decoder','ftlc')}
+    data={k:SPEC['properties'][k]['const'] for k in ('schema','ftlc')}
+    data['decoder']=SPEC['properties']['decoder']['default']
     data.update(mode='redacted',captureId=CAPTURE,focus=5008,frames=[
         observation(5001,'TCP_PART'),observation(5003,'TCP_PART',5001),
         observation(5005,'HTTP_GET',5001,[5003]),observation(5008,'HTTP_404',5005)])

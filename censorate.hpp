@@ -483,7 +483,8 @@ class Decoder {
         } else if(status && line.size()>=12 && line.find_first_not_of("0123456789",9)>=12 &&
                   line[9]>='1' && line[9]<='5' && (line.size()==12 || line[12]==' ')) {
             auto code=line.substr(9,3);
-            p.set(code=="404"?"HTTP_404":code[0]=='2'?"HTTP_2XX":"HTTP_STATUS",string(line));
+            p.set(code=="404"?"HTTP_404":code[0]=='2'?"HTTP_2XX":
+                  code[0]=='4'?"HTTP_4XX":code[0]=='5'?"HTTP_5XX":"HTTP_STATUS",string(line));
             if(!f.requests.empty() && f.origin==p.dst) {
                 const auto& req=f.requests.front();
                 p.peer=req.frame;

@@ -8,13 +8,17 @@
   "required": ["schema", "decoder", "ftlc", "captureId", "focus", "mode", "frames"],
   "properties": {
     "schema": {"const": "censorate.snapshot.v1"},
-    "decoder": {"const": "0.5.0"},
+    "decoder": {"enum": ["0.5.0", "0.6.0"], "default": "0.6.0"},
     "ftlc": {"const": "2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"},
     "captureId": {"type": "string", "pattern": "^[0-9a-f]{32}$", "maxLength": 32},
     "focus": {"$ref": "#/$defs/identifier"},
     "mode": {"enum": ["redacted", "details"]},
     "frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}, "maxItems": 128, "minItems": 1}
   },
+  "allOf": [{
+    "if": {"properties": {"decoder": {"const": "0.5.0"}}},
+    "then": {"properties": {"frames": {"items": {"properties": {"op": {"not": {"enum": ["HTTP_4XX","HTTP_5XX"]}}}}}}}
+  }],
   "if": {"properties": {"mode": {"const": "redacted"}}},
   "then": {
     "properties": {
@@ -126,6 +130,8 @@
         {"const": "HTTP_GET", "title": "Request a resource"},
         {"const": "HTTP_2XX", "title": "Request succeeded"},
         {"const": "HTTP_404", "title": "Resource not found"},
+        {"const": "HTTP_4XX", "title": "HTTP client error"},
+        {"const": "HTTP_5XX", "title": "HTTP server error"},
         {"const": "HTTP_STATUS", "title": "Return an HTTP status"},
         {"const": "TLS_PART", "title": "Wait for more TLS bytes"},
         {"const": "TLS_CLIENT", "title": "Start TLS negotiation"},

@@ -8,7 +8,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.5\n"
+    "Censorate 0.6\n"
     "  censorate ui                      Local packet viewer (default)\n"
     "  censorate interfaces              List local adapters\n"
     "  censorate capture --live DEVICE [--scope FILTER] > packets.pcap\n"

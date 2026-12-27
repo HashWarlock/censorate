@@ -1,0 +1,103 @@
+{
+  "rules": [
+    {
+      "ops": ["DNS_NX"], "matches": ["DNS_A","DNS_AAAA"], "rank": 9,
+      "status": "failure", "layer": "DNS", "title": "Name lookup failed",
+      "observed": "The resolver returned NXDOMAIN for the linked query.",
+      "unknown": "The reply does not explain why the name was absent."
+    },
+    {
+      "ops": ["TCP_REFUSED"], "matches": ["TCP_SYN"], "rank": 9,
+      "status": "failure", "layer": "TCP", "title": "Connection refused",
+      "observed": "A reset answered the opening SYN before the connection was established.",
+      "unknown": "The reset cannot distinguish a closed port from a policy decision."
+    },
+    {
+      "ops": ["HTTP_404"], "matches": ["HTTP_GET","HTTP_POST","HTTP_METHOD"], "rank": 9,
+      "status": "failure", "layer": "HTTP", "title": "HTTP 404 · Not found",
+      "observed": "The server returned 404 for the linked HTTP request.",
+      "unknown": "The response does not establish why the resource was unavailable."
+    },
+    {
+      "ops": ["HTTP_4XX"], "matches": ["HTTP_GET","HTTP_POST","HTTP_METHOD"], "rank": 9,
+      "status": "failure", "layer": "HTTP", "title": "HTTP 4xx · Request rejected",
+      "observed": "The server returned a 4xx status for the linked HTTP request.",
+      "unknown": "The status alone cannot explain the rejection or assign blame."
+    },
+    {
+      "ops": ["HTTP_5XX"], "matches": ["HTTP_GET","HTTP_POST","HTTP_METHOD"], "rank": 9,
+      "status": "failure", "layer": "HTTP", "title": "HTTP 5xx · Server error",
+      "observed": "The server returned a 5xx status for the linked HTTP request.",
+      "unknown": "The failing component and the underlying cause are unknown."
+    },
+    {
+      "ops": ["HTTP_2XX"], "matches": ["HTTP_GET","HTTP_POST","HTTP_METHOD"], "rank": 7,
+      "status": "success", "layer": "HTTP", "title": "HTTP 2xx · Request succeeded",
+      "observed": "The linked request received a successful HTTP status.",
+      "unknown": "The status cannot establish whether the client's task finished."
+    },
+    {
+      "ops": ["DNS_ANSWER"], "matches": ["DNS_A"], "rank": 7,
+      "status": "success", "layer": "DNS", "title": "IPv4 address returned",
+      "observed": "The linked A query received an IPv4 answer.",
+      "unknown": "The exchange cannot establish which address the client used."
+    },
+    {
+      "ops": ["DNS_IPV6"], "matches": ["DNS_AAAA"], "rank": 7,
+      "status": "success", "layer": "DNS", "title": "IPv6 address returned",
+      "observed": "The linked AAAA query received an IPv6 answer.",
+      "unknown": "The exchange cannot establish which address the client used."
+    },
+    {
+      "ops": ["HTTP_STATUS"], "matches": ["HTTP_GET","HTTP_POST","HTTP_METHOD"], "rank": 3,
+      "status": "unknown", "layer": "HTTP", "title": "HTTP status observed",
+      "observed": "A status line is linked to the request.",
+      "unknown": "The operation label alone cannot establish a final outcome."
+    },
+    {
+      "ops": ["TLS_PROTECTED"], "rank": 6,
+      "status": "unknown", "layer": "TLS", "title": "Protected TLS exchange",
+      "observed": "The record header is visible. The application data is protected.",
+      "unknown": "The method, path and application outcome are hidden."
+    },
+    {
+      "ops": ["QUIC_INITIAL","QUIC_HANDSHAKE","QUIC_0RTT","QUIC_RETRY"], "rank": 6,
+      "status": "unknown", "layer": "QUIC", "title": "QUIC header observed",
+      "observed": "A long header identifies a QUIC exchange.",
+      "unknown": "The header cannot establish handshake success or an application result."
+    },
+    {
+      "ops": ["INCOMPLETE","TCP_PART","TCP_GAP","TCP_CONFLICT","TCP_LIMIT","TLS_PART"], "rank": 2,
+      "status": "incomplete", "layer": "Capture", "title": "Incomplete at this frame",
+      "observed": "The decoder could not establish a complete message at this point.",
+      "unknown": "Missing or reordered bytes alone cannot prove packet loss or failure."
+    },
+    {
+      "ops": ["TCP_RESET"], "rank": 5,
+      "status": "unknown", "layer": "TCP", "title": "TCP reset observed",
+      "observed": "A reset was recorded without an established refusal match.",
+      "unknown": "The reason for the reset and the application outcome remain unknown."
+    },
+    {
+      "ops": ["HTTP_GET","HTTP_POST","HTTP_METHOD","DNS_A","DNS_AAAA"], "rank": 1, "request": true,
+      "status": "unknown", "layer": "Application", "title": "Request without a matched reply",
+      "observed": "No matching response is available in this view.",
+      "unknown": "A missing reply does not establish a timeout or a failure."
+    }
+  ],
+  "fallback": {
+    "status": "unknown", "layer": "Flow", "title": "Outcome unknown",
+    "observed": "The available frames do not establish an exchange outcome.",
+    "unknown": "Ports, timing and connection state alone cannot identify an application result."
+  },
+  "unpaired": {
+    "status": "unknown", "title": "Response without a verified match",
+    "observed": "The reported response has no compatible request in this flow.",
+    "unknown": "The response cannot be attributed to a particular request."
+  },
+  "gap": {
+    "status": "incomplete", "title": "Evidence unavailable",
+    "observed": "One or more linked frames are outside the available evidence.",
+    "unknown": "The complete exchange cannot be verified in this view."
+  }
+}

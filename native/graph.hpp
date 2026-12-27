@@ -1,5 +1,5 @@
 #pragma once
-#include "host.hpp"
+#include "timeline.hpp"
 #include <deque>
 #include <set>
 #include <sstream>
@@ -153,15 +153,14 @@ public:
         string state = status;
         guard.unlock();
         if (name != "capture_summary") {
+            Json local=args;
             if (!investigation.is_null() && args.contains("id")) {
                 string id=args.at("id"), prefix=investigation.at("captureId").get<string>()+"#";
-                if (id.starts_with(prefix)) {
-                    Json local=args;
-                    local["id"]="packet:"+id.substr(prefix.size());
-                    return Graph(snapshot).query(name,local);
-                }
+                if (id.starts_with(prefix)) local["id"]="packet:"+id.substr(prefix.size());
             }
-            return Graph(snapshot).query(name,args);
+            if (name=="flow_timeline" || name=="diagnose_flow")
+                return timeline::report(snapshot,local,name=="flow_timeline",total>snapshot.size());
+            return Graph(snapshot).query(name,local);
         }
         std::set<unsigned> flows;
         std::map<string, size_t> operations, protocols;

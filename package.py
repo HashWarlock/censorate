@@ -14,7 +14,7 @@ with ZipFile('Censorate-PoC.zip','w',compression=ZIP_DEFLATED) as z:
             if file.is_file() and file.suffix in {'.py','.md','.c','.h','.js','.sh','.css','.cpp','.hpp'}:
                 z.write(file, 'Censorate/'+file.as_posix())
     for name in [
-        'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','docs/snapshot-v1.json','viewer/analyze.wasm','viewer/index.html','local/controls.html','docs/censorate.png',
+        'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','docs/snapshot-v1.json','docs/flow-rules.json','viewer/analyze.wasm','viewer/index.html','local/controls.html','docs/censorate.png',
         'live/lwIP-LICENSE.txt','live/index.html','sample/traffic.pcap','sample/streams.pcap','sample/native-profile.json','sample/events.jsonl',
         'sample/clients.log','sample/benchmark.json','sample/run.json',
         'live-demo/Censorate-Live.mp4','live-demo/live-run.pcap','live-demo/events.jsonl',

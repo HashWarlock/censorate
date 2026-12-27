@@ -41,9 +41,15 @@ Try `["mcp", "--pcap", "/absolute/censorate/sample/streams.pcap"]` on the synthe
 
 For QUIC traces, search `{"kind":"packet","query":"QUIC_INITIAL"}`. Report only the supported version and visible long-header metadata. Identifier and token lengths are available. Their values and any encrypted application data are omitted. A handshake attempt cannot establish the HTTP operation or even that the handshake completed.
 
+## Trace a flow
+
+Use `flow_timeline` with `{"id":"flow:6"}` for the nine-frame example. It reports the GET at 19 and the 404 at 20, including their 4,322 microsecond separation. Call `diagnose_flow` with `{"id":"packet:19"}` for the same finding without timeline rows. A selected request follows its own reply even when other requests used the connection.
+
+Both tools accept a saved snapshot citation. Check `diagnosis.citations`, `diagnosis.missingFrames` and `diagnosis.unknown` before reporting an outcome. Keep `possibleDns` separate from established evidence. See [timeline details](timelines.md) for pagination, scope, status and timing.
+
 ## Review a viewer pin
 
-In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The four read-only tools do not accept a path, device or capture filter.
+In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The six read-only tools do not accept a path, device or capture filter.
 
 Use `capture_summary` to inspect `snapshot.focusCitation`, `snapshot.mode` and `snapshot.missingFrames`. Pass the focus citation to `memory_get` and `memory_neighbors` as `id`. Each packet includes a capture-scoped citation and retains its original frame ID. Check `missingFrame` before attributing a result to a request. Redacted peer aliases and operation labels cannot recover a private path or address. A versioned snapshot is an operator-provided report. See [the snapshot guide](snapshots.md).
 

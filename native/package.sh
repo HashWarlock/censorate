@@ -12,9 +12,9 @@ app=$dest/censorate
 mkdir "$app"
 install -Dm755 -t "$app/bin" "$src/censorate$ext" "$src/censorate-capture$ext" "$src/analyze$ext"
 install -Dm644 -t "$app/local" local/controls.html local/capture.css local/capture.js local/stream.js
-install -Dm644 -t "$app/viewer" viewer/index.html viewer/analyze.wasm viewer/view.js viewer/decode.js viewer/snapshot.js
+install -Dm644 -t "$app/viewer" viewer/index.html viewer/analyze.wasm viewer/view.js viewer/decode.js viewer/snapshot.js viewer/timeline.js
 install -Dm644 -t "$app/sample" sample/traffic.pcap sample/streams.pcap sample/events.jsonl
-install -Dm644 -t "$app/docs" docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/snapshots.md
+install -Dm644 -t "$app/docs" docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md
 install -m644 native/README.md native/NOTICE "$app"
 if [ "$src" != build ]; then
     zigbin=$(command -v "${ZIG:-zig}")

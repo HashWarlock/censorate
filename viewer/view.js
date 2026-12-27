@@ -14,11 +14,12 @@ const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const frameIndex=new Map();
 const lookup=id=>frameIndex.get(id);
 const first=op=>rows.find(r=>r.op===op);
-const short={QUIC_INITIAL:'Initial',QUIC_HANDSHAKE:'Handshake',QUIC_RETRY:'Retry',QUIC_0RTT:'Early data',TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
+const short={HTTP_4XX:"4xx client error",HTTP_5XX:"5xx server error",QUIC_INITIAL:'Initial',QUIC_HANDSHAKE:'Handshake',QUIC_RETRY:'Retry',QUIC_0RTT:'Early data',TCP_GAP:'Sequence gap',TCP_PART:'Partial message',TCP_REPEAT:'Repeated range',TCP_CONFLICT:'Conflicting overlap',TCP_LIMIT:'Reassembly limit',SSH_BANNER:'SSH identification',NTP_REQUEST:'Time request',NTP_REPLY:'Time response',DHCP_DISCOVER:'Find DHCP server',DHCP_OFFER:'Lease offer',DHCP_REQUEST:'Lease request',DHCP_ACK:'Lease confirmed',DHCP_NAK:'Lease rejected',DNS_AAAA:'AAAA query',DNS_IPV6:'AAAA response',ARP_ANNOUNCE:'Announcement',ARP_WHO:'Address query',ARP_REPLY:'Address reply',DNS_A:'A query',DNS_ANSWER:'A response',DNS_NX:'NXDOMAIN',TCP_SYN:'SYN',TCP_SYNACK:'SYN + ACK',TCP_OPEN:'Handshake ACK',TCP_ACK:'ACK',TCP_FIN:'FIN + ACK',TCP_REFUSED:'RST · refused',TCP_RESET:'Reset',HTTP_GET:'GET',HTTP_2XX:'Success',HTTP_404:'404 Not Found',TLS_PART:'Partial record',TLS_CLIENT:'ClientHello',TLS_SERVER:'ServerHello',TLS_PROTECTED:'Protected record',UDP_DATA:'Unknown payload'};
 function brief(p) {
   if(capture.snapshot==='redacted')return short[p.op]||p.title;
   if(['HTTP_GET','HTTP_POST','HTTP_METHOD'].includes(p.op))return p.evidence.split(' ').slice(0,2).join(' ');
-  if(p.op==='HTTP_2XX')return p.evidence.slice(9);
+  if(['HTTP_2XX','HTTP_4XX','HTTP_5XX','HTTP_STATUS'].includes(p.op))
+    return p.evidence.slice(9)||short[p.op]||p.title;
   if(p.op==='TCP_FIN' && !p.evidence.includes('FIN+ACK'))return 'FIN';
   return short[p.op]||p.title;
 }
@@ -255,7 +256,12 @@ function interpret(p){
 function draw(){
   if(!visible.length)return;
   if(capture.snapshot)$('citation').textContent=capture.captureId+'#'+current.id;
-  const p=current, title=tag(p),status=p.confidence==='High'?mint:'#ffc471';
+  if(timelineOpen)flowView(current);
+  else drawPacket(current);
+  updatePosition(current);
+}
+function drawPacket(p){
+  const title=tag(p),status=p.confidence==='High'?mint:'#ffc471';
   let top=txt(19,34,'FRAME '+pad(p.id),16,white,600);
   const span=p.wire>p.size?p.size+' of '+p.wire:p.size;
   top+=txt(181,34,title+'  /  '+(p.untimed?'untimed':time(p)+' ms')+'  /  '+span+' bytes',16,muted);
@@ -266,6 +272,8 @@ function draw(){
   const flow=exchange(p);
   $('art').innerHTML='<svg id="screen" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" aria-label="Frame '+p.id+' analysis">'+box(0,0,1280,720,bg)+top+diagram(p)+fieldPanel(p)+flow+'</svg>';
   $('narrow').innerHTML='<p>'+esc(pad(p.id)+' · '+title+' · '+p.size+' B · '+p.confidence+' confidence')+'</p><h1>&gt; '+esc(p.title)+'</h1><p>'+esc(meaning)+'</p><p>'+esc(p.src+' → '+p.dst)+'</p>'+phone(p)+'<svg viewBox="788 388 482 322">'+flow+'</svg>';
+}
+function updatePosition(p){
   $('scrub').value=idx;
   $('position').textContent=!visible.length?'0 matches':integer(idx+1)+' / '+integer(visible.length);
   $('duration').textContent=p.untimed?'No timestamp':time(p)+' ms';
@@ -320,11 +328,12 @@ function pick(i){
 function applyList(items,preferred){
   document.body.classList.toggle('no-match',!items.length);
   visible=items;order.clear();
-  $('pin').disabled=!items.length;items.forEach((r,k)=>order.set(r.id,k));
+  $('timeline').disabled=$('pin').disabled=!items.length;
+  items.forEach((r,k)=>order.set(r.id,k));
   $('spacer').style.height=(items.length*30)+'px';
   $('scrub').max=Math.max(0,items.length-1);
   $('count').textContent=integer(items.length);
-  for(const k of ['all','keys','flow'])$(k).classList.toggle('on',k===tab);
+  for(const k of ['all','keys','errors','flow'])$(k).classList.toggle('on',k===tab);
   for(const k of ['scrub','next','prev','first','play'])$(k).disabled=!items.length;
   if(capture.stream)$('play').disabled=false;
   $('clear').hidden=!$('filter').value;
@@ -340,7 +349,7 @@ function filter(next=tab,preferred=current?.id){
     flowId=current.flow;
   }
   tab=next;
-  const base=tab==='flow'?(byFlow.get(flowId)||[]):tab==='keys'?highlights:rows;
+  const base=tab==='flow'?(byFlow.get(flowId)||[]):tab==='keys'?highlights:tab==='errors'?rows.filter(r=>flowRule(r).status==='failure'):rows;
   const query=$('filter').value.trim().toLowerCase();
   const items=!query?base:base.filter(p=>{
     if(/^#\d+$/.test(query))return p.id===Number(query.slice(1));
@@ -438,7 +447,12 @@ function activate(el){
   stop();
   const n=Number(el.dataset.i);
   if(capture.snapshot && ['mode','layer','page'].includes(el.dataset.action))return;
+  if(timelineOpen && !['jump','packet','links','pinFinding'].includes(el.dataset.action))return;
   switch(el.dataset.action){
+    case 'pinFinding':
+      if(capture.stream?.following)capture.stream.toggle();
+      choose(n);$('pin').click();return;
+    case 'packet':setTimeline(false);return;
     case 'jump': choose(n);return;
     case 'links':linksPage=n;break;
     case 'page':page=Math.max(0,Math.min(Math.ceil(current.size/96)-1,page+n));break;
@@ -506,6 +520,13 @@ $('speed').onchange=()=>{if(timer!==null){stop();play()}};
 $('scrub').oninput=e=>{stop();pick(Number(e.target.value))};
 $('filter').oninput=()=>filter();
 $('clear').onclick=()=>{$('filter').value='';filter()};
+$('timeline').onclick=()=>setTimeline(!timelineOpen);
+$('errors').onclick=()=>{
+  if(capture.stream?.following)capture.stream.toggle();
+  $('filter').value='';
+  filter('errors');
+  setTimeline(true);
+};
 $('flow').onclick=()=>filter(tab==='flow'?'all':'flow');
 $('all').onclick=()=>filter('all');$('keys').onclick=()=>filter('keys');
 document.addEventListener('click',e=>{
@@ -528,7 +549,8 @@ document.addEventListener('keydown',e=>{
     case 'o':$('open').click();break;
     case 's':$('save').click();break;
     case 'p':$('pin').click();break;
-    case 'h':if(capture.snapshot)break;stop();page=0;selected=-1;hexMode=!hexMode;draw();break;
+    case 't':$('timeline').click();break;
+    case 'h':if(capture.snapshot)break;if(timelineOpen)setTimeline(false);stop();page=0;selected=-1;hexMode=!hexMode;draw();break;
     case 'f':$('flow').click();break;
     case '/':stop();$('filter').focus();break;
     case 'arrowup':case 'arrowleft':case 'k':step(-1);break;
@@ -555,7 +577,7 @@ $('save').onclick=async()=>{
   if(!visible.length)return;
   stop();
   const a=document.createElement('a');
-  a.download='packet-'+current.id+'-'+current.op+(hexMode?'-hex':'')+'.png';
+  a.download=(timelineOpen?'flow-'+current.flow+'-':'packet-')+current.id+'-'+current.op+(hexMode&&!timelineOpen?'-hex':'')+'.png';
   a.href=await raster();a.click();
 };
 setupSnapshots();
