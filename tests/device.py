@@ -40,28 +40,37 @@ def line(proc, timeout=10):
     return row.decode().strip()
 
 
-def stage(folder,bundle):
-    # Use only the product ZIP and the Linux host's system tools/libraries.
+def stage(folder,bundle,*,poller=False):
+    # Use the release ZIP or a freshly unpacked Debian /usr tree, never
+    # the build directory's copy of the sensor or capture helper.
     root=folder/'layer'
-    with ZipFile(bundle) as archive:
-        for name in archive.namelist():
-            if name.endswith('/'):
-                continue
-            rel=Path(name).relative_to('censorate')
-            assert '..' not in rel.parts
-            dest=root/'app'/rel
-            dest.parent.mkdir(parents=True,exist_ok=True)
-            dest.write_bytes(archive.read(name))
-            dest.chmod(0o755 if rel.parts[0]=='bin' else 0o644)
+    if Path(bundle).is_dir():
+        shutil.copytree(Path(bundle)/'usr',root/'usr',symlinks=True)
+        app,bindir='/usr/bin/censorate','usr/lib/censorate/bin'
+    else:
+        app,bindir=APP,'app/bin'
+        with ZipFile(bundle) as archive:
+            for name in archive.namelist():
+                if name.endswith('/'):
+                    continue
+                rel=Path(name).relative_to('censorate')
+                assert '..' not in rel.parts
+                dest=root/'app'/rel
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_bytes(archive.read(name))
+                dest.chmod(0o755 if rel.parts[0]=='bin' else 0o644)
     ca=Path('/etc/ssl/certs/ca-certificates.crt')
     (root/'etc/ssl/certs').mkdir(parents=True)
     shutil.copy(ca,root/'etc/ssl/certs')
     (root/'bin').mkdir()
-    for src in ('/usr/sbin/setcap','/usr/bin/curl','build/net-peer'):
+    tools=['/usr/sbin/setcap','/usr/bin/curl','build/net-peer']
+    if poller:
+        tools.append('build/ui-poll')
+    for src in tools:
         dest=root/'bin'/Path(src).name
         shutil.copyfile(src,dest)
         dest.chmod(0o755)
-    for binary in ['bin/curl','bin/setcap','app/bin/censorate','app/bin/censorate-capture']:
+    for binary in ['bin/curl','bin/setcap',bindir+'/censorate',bindir+'/censorate-capture']:
         deps=sp.check_output(['ldd',root/binary],text=True)
         if 'not found' in deps:
             raise RuntimeError(deps)
@@ -81,22 +90,25 @@ def stage(folder,bundle):
     for path in [root,*root.rglob('*')]:
         if path.is_dir():
             path.chmod(0o755)
-    (folder/'Dockerfile').write_text("""FROM scratch
+    helper='/'+bindir+'/censorate-capture'
+    (folder/'Dockerfile').write_text(f"""FROM scratch
 COPY layer /
-RUN ["/bin/setcap","cap_net_raw=ep","/app/bin/censorate-capture"]
+COPY --chown=0:10001 --chmod=0750 layer{helper} {helper}
+RUN ["/bin/setcap","cap_net_raw=ep","{helper}"]
 USER 10001:10001
 """)
+    return app
 
 
 @contextmanager
-def lab(bundle='Censorate-Linux-x86_64.zip'):
+def lab(bundle='Censorate-Linux-x86_64.zip',*,inbound=False,poller=False):
     tag='censorate-check-'+secrets.token_hex(6)
     sensor,peer=tag+'-sensor',tag+'-peer'
     def cleanup(*args):
         sp.run([*CLI,*args],env=ENV,stdout=sp.DEVNULL,timeout=15,check=False)
     with ExitStack() as stack:
         folder=Path(stack.enter_context(tempfile.TemporaryDirectory(dir='build')))
-        stage(folder,bundle)
+        app=stage(folder,bundle,poller=poller)
         docker('build','--network=none','--quiet','-t',tag,str(folder),timeout=90)
         stack.callback(cleanup,'image','rm',tag)
         docker('network','create','--internal',tag)
@@ -112,11 +124,18 @@ def lab(bundle='Censorate-Linux-x86_64.zip'):
         assert line(other)=='ready'
         addr=docker('inspect','--format','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',peer).decode().strip()
         assert ipaddress.IPv4Address(addr).is_private
-        host=start(sensor,'--cap-add=NET_RAW',tag,APP,'ui')
+        if inbound:
+            sink=start(sensor,'--cap-add=NET_RAW',tag,PEER,'serve')
+            assert line(sink)=='ready'
+            addr=docker('inspect','--format','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',sensor).decode().strip()
+            assert ipaddress.IPv4Address(addr).is_private
+            yield sensor,addr,peer
+            return
+        host=start(sensor,'--cap-add=NET_RAW',tag,app,'ui')
         assert 'private link' in line(host)
         url=line(host)
         assert urlsplit(url).hostname=='127.0.0.1'
-        assert b'eth0' in docker('exec',sensor,APP,'interfaces').split()
+        assert b'eth0' in docker('exec',sensor,app,'interfaces').split()
         yield sensor,addr,url
 
 
@@ -135,8 +154,8 @@ def profile(sensor,addr,quick,burst=False):
                 receiverPackets=received,receiverSequenceDiscontinuities=gaps,profile=report)
 
 
-def mcp(sensor,addr):
-    cmd=[*CLI,'exec','-i',sensor,APP,'mcp','--live','eth0','--scope','tcp']
+def mcp(sensor,addr,app=APP):
+    cmd=[*CLI,'exec','-i',sensor,app,'mcp','--live','eth0','--scope','tcp']
     with sp.Popen(cmd,env=ENV,stdin=sp.PIPE,stdout=sp.PIPE,bufsize=0) as proc:
         def send(method,**params):
             msg=dict(jsonrpc='2.0',method=method,params=params)
@@ -182,8 +201,7 @@ def mcp(sensor,addr):
                     captureStats=counts['captureStats'])
 
 
-def browser(sensor,addr,url):
-    from playwright.sync_api import sync_playwright
+def browser_relay(sensor,url):
     origin='http://'+urlsplit(url).netloc
     def relay(route):
         # Keep the private server inside the sensor. Forward only the test
@@ -201,12 +219,16 @@ def browser(sensor,addr,url):
         status,*lines=head.decode('ascii').split('\r\n')
         response={k.strip().lower():v.strip() for k,v in (x.split(':',1) for x in lines)}
         route.fulfill(status=int(status.split()[1]),headers=response,body=body)
+    return relay
 
+
+def browser(sensor,addr,url):
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         chromium=pw.chromium.launch(executable_path=shutil.which('chromium'))
         page=chromium.new_page(viewport={'width':1440,'height':900})
         page.set_default_timeout(15000)
-        page.route('**/*',relay)
+        page.route('**/*',browser_relay(sensor,url))
         def until(predicate,arg=None):
             for _ in range(160):
                 if page.evaluate(predicate,arg):

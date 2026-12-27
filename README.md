@@ -6,7 +6,9 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.6
+## Run Censorate 0.7 beta 1
+
+On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 
 The native bundles include the FTLC decoder, capture helper, viewer and agent server. They run without Python or Wireshark. Extract the whole ZIP. From the `censorate` directory use this command on Linux x86-64 or Apple Silicon.
 
@@ -22,6 +24,7 @@ For an out-of-order example, use **Open** to load [sample/streams.pcap](sample/s
 
 | Goal | Command from the extracted directory |
 | --- | --- |
+| Check the extracted Linux runtime and capture permissions | `./bin/censorate doctor` |
 | List network interfaces | `./bin/censorate interfaces` |
 | Inspect live packets or open a PCAP or PCAPNG | `./bin/censorate ui` |
 | Analyze classic PCAP as JSON lines | `./bin/censorate analyze sample/traffic.pcap` |
@@ -74,6 +77,8 @@ The live strip separates helper delivery, capture drops, interface drops and vie
 | **Esc** | Clear the current filter |
 
 ## Validate on a cloud network
+
+`make native-deb-device` exercises the Debian payload on an isolated virtual link. `make native-soak SECONDS_PER_TRIAL=3600` measures continuous inbound capture and decode for one hour with steady and burst sources on separate links. `make native-latency` measures the viewer and MCP separately. See [how to repeat the checks](docs/build.md#linux-beta-validation) and [the measured limits](docs/verification.md#censorate-07-linux-beta).
 
 `make native-device` uses the release binaries in two disposable, non-root Linux containers. It sends real TCP and UDP traffic over an isolated virtual Ethernet bridge. The [device suite](docs/build.md#validate-a-live-virtual-interface) verifies capture, FTLC, the browser, the MCP graph and an offline replay. It compares a steady workload with packet bursts. No external endpoint or private capture is needed.
 

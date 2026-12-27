@@ -46,7 +46,7 @@ HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
 native: build/censorate build/censorate-capture
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
-build/main.o: native/main.cpp $(HOST_FILES) | build
+build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
@@ -65,6 +65,14 @@ native-live: native build/capture-fixture
 	python3 tests/native.py --fresh
 dist-native: native
 	sh native/package.sh
+.PHONY: dist-deb native-install-test
+dist-deb: native
+	sh native/package.sh deb
+native-install-test: dist-deb dist-native
+	python3 tests/install.py
+.PHONY: native-deb-device
+native-deb-device: dist-deb dist-native build/net-peer
+	python3 tests/install.py --device
 
 CROSS_TARGETS = x64-windows a64-macos
 $(addprefix build/ftlc-censorate-,$(CROSS_TARGETS)): build/ftlc-censorate-%: $(PLUGIN) build/ftlc-censorate | build
@@ -91,3 +99,14 @@ build/net-peer: tests/net_peer.cpp | build
 .PHONY: native-device
 native-device: dist-native build/net-peer
 	python3 tests/device.py
+.PHONY: native-soak
+SECONDS_PER_TRIAL ?= 5
+.PHONY: native-latency native-rebuild
+build/ui-poll: tests/ui_poll.cpp build/deps/httplib.h | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps $< -o $@
+native-latency: dist-native build/net-peer build/ui-poll
+	python3 tests/latency.py --seconds 30
+native-rebuild: | build
+	FTLC_DIR="$(FTLC_DIR)" sh tests/rebuild.sh
+native-soak: dist-native build/net-peer
+	python3 tests/soak.py --seconds $(SECONDS_PER_TRIAL)

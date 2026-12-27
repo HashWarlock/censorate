@@ -4,6 +4,7 @@
 /live-demo/
 /Censorate.html
 *.zip
+/*.deb
 *.mp4
 *.webm
 *.so

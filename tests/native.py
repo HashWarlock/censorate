@@ -103,8 +103,18 @@ def filters(app, work):
     idle=json.loads(subprocess.check_output([app,'profile','--live','lo','--seconds','1'],
         cwd=work,env={**ENV,'CENSORATE_FIXTURE_IDLE':'1'},timeout=4))
     assert 1<=idle['seconds']<3 and idle['decoded']==48 and idle['captureStats']['delivered']==48
-    print('PASS  Profile reports 48 frames, 6,614 bytes and unavailable device counters')
-    for args in [('profile','--live','lo','--seconds','0'),('profile','--live','lo','--seconds','301'),
+    for group in ['host','children']:
+        assert idle[group]['peakRssKiB']>0 and idle[group]['userSeconds']>=0 and idle[group]['systemSeconds']>=0
+    progress=subprocess.run([app,'profile','--progress','--live','lo','--seconds','1'],
+        cwd=work,env={**ENV,'CENSORATE_FIXTURE_IDLE':'1','CENSORATE_FIXTURE_STATS':'1'},
+        timeout=4,capture_output=True,check=True)
+    ready=json.loads(progress.stderr)
+    assert ready['event']=='ready' and ready['captureStats']['received']==55 and ready['elapsed']<1
+    assert json.loads(progress.stdout)['decoded']==48
+    assert b'192.0.2.' not in progress.stderr
+    print('PASS  Profile separates readiness, resource usage and the drained decoder report')
+    for args in [('profile','--live','lo','--seconds','0'),('profile','--live','lo','--seconds','3661'),('profile','--live','lo','--progress','--progress'),
+                 ('mcp','--live','lo','--progress'),('profile','--live','lo','--seconds','1.5'),
                  ('capture','--live','any'),('capture','--live','lab.pcap'),('capture','--live','lo','--scope','port 80'),
                  ('mcp','--pcap','lab.pcap','--live','lo'),('mcp','--pcap','lab.pcap','--scope','dns')]:
         result = subprocess.run([app,*args],cwd=work,env=ENV,stdin=subprocess.DEVNULL,capture_output=True,timeout=5)

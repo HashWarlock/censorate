@@ -40,6 +40,8 @@ Linux requests an 8 MiB libpcap buffer and a 25 ms read timeout. The helper drai
 
 A separate diagnostic pipe carries helper delivery counts and sampled driver counters, including during idle periods. The host drains it independently of packet data. The CLI `profile` command pipes PCAP into the native analyzer and counts JSON events and captured bytes without keeping a graph. The MCP live summary and UI carry session counters independently of retention.
 
+The Linux beta ships the same allowlisted runtime in the ZIP and the Debian package. `doctor` checks a selection of runtime files and the helper privilege boundary without starting capture. The [installation decision](decisions/ADR-0009-linux-beta.md) describes the opt-in grant. The host version and decoder version can advance independently. The 0.7 host retains the 0.6.0 decoder and snapshot format.
+
 The host excludes its own loopback port from UI sessions. Its queue retains whole records up to 4 MiB or 8,192 entries. A poll returns at most 1,024 records and ends a batch once it reaches 512 KiB. Host, origin, launch key and session ID protect the local stream. No capture starts on page load.
 
 The viewer uses a worker and one WASM instance per stream. The native CLI reads classic PCAP and flushes one JSON line per record. The [[component:Packet graph]] builds a consistent view of a bounded event window on each query. The [MCP tools](mcp-tools.json) accept node references and search terms only. Source selection and process lifetime belong to the local operator. MCP requests are limited to 64 KiB and 64 nesting levels. Each query snapshots the retained events under a lock and constructs the graph after releasing it.

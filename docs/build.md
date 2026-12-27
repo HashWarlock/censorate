@@ -117,6 +117,27 @@ The default measurement sends 120,000 UDP datagrams over 30 seconds, then runs t
 
 Find `report.json`, `cloud.pcap`, `replay.html`, `split.png` and `quic.png` under `build/device/`. The report contains aggregates and frame numbers. The replay and PCAP include raw lab frames and ephemeral addresses. Keep them out of Git. The test removes the two containers, image tag and bridge on exit. For a physical port follow [the separate field check](../native/README.md#measure-a-session).
 
+## Linux beta validation
+
+Use the [operator guide](linux.md) for permissions, normal use and removal. These tests use a Linux x86-64 build and Debian 13 `dpkg` tools. The live tests also require the isolated Docker prerequisites above.
+
+```sh
+make dist-native dist-deb
+make native-install-test
+make native-deb-device
+make native-soak
+make native-soak SECONDS_PER_TRIAL=3600
+make native-latency
+```
+
+* `native-install-test` unpacks the actual Debian package into a disposable, non-root `dpkg --root` directory. It checks every payload file against the ZIP, the launcher symlink, unprivileged diagnostics and saved capture analysis. It purges only the private package database. It does not test dependency resolution or run system package scripts.
+* `native-deb-device` additionally stages that fresh `/usr` tree in the private lab before purge. The Docker build applies restricted group execution and only the helper capability. The tests verify member and nonmember diagnostics, stop a live session, compare the PCAP, reopen a redacted case and confirm the same citations over MCP. The result is `build/installed-device.json`.
+* `native-soak` defaults to a five-second smoke test. It runs two simultaneous, independent private networks with an inbound steady stream and a burst stream. Each sensor starts one `profile` process, helper and decoder. The source waits for actual capture-library telemetry. The profile duration includes ten extra seconds for readiness and draining. A missing readiness signal or a divergent final count fails the test. For separate runs use `python3 tests/soak.py --mode steady --seconds 3600` and repeat with `--mode bursts`. Each mode writes aggregate progress and final results under `build/soak`. Use `--out` to keep different runs.
+* `native-latency` runs two **separate** 30-second, outbound UDP passes at 4,000 packets/s. The viewer observer samples the selected packet at the first animation callback after each change. Its age uses the capture timestamp and browser wall clock on the same machine. The test counts intervals between updates separately. MCP sends one sequential set of summary, diagnosis, timeline and packet search requests approximately every 250 ms once the rolling window fills. Only requests completed during the load enter the nearest-rank percentiles. Results go to `build/latency.json`.
+* The regular browser test starts a Docker command for each HTTP request. For timing, the test-only `ui-poll` client keeps a single Docker exec stream for the viewer's authenticated `/next` calls to container loopback. Startup and stop use the regular route. No port is published. Browser interception, copying and the lab transport still affect timings. To reproduce a slower consumer, run `python3 tests/latency.py --seconds 30 --slow-relay`. Inspect `build/latency-slow.json` even if the no-loss assertion fails.
+
+The inbound traffic source sends 4 datagrams each millisecond or 200 every 50 ms. Both schedules target 4,000 datagrams per second, with a 512-byte payload containing a sequence number. The socket sink and capture library observe separate receive paths. The differences reported by `tests/soak.py` are arithmetic comparisons on this controlled link. Never add them or use them to assign blame on an arbitrary interface. The progress stream uses independently sampled values. Only the final report includes drained counts, CPU time, peak RSS and whole-interface deltas. The scores do not measure physical link performance.
+
 ## Cross-compile the native previews
 
 On the same Linux machine install `file` and the official Zig 0.15.2 toolchain. Put `zig` on PATH or export `ZIG` as its absolute path. Use the checked-in WebAssembly module or run `make wasm` after decoder changes.
@@ -134,6 +155,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
+- `make dist-deb` creates `censorate_0.7.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

@@ -110,3 +110,26 @@ Censorate handles Ethernet, up to four VLAN tags, IPv4, IPv6 with up to eight su
 - DHCPv4 discover, offer, request, ACK and NAK messages with a valid cookie and option structure. NTP v3 and v4 client requests and server replies with timestamp matching when possible.
 
 The [bounded TCP decoder](TAD.md#tcp-reassembly) emits one operation per frame. It does not reconstruct arbitrary TCP streams, HTTP bodies or multiple operations coalesced in one TCP segment, reassemble IP fragments, validate checksums or decrypt traffic. Flow and DNS caches each have a 2,048-entry cap with coarse eviction. Production readiness still depends on broader labeled traces, parser stress tests and physical-device validation.
+
+## Censorate 0.7 Linux beta
+
+On Debian 13 x86-64, the ZIP and unpacked Debian files matched. A clean, unprivileged `dpkg --root` test exercised the launcher symlink, the expected offline-only permission state and negative checks for a missing asset and denied helper execution. A second check copied that installed tree into a fresh isolated lab, enabled only the restricted helper and verified member and nonmember preflight results. It captured, stopped, exported, reopened and compared the evidence in the TUI and MCP. Purging the temporary package root left the separate operator file alone. This does not exercise system-wide APT dependency resolution. See [the Linux guide](linux.md).
+
+The 29 automated tests, native fixture suite, fresh network-stack test, viewer checks and Linux device suite passed. The device suite included 120,000 steady UDP datagrams and three separate bursts of 8,000 each. Windows x64 and macOS arm64 were cross-compiled on Linux. Native execution on those systems remains outstanding.
+
+### Viewer and agent behavior
+
+Two separate 30-second outbound tests each sent 120,000 UDP datagrams on a private Linux virtual bridge. The client used 512-byte payloads, one flow and 4,000 datagrams/s. Both ran on the same cloud machine as the inbound endurance tests. For the TUI measurement, the browser's local worker used a persistent test connection to the container for `/next`. Each receiver and decoder counted all 120,000. The viewer reported zero queue drops. Each window evicted 115,904 older entries and retained the latest 4,096, about **1.02 seconds**. MCP rejected a request for expired packet 1.
+
+| Measurement | Samples | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Newest packet age at browser animation callback | 122 | 112.4 ms | 202.7 ms | 556.6 ms |
+| Interval between displayed updates | 121 | 249.7 ms | 261.7 ms | 390.5 ms |
+| `capture_summary` | 116 | 17.1 ms | 38.2 ms | 134.1 ms |
+| `diagnose_flow` | 116 | 10.6 ms | 16.3 ms | 81.4 ms |
+| `flow_timeline` | 116 | 7.0 ms | 11.9 ms | 19.9 ms |
+| `memory_search` | 116 | 112.6 ms | 160.8 ms | 207.1 ms |
+
+The TUI measurement covers the newest displayed packet before paint. It does not measure the age of every packet in a batch. MCP measured sequential stdio round trips with a full window, including JSON processing. Search requested one packet result. Timeline and diagnosis referenced the active flow. These numbers include the lab transport. They say little about different protocols, hardware, simultaneous clients or higher rates.
+
+**Slow consumer control.** The initial 30-second browser run launched Docker exec and curl for every poll. The helper delivered all 120,000. The viewer decoded 105,978 and reported 14,022 queue drops. The 95th percentile newest-packet age was 2,121.3 ms. The separate MCP run decoded all 120,000. Changing only the polling approach in the follow-up removed the observed queue loss in that trial. No production queue limit was raised. A stalled consumer can lose records before the rolling window. Watch queue drops and pin an exchange promptly. See [how to reproduce both conditions](build.md#linux-beta-validation).

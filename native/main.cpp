@@ -1,5 +1,10 @@
 #include "host.hpp"
+#include <atomic>
 #include <chrono>
+#ifdef __linux__
+#include <sys/resource.h>
+#include "doctor.hpp"
+#endif
 #include <charconv>
 #include <iostream>
 #ifdef _WIN32
@@ -8,11 +13,14 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.6\n"
+    "Censorate 0.7 beta 1\n"
     "  censorate ui                      Local packet viewer (default)\n"
+#ifdef __linux__
+    "  censorate doctor                  Check local files and permissions offline\n"
+#endif
     "  censorate interfaces              List local adapters\n"
     "  censorate capture --live DEVICE [--scope FILTER] > packets.pcap\n"
-    "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER]\n"
+    "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER] [--progress]\n"
     "  censorate analyze [FILE|-]        FTLC decoder to JSON lines\n"
     "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
@@ -54,11 +62,21 @@ struct Netdev {
         return out;
     }
 };
+
+// Linux reports combined CPU and the largest individual high-water mark
+// for reaped children. The latter is not the pipeline's aggregate RSS.
+static Json resources(int who) {
+    rusage usage{};
+    if (getrusage(who,&usage)) return nullptr;
+    auto seconds=[](timeval t) {return t.tv_sec+t.tv_usec/1e6;};
+    return {{"userSeconds",seconds(usage.ru_utime)},{"systemSeconds",seconds(usage.ru_stime)},
+            {"peakRssKiB",usage.ru_maxrss}};
+}
 #endif
 
 // Count completed FTLC events and captured lengths. No raw records or
 // endpoint data are saved. Time includes startup and draining the pipeline.
-static void profile(const string& device,const string& scope,unsigned seconds) {
+static void profile(const string& device,const string& scope,unsigned seconds,bool progress) {
     using Clock=std::chrono::steady_clock;
 #ifdef __linux__
     Netdev before(device);
@@ -67,17 +85,30 @@ static void profile(const string& device,const string& scope,unsigned seconds) {
     auto end=start+std::chrono::seconds(seconds);
     Child helper("censorate-capture",{device,scope,"0"});
     Child decoder("analyze",{"-"},fileno(helper.stream()));
+    std::atomic<unsigned long long> frames{0};
     std::jthread timer([&](std::stop_token cancel) {
+        auto next=start;
         while (!cancel.stop_requested()) {
-            if (Clock::now()>=end) {helper.stop();return;}
+            auto now=Clock::now();
+            if (now>=end) {helper.stop();return;}
+            if (progress && now>=next) {
+                auto stats=helper.telemetry();
+                if (!stats.at("received").is_null()) {
+                    Json event={{"event",next==start?"ready":"progress"},{"captureStats",stats},
+                                {"elapsed",std::chrono::duration<double>(now-start).count()},
+                                {"decoded",frames.load(std::memory_order_relaxed)}};
+                    std::cerr<<event.dump()<<std::endl;
+                    next=now+std::chrono::seconds(30);
+                }
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     });
-    unsigned long long frames=0,bytes=0;
+    unsigned long long bytes=0;
     char line[65536];
     while (fgets(line,sizeof line,decoder.stream())) {
         bytes+=Json::parse(line).at("size").get<unsigned>();
-        ++frames;
+        frames.fetch_add(1,std::memory_order_relaxed);
     }
     timer.request_stop();
     timer.join();
@@ -87,10 +118,12 @@ static void profile(const string& device,const string& scope,unsigned seconds) {
     if (rc==3) throw Error(permission_hint);
     if (decoded || rc) throw Error("Capture or decode failed. Check permissions and the local adapter.");
     double elapsed=std::chrono::duration<double>(Clock::now()-start).count();
-    Json report={{"scope",scope},{"seconds",elapsed},{"decoded",frames},{"bytes",bytes},
-                 {"packetsPerSecond",frames/elapsed},{"megabitsPerSecond",8.0*bytes/elapsed/1e6},
+    Json report={{"scope",scope},{"seconds",elapsed},{"decoded",frames.load()},{"bytes",bytes},
+                 {"packetsPerSecond",frames.load()/elapsed},{"megabitsPerSecond",8.0*bytes/elapsed/1e6},
                  {"captureStats",helper.telemetry()}};
 #ifdef __linux__
+    report["host"]=resources(RUSAGE_SELF);
+    report["children"]=resources(RUSAGE_CHILDREN);
     if (!report["captureStats"]["received"].is_null())
         report["netdev"]=before.delta(Netdev(device));
 #endif
@@ -125,6 +158,9 @@ int main(int argc,char** argv) {
 #endif
         string mode=argc<2?"ui":argv[1];
         if (mode=="--help" || mode=="-h") {std::cout<<usage;return 0;}
+#ifdef __linux__
+        if (mode=="doctor" && argc==2) return doctor();
+#endif
         if (mode=="ui" && argc<=2) ui();
         else if (mode=="viewer" && argc==2) std::cout<<viewer(false);
         else if (mode=="interfaces" && argc==2) {
@@ -149,22 +185,23 @@ int main(int argc,char** argv) {
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
             string live,file,scope;
-            bool snapshot=false;
+            bool snapshot=false,progress=false;
             unsigned seconds=0;
-            for (int i=2;i<argc;i+=2) {
+            for (int i=2;i<argc;++i) {
                 string flag=argv[i];
-                if (i+1>=argc || !*argv[i+1]) throw Error(usage);
-                if (flag=="--live" && live.empty() && file.empty()) live=argv[i+1];
+                if (flag=="--progress" && mode=="profile" && !progress) {progress=true;continue;}
+                if (++i>=argc || !*argv[i]) throw Error(usage);
+                if (flag=="--live" && live.empty() && file.empty()) live=argv[i];
                 else if ((flag=="--pcap" || flag=="--snapshot") && mode=="mcp" && file.empty() && live.empty()) {
-                    file=argv[i+1];
+                    file=argv[i];
                     snapshot=flag=="--snapshot";
                 }
-                else if (flag=="--scope" && scope.empty()) scope=argv[i+1];
+                else if (flag=="--scope" && scope.empty()) scope=argv[i];
                 else if (flag=="--seconds" && mode=="profile" && !seconds) {
-                    auto text=string_view(argv[i+1]);
+                    auto text=string_view(argv[i]);
                     auto r=std::from_chars(text.begin(),text.end(),seconds);
-                    if (r.ec!=std::errc{} || r.ptr!=text.end() || !seconds || seconds>300)
-                        throw Error("Choose a duration of 1 to 300 seconds.");
+                    if (r.ec!=std::errc{} || r.ptr!=text.end() || !seconds || seconds>3660)
+                        throw Error("Choose a duration of 1 to 3660 seconds.");
                 } else throw Error(usage);
             }
             if (live.empty() && (mode!="mcp" || !scope.empty())) throw Error(usage);
@@ -181,7 +218,7 @@ int main(int argc,char** argv) {
                 throw Error("Cannot launch censorate-capture. Check the installation and permissions.");
 #endif
             }
-            if (mode=="profile") profile(live,scope,seconds?seconds:10);
+            if (mode=="profile") profile(live,scope,seconds?seconds:10,progress);
             else {
                 if (file.empty()) {
 #ifdef _WIN32

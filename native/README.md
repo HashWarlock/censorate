@@ -1,4 +1,4 @@
-# Censorate 0.6 · native runtime
+# Censorate 0.7 beta 1 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -15,7 +15,7 @@ File analysis, the offline viewer and the MCP server on saved files work without
 | Target | Verification and requirements |
 | --- | --- |
 | Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Validated with live virtual Ethernet traffic in an isolated cloud lab, the fixture stream and offline captures. |
-| Windows x64 preview | Targets Windows 10/11. The 0.6 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
+| Windows x64 preview | Targets Windows 10/11. The 0.7 beta executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
@@ -52,6 +52,8 @@ The helper uses the system libpcap. Ask your administrator to configure access t
 
 ### Linux x86-64
 
+The Linux bundle includes a [Debian installation, permissions and removal guide](docs/linux.md). Use `./bin/censorate doctor` to check the current installation without opening an adapter. Exit 2 is normal before an administrator grants capture rights. The ZIP instructions below are an alternative for a manual installation.
+
 Live input requires the system libpcap runtime (`libpcap0.8t64` on Debian 13) and permissions for the **censorate-capture** helper. The helper accepts a real local interface and a fixed filter, requests non-promiscuous capture and drops capabilities after opening the device. It reads no user-supplied file paths.
 
 Have an administrator review the build and install the helper in a root-owned directory on a filesystem supporting file capabilities. Grant execute access only to a dedicated capture group. Membership allows observing sensitive traffic. For example, if `censorate` is an existing restricted group for authorized users, run the following from a trusted extracted directory. The destination must be a fresh, root-controlled path.
@@ -81,7 +83,7 @@ The viewer excludes its own loopback port. A separate agent session has its own 
 
 ## Measure a session
 
-`profile` runs the helper and FTLC decoder for 1–300 seconds. It prints an aggregate JSON report without saving packets or endpoint metadata. Use the interface name from the list. On Linux, for example, run these commands after installation.
+`profile` runs the helper and FTLC decoder for 1–3,660 seconds. It prints an aggregate JSON report without saving packets or endpoint metadata. Use the interface name from the list. On Linux, for example, run these commands after installation.
 
 ```sh
 /opt/censorate/bin/censorate interfaces
@@ -99,6 +101,10 @@ Repeat the loopback ping during those ten seconds. For a physical interface choo
 | Queue drops | Whole records discarded by the viewer host when its queue fills. Only the UI uses this queue. |
 
 Counters span the session. A dash in the TUI or `null` in JSON means unavailable. Some counters can overlap. Avoid adding them or deriving a loss percentage by subtracting delivered from received. A missing TCP range may also reflect reordering or starting a capture late.
+
+Use `--progress` to receive aggregate JSON lines on standard error, beginning with `ready` on the first available capture-library counter, then `progress` every 30 seconds. If counters are unavailable, readiness is unknown and these lines are absent. The final report stays on standard output. Intermediate capture and decode counts are sampled independently. Use the final report after the decoder drains to compare stages.
+
+On Linux, `host` reports CPU time and peak RSS in KiB for the profile process. `children` reports combined CPU time for the helper and decoder and the largest individual child peak RSS. The two peak values cannot establish total simultaneous memory use.
 
 On Linux, `profile` also reads available interface counters before and after the session. `netdev` includes changes in RX and TX packets, errors and drops for **all** traffic on the interface, including traffic outside the selected filter. The section is omitted without a reported capture count. Missing or reset counters appear as `null`. `kind` is `loopback`, `virtual` or `unverified`. A driver name or PCI attachment alone cannot establish physical access.
 

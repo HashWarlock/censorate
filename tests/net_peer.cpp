@@ -5,7 +5,9 @@
 #include <poll.h>
 #include <unistd.h>
 #include <array>
+#include <charconv>
 #include <chrono>
+#include <iomanip>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -89,14 +91,25 @@ static void serve() {
 }
 int main(int argc,char** argv) {
     try {
-        check(argc==2 || argc==3);
+        check(argc>=2 && argc<=4);
         string mode=argv[1];
         if (mode=="serve") {serve();return 0;}
-        check(argc==3);
-        if (mode=="load" || mode=="smoke" || mode=="burst") {
+        check(argc==3 || (argc==4 && (mode=="steady" || mode=="bursts")));
+        if (argc==4 || mode=="load" || mode=="smoke" || mode=="burst") {
+            unsigned seconds=mode=="load"?30:2;
+            if (argc==4) {
+                in_addr address{};
+                check(inet_pton(AF_INET,argv[2],&address)==1);
+                auto ip=ntohl(address.s_addr);
+                check(ip>>24==10 || ip>>20==0xac1 || ip>>16==0xc0a8);
+                string duration=argv[3];
+                auto end=duration.data()+duration.size();
+                auto r=std::from_chars(duration.data(),end,seconds);
+                check(r.ec==std::errc{} && r.ptr==end && seconds>=1 && seconds<=3600);
+            }
             int fd=endpoint(true,argv[2]);
-            unsigned total=rate*(mode=="load"?30:2);
-            unsigned batch=mode=="burst"?200:4;
+            unsigned total=rate*seconds;
+            unsigned batch=(mode=="burst" || mode=="bursts")?200:4;
             auto start=Clock::now();
             std::array<char,size> body{'l','a','b','-'};
             for (uint32_t i=0;i<total;++i) {
@@ -104,7 +117,8 @@ int main(int argc,char** argv) {
                 std::memcpy(body.data()+4,&i,4);
                 check(send(fd,body.data(),body.size(),0)==ssize_t(body.size()));
             }
-            std::cout<<total<<" "<<std::chrono::duration<double>(Clock::now()-start).count()<<"\n";
+            std::this_thread::sleep_until(start+std::chrono::seconds(seconds));
+            std::cout<<std::setprecision(12)<<total<<" "<<std::chrono::duration<double>(Clock::now()-start).count()<<"\n";
             close(fd);
         } else {
             check(mode=="http" || mode=="counts");

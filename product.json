@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-27T03:48:58.978Z",
+    "lastGenerated": "2026-12-27T04:29:32.282Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:7ab931a4599451e4ada15dbb12f09e4632776fe880ccbd3312bfb10dc93b14f3"
+    "digest": "sha256:dded9cbdc6d7c55f8876040087a9e71ac152609f65daab18449ff30697180ff3"
   },
   "identity": {
     "name": "Censorate",
@@ -98,7 +98,8 @@
       "docs/snapshots.md",
       "docs/snapshot-v1.json",
       "docs/timelines.md",
-      "docs/flow-rules.json"
+      "docs/flow-rules.json",
+      "docs/linux.md"
     ]
   },
   "apis": {
@@ -126,7 +127,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 8,
+    "count": 9,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -164,6 +165,12 @@
     ]
   },
   "dataObjects": [
+    {
+      "name": "Capture profile",
+      "description": "Stage counts, rates, optional Linux interface, CPU and peak memory statistics. No packets, packet text or endpoint addresses.",
+      "classification": "Operational metadata",
+      "retention": "Console output only unless the operator saves a report. Live counters expire with the profile."
+    },
     {
       "name": "Packet",
       "description": "Original captured bytes, timestamps and wire length.",
