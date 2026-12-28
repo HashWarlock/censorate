@@ -64,7 +64,9 @@ A focused case carries a random 128-bit capture ID and its original response num
 
 ## Correlation across flows
 
-The [incident decision](decisions/ADR-0011-incident-correlation.md) groups complete exchanges for one decoder session. Both the viewer and native index derive temporary equality tags from the observed request before projection. They preserve relative intervals and one successful retry in the same serialized budget. The first failed response sets a fixed deadline. A clock discontinuity ends matching for prior groups. The memory index is bounded by the number of retained failures. The window clock is local and never exported.
+The [incident decision](decisions/ADR-0011-incident-correlation.md) groups complete exchanges for one decoder session. Both the viewer and native index derive temporary equality tags from the observed request before projection. They preserve relative intervals and one possible retry in the same serialized budget. The first failed response sets a fixed deadline. A clock discontinuity ends matching for prior groups. The memory index is bounded by the number of retained failures. The window clock is local and never exported.
+
+For [HTTP correlation](decisions/DDR-0013-http-targets.md) only the private decoder stream carries an ordinal for the complete request target. Regular analyzer output and the graph exclude it.
 
 Each incident links to its retained cases by citation. The [read-only tools](mcp.md#follow-an-incident-across-flows) accept an exact session ID and return structured evidence. The viewer validates an imported report against the same exchange rules, including the opening SYN for a completed handshake. It cannot rederive an endpoint match from peer aliases. Imported reports remain separate from live observations.
 

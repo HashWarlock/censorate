@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.9 beta 1\n"
+    "Censorate 0.9.1\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate doctor                  Check local files and permissions offline\n"

@@ -15,13 +15,13 @@ After a scan, open **Incidents**. The demo has three unrelated incidents. In a l
 
 | Layer | Fields shared across attempts | Evidence of a successful retry |
 | --- | --- | --- |
-| HTTP/1 | Client address, server address and port, method and decoded path | A linked 2xx response |
+| HTTP/1 | Client address, server address and port, method, observed VLAN stack, Host and complete request target including query | A linked 2xx response |
 | DNS | Client address, resolver address and port, transport, question type and decoded name | A linked A or AAAA address answer |
 | TCP | Client address, server address and port | A complete SYN, SYN-ACK and ACK handshake |
 
 The client port may change. A response must arrive within 60 seconds of the group's first observed failure. Later failures cannot extend this deadline. A successful exchange must begin after the latest failure. An overlapping request or unrelated health check cannot resolve it. **Open retry** shows the first retained matching success. A new failure after that starts a new group. Missing timing or a backward jump interrupts matching. An exchange crossing that boundary stands alone.
 
-Matching is a clue. Shared addresses, virtual hosts, omitted query parameters, different request bodies or a collision in a temporary lookup tag can group unrelated work. HTTP host headers are unavailable. A handshake proves a connection opened. A successful status alone cannot prove that the right receipt arrived. **No success observed** can also mean that the capture ended, missed frames or ran out of space.
+Matching is a clue. Shared addresses, different request bodies or a collision in a temporary lookup tag can group unrelated work. HTTP needs one supported Host header in the complete header block visible when the start line is decoded. Missing, duplicate, malformed or later-segment headers leave the failure on its own. Only a **possible retry** is reported. Older imported reports could group by path alone. A handshake proves a connection opened. A successful status alone cannot prove that the right receipt arrived. **No success observed** can also mean that the capture ended, missed frames or ran out of space.
 
 **Save report** writes `censorate.incident.v1` JSON. Use **Open** to restore it. The file includes retained redacted cases, a possible retry snapshot, frame citations, flow numbers and relative intervals in microseconds. The viewer checks the individual exchanges and counts. It labels the grouping as reported because the original target fields are absent. Save a single case as a redacted snapshot to open it with MCP. Opening a report asks before replacing existing history.
 

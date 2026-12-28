@@ -149,8 +149,10 @@ async function decode(encoded,input,onRow) {
     put(result,total);return 0;
   }
   const host={
-    args_sizes_get:(n,l)=>{put(n,1);put(l,2);return 0},
-    args_get:(a,b)=>{put(a,b);new Uint8Array(mem.buffer,b,2).set([97,0]);return 0},
+    // Ask for capture-local HTTP target ordinals for the incident index.
+    args_sizes_get:(n,l)=>{put(n,3);put(l,7);return 0},
+    args_get:(a,b)=>{put(a,b);put(a+4,b+2);put(a+8,b+5);
+      new Uint8Array(mem.buffer,b,7).set([97,0,45,105,0,45,0]);return 0},
     environ_sizes_get:(n,l)=>{put(n,0);put(l,0);return 0},environ_get:()=>0,
     fd_write:(...args)=>io(...args,true), fd_read:(...args)=>io(...args,false),
     fd_fdstat_get:(fd,p)=>{if(fd>2)return 8;new Uint8Array(mem.buffer,p,24).fill(0);view().setUint8(p,2);return 0},

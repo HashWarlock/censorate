@@ -33,7 +33,7 @@ def session(*args):
 
 
 def exchange(code=404,port=51000):
-    request=[b'GET /v1/',b'receipts/',b'1042 HTTP/1.1\r\n\r\n']
+    request=[b'GET /v1/',b'receipts/',b'1042 HTTP/1.1\r\nHost: tickets.test\r\n\r\n']
     frames=[]
     seq=100
     for segment in request:

@@ -236,3 +236,9 @@ For a decoder-only comparison, repeat the 48-frame sample 4,000 times after a si
 | FTLC 0.5.0 static PIE | 173,752 | 186,785 | 0.900–1.520 s |
 
 Timing ranges overlapped. An initial 48,000-frame comparison without CPU affinity had the opposite ordering. These measurements do not establish an improvement in speed or a sustainable live capture rate.
+
+## Censorate 0.9.1
+
+Replayed four isolated receipt cases through the native incident tools and the WebAssembly viewer. A 503 followed by a matching 200 reports `possible_retry`. A different query, virtual host or health path each leave the failure at `no_success_observed`. Missing, duplicate and incomplete Host headers also stand alone. Ordinary JSONL, MCP packets and incident snapshots exclude the comparison ordinal. See [the specific checks](../tests/test_incidents.py).
+
+On x86-64 Linux, `make test` passed 40 unit tests, both decoders, Scapy and plugin checks. The browser suite, `make native-test native-live` with the isolated helper and fresh lwIP frames, and `make native-install-test` with a temporary Debian root passed. These checks use no physical interface.

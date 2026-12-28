@@ -6,7 +6,7 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.9 beta 1
+## Run Censorate 0.9.1
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 
@@ -50,7 +50,7 @@ For an independent agent session, launch `./bin/censorate mcp --keep-failures`, 
 
 ## Follow a retry across connections
 
-Choose **Failures → Scan capture → Incidents** on a PCAP, or **Failures → Incidents** with live history enabled. Three HTTP 503s on separate connections can be one incident. A 200 on `/health` leaves a failed receipt request unresolved. A later 2xx on a matching request adds **Open retry**. Check the actual receipt separately.
+Choose **Failures → Scan capture → Incidents** on a PCAP, or **Failures → Incidents** with live history enabled. Three HTTP 503s on separate connections can be one incident. A 200 on `/health` leaves a failed receipt request unresolved. A later 2xx matching the method, host and full request target adds **Open retry** as a possible retry. Check the actual receipt separately.
 
 Select any failure for its evidence. **Save report** keeps the grouped redacted cases and retry for reopening in the viewer. Matching is limited to a [60-second window and the fields Censorate can see](docs/failures.md#follow-an-incident). With `--keep-failures`, agents can query `incident_list`, `incident_get` and the individual `failure_get` citations.
 

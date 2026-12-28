@@ -34,6 +34,7 @@ class Graph {
         auto id = e.at("id").get<unsigned>();
         auto pid = "packet:" + std::to_string(id);
         Json packet = e;
+        packet.erase("httpTarget");
         packet["id"] = pid;
         packet["frame"] = id;
         packet["kind"] = "packet";

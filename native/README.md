@@ -1,4 +1,4 @@
-# Censorate 0.9 beta 1 · native runtime
+# Censorate 0.9.1 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 

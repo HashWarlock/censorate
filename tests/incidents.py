@@ -119,7 +119,7 @@ def capture(sensor,addr,url,out,record):
         assert control['failures']==3 and not control['recovery']
         request('receipt','retry',200)
         assert client[-1]['body']=={'order':'1042','receipt':'issued'}
-        wait("selectedIncident()?.status==='retry_succeeded'")
+        wait("selectedIncident()?.status==='possible_retry'")
         assert p.is_disabled('#showRetry')
         click('close','#closeFailures')
         still('finalLive')
@@ -156,7 +156,7 @@ def capture(sensor,addr,url,out,record):
         summary,=groups['items']
         assert summary['id']==group['id']
         case=query('incident_get',id=group['id'])
-        assert case['status']=='retry_succeeded' and case['id']!=ui['id']
+        assert case['status']=='possible_retry' and case['id']!=ui['id']
         evidence=[query('failure_get',id=ev['id']) for ev in case['events']]
         assert all(len(item['snapshot']['frames'])==4 for item in evidence)
         assert send('tools/call',name='incident_get',arguments={'id':ui['id']})['isError']

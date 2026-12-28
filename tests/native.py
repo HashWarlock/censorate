@@ -258,11 +258,13 @@ def browser(url,work):
         download.value.save_as(str(out))
         assert out.read_bytes() == trace
         expected = list(map(json.loads,subprocess.check_output(['build/analyze',out]).splitlines()))
-        assert page.evaluate('rows.map(({slot,offset,wire,untimed,record,...p})=>p)') == expected
+        assert page.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,record,...p})=>p)') == expected
+        private=list(map(json.loads,subprocess.check_output(['build/analyze','-i','-'],input=trace).splitlines()))
+        assert page.evaluate('rows.map(({slot,offset,wire,untimed,record,...p})=>p)') == private
         page.locator('#file').set_input_files(str(out))
         until('!pending && current.id===1')
         assert page.evaluate("$('captureStats').hidden")
-        assert page.evaluate('rows.map(({slot,offset,wire,untimed,...p})=>p)') == expected
+        assert page.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...p})=>p)') == expected
         print('PASS  Fresh lwIP → libpcap → TUI hold, follow, hex, stop, export and FTLC parity')
         assert page.evaluate('!failures.captureId && !failures.items.length')
         page.check('#keepFailures')

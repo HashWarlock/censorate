@@ -216,7 +216,7 @@
     },
     {
       "name": "incident_list",
-      "description": "List observed groups of linked failures in the opt-in history, latest activity first. Counts cover retained failures and distinct failed flows. A later matched retry is a limited recovery signal. No tool changes capture.",
+      "description": "List observed groups of linked failures in the opt-in history, latest activity first. Counts cover retained failures and distinct failed flows. HTTP possible_retry reports a later matching 2xx. The application outcome remains unknown. No tool changes capture.",
       "inputSchema": {
         "type": "object",
         "properties": {},

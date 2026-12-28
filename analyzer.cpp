@@ -2,7 +2,7 @@
 #include "censorate.hpp"
 
 using namespace censorate;
-static int analyze(FILE* in) {
+static int analyze(FILE* in,bool incidents) {
     char head[24];
     if(std::fread(head,1,24,in)!=24) return 2;
     Buf h(head,24);
@@ -17,6 +17,7 @@ static int analyze(FILE* in) {
     unsigned link=read(h,20)&65535;
     if(link!=1 && link!=0 && link!=108 && link!=101 && link!=228 && link!=229 && link!=113 && link!=276) return 2;
     Decoder decoder;
+    decoder.match_targets=incidents;
     for(;;) {
         size_t got=std::fread(head,1,16,in);
         if(!got) return std::ferror(in)?2:0;
@@ -28,14 +29,15 @@ static int analyze(FILE* in) {
         if(read(h,4)>=(nano?1000000000u:1000000u)) return 2;
         uint64_t us=uint64_t(read(h,0))*1000000+read(h,4)/(nano?1000:1);
         auto event=decoder.frame(frame,us,wire,link);
-        if(std::puts(event.to_json().c_str())<0 || std::fflush(stdout)) return 2;
+        if(std::puts(event.to_json(incidents).c_str())<0 || std::fflush(stdout)) return 2;
     }
 }
 int main(int argc,char** argv) {
-    if(argc>2) return 2;
-    FILE* in=argc==1 || string_view(argv[1])=="-"?stdin:std::fopen(argv[1],"rb");
+    bool incidents=argc==3 && string_view(argv[1])=="-i" && string_view(argv[2])=="-";
+    if(argc>2 && !incidents) return 2;
+    FILE* in=incidents || argc==1 || string_view(argv[1])=="-"?stdin:std::fopen(argv[1],"rb");
     if(!in) {std::perror("capture");return 2;}
-    int rc=analyze(in);
+    int rc=analyze(in,incidents);
     if(rc) std::fprintf(stderr,"Invalid or truncated capture. Expected supported classic PCAP.\n");
     if(in!=stdin) std::fclose(in);
     return rc;

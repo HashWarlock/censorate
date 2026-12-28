@@ -24,7 +24,7 @@ class IncidentIndex {
   }
   tag(p){
     let value=p.src.slice(0,p.src.lastIndexOf(':'))+'|'+p.dst+'|'+p.op+'|';
-    if(p.op.startsWith('HTTP_'))value+=p.evidence.slice(0,p.evidence.lastIndexOf(' '));
+    if(p.op.startsWith('HTTP_'))value+=p.httpTarget;
     if(p.op.startsWith('DNS_'))value+=(p.layers.some(l=>l.name==='UDP')?'udp|':'tcp|')+p.evidence.slice(p.evidence.indexOf(' / '));
     // Two independent 32-bit accumulators. Never used as a public identifier.
     let [a,b]=this.salt;
@@ -48,13 +48,14 @@ class IncidentIndex {
   observe(p,request,rule,packets,body,bytes,available){
     const timed=packets[0].id>=this.clockStart;
     const tag=this.tag(request),layer=rule.layer;
-    const i=this.groups.findIndex(g=>timed && g.active && g.layer===layer && g.tag===tag &&
+    const comparable=layer!=='HTTP' || !!request.httpTarget;
+    const i=this.groups.findIndex(g=>comparable && timed && g.active && g.layer===layer && g.tag===tag &&
       this.elapsed-g.start<=flowSpec.incidents.windowUs);
     const success=rule.status==='success';
     if(success && (i<0 || packets[0].id<=this.groups[i].last))return false;
     if(success && bytes>available){this.skippedRetries++;return true}
     const g=i<0?{id:this.captureId+'#i'+p.id,layer,tag,start:this.elapsed,hits:[],
-      timed,active:timed,partial:false}:this.groups.splice(i,1)[0];
+      timed,active:timed && comparable,partial:false}:this.groups.splice(i,1)[0];
     g.last=p.id;
     if(success){
       g.active=false;
@@ -69,7 +70,7 @@ class IncidentIndex {
     const gap=at=>g.timed?at-start.at:null;
     const result={id:g.id,layer:g.layer,ops:[...new Set(g.hits.map(h=>h.op))],failures:g.hits.length,
       flowCount:new Set(g.hits.map(h=>h.flow)).size,partial:g.partial,firstFrame:start.frame,
-      lastFrame:g.last,spanUs:gap(end.at),status:g.retry?'retry_succeeded':'no_success_observed'};
+      lastFrame:g.last,spanUs:gap(end.at),status:!g.retry?'no_success_observed':g.layer==='HTTP'?'possible_retry':'retry_succeeded'};
     if(detail){
       result.events=g.hits.map(h=>({id:this.captureId+'#'+h.frame,op:h.op,flow:h.flow,elapsedUs:gap(h.at)}));
       result.recovery=g.retry?{elapsedUs:gap(g.retry.at),snapshot:JSON.parse(g.retry.body)}:null;
@@ -106,7 +107,7 @@ function renderIncidents(locked){
   if(!current)select.add(new Option(items.length?'Selection rotated out':'No incidents',''));
   for(const item of items){
     const label='#'+item.firstFrame+'  ·  '+item.layer+'  /  '+item.failures+
-      (item.failures===1?' failure':' failures')+(item.status==='retry_succeeded'?'  /  Retry succeeded':'');
+      (item.failures===1?' failure':' failures')+(item.status==='possible_retry'?'  /  Possible retry':item.status==='retry_succeeded'?'  /  Retry succeeded':'');
     select.add(new Option(label,item.id,false,item.id===incidentFocus));
   }
   select.disabled=!items.length;
@@ -123,7 +124,7 @@ function renderIncidents(locked){
     return;
   }
   const {layer,failures:count,flowCount,spanUs,partial,events,recovery}=current;
-  $('incidentState').textContent=recovery?'✓ Retry succeeded':'No success observed';
+  $('incidentState').textContent=!recovery?'No success observed':layer==='HTTP'?'2xx · Possible retry':'✓ Retry succeeded';
   $('incidentState').classList.toggle('confirmed',!!recovery);
   $('incidentLayer').textContent=layer+'  /  '+current.ops.map(o=>o.split('_').slice(1).join(' ')).join(' + ');
   $('incidentCount').textContent=count;
@@ -133,9 +134,9 @@ function renderIncidents(locked){
   $('incidentCaution').textContent=(failures.source==='Imported report'?
     'Reported grouping. Redaction prevents rechecking the original target. ':'')+(partial?'Earlier failures rotated out. ':'')+
     (spanUs===null?'Timing unavailable. This observation stands alone. ':
-    layer==='HTTP'?'Same client, server, method and decoded path. Host and query are unavailable. ':
+    layer==='HTTP'?'New matches require a complete Host and identical method, target and query. ':
     layer==='DNS'?'Same client, resolver, transport and decoded question. ':'Same client and destination socket. ')+
-    (recovery?'One matched retry succeeded. Check the application result.':'A later matching request must succeed to show a retry.');
+    (recovery?'Check the application result separately.':'A later matching request must succeed to show a retry.');
   $('incidentId').textContent=current.id;
   for(const ev of events){
     const id=Number(ev.id.split('#')[1]);
@@ -241,7 +242,11 @@ function readIncident(doc){
   const expected=result.incidents.summary(group);
   ok(Array.isArray(i.ops) && i.ops.length===expected.ops.length &&
     i.ops.every((op,n)=>op===expected.ops[n]));
-  for(const [key,value] of Object.entries(expected))if(key!=='ops')ok(i[key]===value);
+  // Older reports lacked Host and query checks. Import them only as reported possibilities.
+  for(const [key,value] of Object.entries(expected)){
+    if(key==='ops' || (key==='status' && value==='possible_retry' && i.status==='retry_succeeded'))continue;
+    ok(i[key]===value);
+  }
   result.incidents.groups.push(group);
   return result;
 }

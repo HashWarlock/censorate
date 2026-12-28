@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-28T19:30:18.575Z",
+    "lastGenerated": "2026-12-28T23:46:05.348Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/cc98f0da2cf7b166fa86f9a00ac3aade85117304"
     ],
-    "digest": "sha256:0c91fc782844e41bcbb0e21b14bd09c0091c5f05d24863826adce274477ba359"
+    "digest": "sha256:f8e502a695f947ca4d9cd09f385c8bca4a08edd0f322af7c1e76792a0565063a"
   },
   "identity": {
     "name": "Censorate",
@@ -128,7 +128,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 12,
+    "count": 13,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

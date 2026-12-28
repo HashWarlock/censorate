@@ -34,7 +34,7 @@ class IncidentIndex {
         const string& src=text("src");
         string key=salt+src.substr(0,src.rfind(':'))+"|"+text("dst")+"|"+text("op")+"|";
         const string& line=text("evidence");
-        if (text("op").starts_with("HTTP_")) key+=line.substr(0,line.rfind(' '));
+        if (text("op").starts_with("HTTP_")) key+=std::to_string(request.value("httpTarget",0u));
         if (text("op").starts_with("DNS_")) {
             key+=timeline::has_layer(request,"UDP")?"udp|":"tcp|";
             key+=line.substr(line.find(" / "));
@@ -57,7 +57,7 @@ class IncidentIndex {
         Json result={{"id",g.id},{"layer",g.layer},{"ops",ops},{"failures",g.hits.size()},
             {"flowCount",flows.size()},{"partial",g.partial},{"firstFrame",g.hits.front().frame},
             {"lastFrame",g.last},{"spanUs",gap(g.hits.back().at)},
-            {"status",g.retry.empty()?"no_success_observed":"retry_succeeded"}};
+            {"status",g.retry.empty()?"no_success_observed":g.layer=="HTTP"?"possible_retry":"retry_succeeded"}};
         if (detail) {
             result["events"]=std::move(events);
             result["recovery"]=g.retry.empty()?Json(nullptr):
@@ -100,15 +100,16 @@ public:
     void observe(const Json& anchor,const Json& request,const Json& rule,unsigned first,
                  bool timed,const string& body,size_t available) {
         const auto key=tag(request);
+        bool comparable=rule.at("layer")!="HTTP" || request.contains("httpTarget");
         unsigned frame=anchor.at("id");
         auto it=std::ranges::find_if(groups,[&](const Group& g) {
-            return timed && g.active && g.tag==key && g.layer==rule.at("layer").get_ref<const string&>() && elapsed-g.start<=span;
+            return comparable && timed && g.active && g.tag==key && g.layer==rule.at("layer").get_ref<const string&>() && elapsed-g.start<=span;
         });
         bool success=rule.at("status")=="success";
         if (success && (it==groups.end() || first<=it->last)) return;
         if (it==groups.end()) {
             groups.push_back({capture+"#i"+std::to_string(frame),rule.at("layer"),key,elapsed,
-                              {},timed,timed,false,{},frame});
+                              {},timed,timed && comparable,false,{},frame});
         } else {
             if (success && body.size()>available) {++skipped;return;}
             std::rotate(it,it+1,groups.end());

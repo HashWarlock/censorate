@@ -269,7 +269,7 @@ def browser(sensor,addr,url):
             page.click('#confirmRaw')
         event.value.save_as(OUT/'cloud.pcap')
         events=list(map(json.loads,sp.check_output(['build/analyze',OUT/'cloud.pcap']).splitlines()))
-        assert events==page.evaluate('rows.map(({slot,offset,wire,untimed,record,...p})=>p)')
+        assert events==page.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,record,...p})=>p)')
         assert len(events)==live['decoded']
         live['quicInitials']=sum(e['op']=='QUIC_INITIAL' for e in events)
         live['exportMatchesNative']=True
@@ -333,7 +333,7 @@ openCapture(new File([Uint8Array.from(atob('%s'),c=>c.charCodeAt(0))],'cloud-lab
         page.on('request',lambda r: requests.append(r.url) if r.url.startswith('http') else None)
         page.set_content((OUT/'replay.html').read_text())
         until("!pending && current.op==='QUIC_INITIAL'")
-        assert not requests and events==page.evaluate('rows.map(({slot,offset,wire,untimed,...p})=>p)')
+        assert not requests and events==page.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...p})=>p)')
         live['offlineReplayVerified']=True
         chromium.close()
         return live

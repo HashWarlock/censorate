@@ -49,7 +49,7 @@ def browser_test(p):
         else:
             assert p.locator('#notice.error').is_visible()
     def compare():
-        assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==expected
+        assert p.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...r})=>r)')==expected
         assert p.evaluate('rows.map(r=>Array.from({length:r.size},(_,i)=>hexByte(r,i)).join(""))')==[f.hex() for _,f in frames]
     assert p.evaluate('lab && current.id===6')
     assert 'FTLC 0.5.0' in p.inner_text('#foot')
@@ -135,7 +135,7 @@ def browser_test(p):
     sample=Path('sample/streams.pcap').read_bytes()
     events=subprocess.check_output(['build/analyze'],input=sample)
     load('streams.pcap',sample)
-    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==list(map(json.loads,events.splitlines()))
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...r})=>r)')==list(map(json.loads,events.splitlines()))
     assert p.evaluate("rows.at(-1).op==='HTTP_GET' && rows.at(-2).op==='TCP_GAP'")
     p.keyboard.press('End')
     p.screenshot(path='build/streams-ui.png',full_page=True)
@@ -310,7 +310,7 @@ def browser_test(p):
 
     messages=multi_record()+pipeline()
     load('lines.pcap',encode(messages))
-    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*messages)
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...r})=>r)')==decode(*messages)
     assert p.evaluate("rows[2].op==='TLS_CLIENT' && rows.at(-1).related===5")
     # The first nine rows used to hide the GET on a page boundary.
     fake=[packet(b'',flags=16) for _ in range(8)]
@@ -331,7 +331,7 @@ def browser_test(p):
         assert p.evaluate("flowReport(current).diagnosis.status==='failure'")
     quic=[packet(b,port=18443,udp=True) for b in quic_samples()]
     load('quic.pcap',encode(quic))
-    assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==decode(*quic)
+    assert p.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...r})=>r)')==decode(*quic)
     assert p.evaluate("rows.filter(r=>visibility(r)==='protected').length===6")
     print('QUIC v1 and v2 metadata, byte coverage and protected visibility match')
     load('large.pcap',source[:24]+source[24:]*1000)
@@ -400,7 +400,17 @@ def browser_test(p):
     p.click('#reset')
     print('Opt-in scan, native parity, snapshot export, consent and both retention bounds OK')
 
-    from test_incidents import scenarios,pair
+    from test_incidents import scenarios,pair,receipt_cases
+    for label,frames_in_case,expected_status in receipt_cases():
+        load(label+'.pcap',encode(frames_in_case))
+        p.click('#failures')
+        p.click('#scanFailures')
+        p.click('#byIncident')
+        assert p.evaluate('selectedIncident().status')==expected_status
+        assert ('Possible retry' in p.inner_text('#incidentState'))==(label=='same')
+        p.click('#clearFailures')
+        p.click('#closeFailures')
+    print('Same-target 2xx, host, query and health controls OK')
     initial=pair(52001,503)+pair(52002,503)
     discontinuity=bytearray(encode([initial[0],packet(b'x',udp=True),*initial[1:]],1000))
     at=24+16+len(initial[0])

@@ -58,7 +58,7 @@ static string json(Buf s) {
 }
 struct Layer {string name, detail; size_t size;};
 struct Packet {
-    unsigned id=0, flow=0, peer=0;
+    unsigned id=0, flow=0, peer=0, httpTarget=0;
     uint64_t ts=0;
     string src, dst, op="OTHER", evidence, context;
     vector<Layer> layers;
@@ -74,7 +74,7 @@ struct Packet {
         for(auto &l:layers) used+=l.size;
         if(used<n) layer("Other",n-used,op=="INCOMPLETE"?"Unparsed bytes":"Padding or unparsed data");
     }
-    string to_json() const {
+    string to_json(bool incident_input=false) const {
         string line="{\"id\":"+to_string(id)+",\"us\":"+to_string(ts)+",\"size\":"+to_string(size)
             +",\"src\":"+json(src)+",\"dst\":"+json(dst)+",\"flow\":"+to_string(flow)
             +",\"related\":"+to_string(peer)+",\"op\":"+json(op)+",\"evidence\":"+json(evidence)
@@ -85,6 +85,7 @@ struct Packet {
             line+="{\"name\":"+json(l.name)+",\"n\":"+to_string(l.size)+",\"detail\":"+json(l.detail)+"}";
         }
         line+="]";
+        if(incident_input && httpTarget) line+=",\"httpTarget\":"+to_string(httpTarget);
         if(!extra_frames.empty()) {
             line+=",\"additionalFrames\":[";
             for(size_t i=0;i<extra_frames.size();++i) {
@@ -446,7 +447,52 @@ class Decoder {
         return true;
     }
 
-    static bool text_protocol(Packet &p, Buf b, Flow &f, size_t n, size_t& keep) {
+    // Bounded exact equality within one decoder. Only opaque, never-reused
+    // ordinals cross the private pipe. Do not add hosts or queries to evidence.
+    map<string,unsigned> targets;
+    unsigned next_target=0;
+    unsigned http_target(Buf request, Buf fields, const Packet& packet) {
+        string host;
+        size_t pos=0;
+        for(;;) {
+            auto end=fields.find("\r\n",pos);
+            if(end==Buf::npos || end>8192) return 0;
+            if(end==pos) break;
+            Buf line=fields.substr(pos,end-pos);
+            pos=end+2;
+            auto colon=line.find(':');
+            if(!colon || colon==Buf::npos) return 0;
+            for(unsigned char c:line.substr(0,colon))
+                if(!((c>='A' && c<='Z') || (c>='a' && c<='z') || (c>='0' && c<='9') || c=='-' || c=='_')) return 0;
+            for(unsigned char c:line) if((c<32 && c!='\t') || c==127) return 0;
+            if(colon!=4) continue;
+            string name(line.substr(0,colon));
+            for(char& c:name) if(c>='A' && c<='Z') c+='a'-'A';
+            if(name!="host") continue;
+            if(!host.empty()) return 0;
+            Buf value=line.substr(colon+1);
+            auto start=value.find_first_not_of(" \t");
+            if(start==Buf::npos) return 0;
+            value=value.substr(start,value.find_last_not_of(" \t")-start+1);
+            if(value.size()>261) return 0;
+            for(char c:value) {
+                if(c>='A' && c<='Z') c+='a'-'A';
+                if(!(c>='a' && c<='z') && !(c>='0' && c<='9') && Buf(".-:[]").find(c)==Buf::npos) return 0;
+                host+=c;
+            }
+        }
+        if(host.empty() || request.find('#')!=Buf::npos) return 0;
+        string key;
+        for(auto& l:packet.layers) if(l.name=="VLAN") key+=l.detail+" ";
+        key+=host+" "+string(request);
+        auto found=targets.find(key);
+        if(found!=targets.end()) return found->second;
+        if(targets.size()>=2048) targets.clear();
+        if(next_target==0xffffffffu) return 0;
+        return targets[key]=++next_target;
+    }
+
+    bool text_protocol(Packet &p, Buf b, Flow &f, size_t n, size_t& keep) {
         bool ssh=prefix(b,"SSH-2.0-") || prefix(b,"SSH-1.99-");
         bool status=prefix(b,"HTTP/1.1 ") || prefix(b,"HTTP/1.0 ");
         string method;
@@ -478,6 +524,7 @@ class Decoder {
             if(!path.starts_with("/") && !(method=="OPTIONS " && path=="*")) return false;
             if(path.find(' ')!=Buf::npos) return false;
             string resource=method+string(path.substr(0,path.find_first_of("?#")));
+            if(match_targets) p.httpTarget=http_target(line.substr(0,line.size()-9),b.substr(end+2),p);
             // Only separately observed start lines go in the HTTP/1 FIFO.
             // Once order is ambiguous do not claim any more response links.
             if(f.requests.size()>=8 || (!f.requests.empty() && f.origin!=p.src)) f.stop_matching();
@@ -800,6 +847,7 @@ class Decoder {
     }
 
 public:
+    bool match_targets=false;
     Packet frame(Buf bytes, uint64_t timestamp_us, size_t wire_length, unsigned link=1) {
         Packet p;
         p.id=++number;
