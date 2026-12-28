@@ -50,7 +50,7 @@ build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@
@@ -110,3 +110,7 @@ native-rebuild: | build
 	FTLC_DIR="$(FTLC_DIR)" sh tests/rebuild.sh
 native-soak: dist-native build/net-peer
 	python3 tests/soak.py --seconds $(SECONDS_PER_TRIAL)
+
+.PHONY: native-retention
+native-retention: dist-native build/net-peer build/ui-poll
+	python3 tests/retention.py --seconds $(SECONDS_PER_TRIAL)

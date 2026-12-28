@@ -176,6 +176,43 @@
         "destructiveHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "failure_list",
+      "description": "List redacted failures retained independently of the packet window, newest first. Enabled only by the operator at launch with --keep-failures. Reports retained, evicted, unverified and oversize counts. An empty list cannot establish success. Use the exact returned id with failure_get.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "failure_get",
+      "description": "Get one retained redacted v1 snapshot and its flow timeline with diagnosis and original citations. Accepts only a focus ID from failure_list. No timestamps, raw bytes or endpoint addresses. The timeline contains linked evidence only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "description": "Exact captureId#frame focus citation returned by failure_list."
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }

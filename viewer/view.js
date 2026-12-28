@@ -541,7 +541,7 @@ document.addEventListener('keydown',e=>{
     $('filter').value='';$('filter').blur();filter('all');return;
   }
   if(e.target===$('filter')){if(e.key==='Enter')e.target.blur();return}
-  if(e.target.tagName==='SELECT' || (e.target.tagName==='BUTTON' && e.key===' ' && e.target.closest('#capturebar')))return;
+  if(e.target.tagName==='SELECT' || (e.key===' ' && e.target.matches('button,input[type=checkbox]')))return;
   const key=e.key.toLowerCase();
   if(e.target.closest('[data-action]') && key==='enter'){e.preventDefault();activate(e.target.closest('[data-action]'));return}
   switch(key){
@@ -581,6 +581,7 @@ $('save').onclick=async()=>{
   a.href=await raster();a.click();
 };
 setupSnapshots();
+setupFailures();
 $('focusPin').onclick=()=>choose(capture.focus);
 loadCapture(demo);
 

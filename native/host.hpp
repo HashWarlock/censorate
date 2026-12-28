@@ -22,6 +22,11 @@ inline string asset(const char* name) {
     return {std::istreambuf_iterator<char>(input), {}};
 }
 
+inline const Json& snapshot_schema() {
+    static const Json spec=Json::parse(asset("docs/snapshot-v1.json"));
+    return spec;
+}
+
 // Never mix counters with PCAP, JSONL or the agent's JSON-RPC transport.
 // The helper writes four integers on a private diagnostics pipe. Negative
 // values indicate counters the device could not provide.
@@ -71,5 +76,6 @@ public:
 
 void ui();
 string viewer(bool live);
-void mcp(const string& file, const string& live, const string& scope, bool snapshot);
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep);
+string token();
 }

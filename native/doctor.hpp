@@ -60,7 +60,8 @@ inline int doctor() {
     }
     for (auto file:{"local/controls.html","local/capture.css","local/capture.js","local/stream.js",
                     "viewer/index.html","viewer/view.js","viewer/decode.js","viewer/analyze.wasm",
-                    "viewer/snapshot.js","viewer/timeline.js","sample/traffic.pcap","sample/events.jsonl"}) {
+                    "viewer/snapshot.js","viewer/timeline.js","viewer/failures.js",
+                    "docs/flow-rules.json","docs/snapshot-v1.json","docs/mcp-tools.json","sample/traffic.pcap","sample/events.jsonl"}) {
         if (access((root/file).c_str(),R_OK)) offline.push_back(string("Cannot read ")+file);
     }
     Json report={{"offlineChecksPassed",offline.empty()},{"captureChecksPassed",live.empty() && offline.empty()},

@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-07-beta-1) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-08-beta-1) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -178,3 +178,28 @@ Two independent private Linux virtual Ethernet bridges ran concurrently for one 
 CPU seconds include user and system time. The host is the `profile` process. Child CPU time combines the helper and decoder. Their peak memory figures cannot be added to obtain a simultaneous memory peak. Neither receiver reported a sequence discontinuity. The socket and capture observations are independent. Whole-interface sysfs counters included other traffic and reported zero RX or TX drops and errors. The libpcap interface-drop field was unavailable.
 
 These runs establish a baseline for this virtual setup. They do not measure the TUI, MCP, mixed protocol workloads, maximum throughput or physical NIC behavior. The slow viewer trial above demonstrates why matching helper and decoder counts alone cannot establish what an operator will see.
+
+## Censorate 0.8 delayed review
+
+The operator enabled [failure history](failures.md) before starting capture. The packaged viewer and a separate MCP server observed one private Linux virtual Ethernet link. An HTTP GET spanned three TCP segments. The server replied 404. Nobody selected the exchange or pinned a packet. The sender then transmitted 720,000 numbered 512-byte UDP datagrams in 180 seconds. The receiver saw all 720,000 with no sequence discontinuities. Other frames included the HTTP exchange and control traffic.
+
+The harness began review 185.299 seconds after observing the response. The elapsed interval includes setup for the load, draining and stop. The snapshots themselves have no timestamps.
+
+| Measurement | Viewer | Independent MCP process |
+| --- | ---: | ---: |
+| Decoded frames | 720,045 | 720,053 |
+| Frames rotated out | 715,949 | 715,957 |
+| First remaining frame | 715,950 | 715,958 |
+| Frames in the packet window | 4,096 | 4,096 |
+| Request segments | 7, 9, 11 | 15, 17, 19 |
+| HTTP 404 | 13 | 21 |
+| Cases retained | 1 | 1 |
+| Reported capture drops | 0 | 0 |
+| Browser queue drops | 0 | N/A |
+| Interface drops | Unavailable | Unavailable |
+
+Both readers recovered the same four operations in order. The separate captures opened at different times and assigned independent frame numbers and capture IDs. The live MCP process rejected the expired packet and the other session's citation. The downloaded viewer snapshot reproduced its entire timeline and diagnosis in a new MCP process. This supports the conclusion that the linked request received a 404. The cause remains unknown.
+
+See the [aggregate measurements](../sample/delayed-review.json). Repeat with `make native-retention SECONDS_PER_TRIAL=180`. The 34 automated tests and browser checks also covered unpaired responses, expired requests, pipeline ordering, redaction, a held display, separate manual pins, count and byte limits and scope enforcement. The demo's three cases matched across both readers after accounting for independent capture IDs. This run tested one failure followed by unrelated traffic at 4,000 datagrams per second. A burst of qualifying failures can fill the history much sooner. No physical NIC was tested.
+
+The Linux ZIP matched the Debian payload. In a disposable install, capture started disabled. The group permission, denial for another user, live capture, export, replay and removal checks passed. A separate virtual device run decoded all 120,000 steady datagrams and all 8,000 datagrams in each of three burst trials. Windows x64 and macOS arm64 previews were cross-compiled on Linux and checked for the target format. Execution on those systems is unverified.

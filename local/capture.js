@@ -19,7 +19,7 @@ function controls(){
   $('toggle').disabled=busy?(!active.id||active.stopping):!$('device').value;
   $('toggle').classList.toggle('running',busy);
   $('toggle').textContent=busy?(active.stopping?'Stopping…':'■ Stop capture'):'▶ Start capture';
-  $('refresh').disabled=$('scope').disabled=$('open').disabled=busy;
+  $('refresh').disabled=$('scope').disabled=$('open').disabled=$('keepFailures').disabled=busy;
   $('device').disabled=busy || $('device').options.length<2;
   if($('snapshotDialog').open && !busy){
     $('reviewPin').disabled=false;
@@ -67,7 +67,7 @@ function update(s,force=false){
   const snapshot=s.packets.slice();
   if(!s.started){
     s.started=true;
-    loadCapture({name:s.name,startUs:s.startUs,format:'LIVE',link:s.link,header:s.header,rows:snapshot,stream:s});
+    loadCapture({captureId:s.captureId,name:s.name,startUs:s.startUs,format:'LIVE',link:s.link,header:s.header,rows:snapshot,stream:s});
     controls();
   }else{
     capture.rows=snapshot;
@@ -87,15 +87,26 @@ function hold(){
 function ingest(s,data){
   s.startUs??=data.rows[0].us;
   s.dropped=data.dropped;s.header=data.header;s.link=data.link;
+  // Inspect the actual arrival window, even when the display is held.
+  // Evict in order so a later packet in this batch cannot erase evidence
+  // that was still available when its response arrived.
+  let cut=0,changed=false;
+  const find=id=>{
+    const row=s.packets[id-s.packets[0].id];
+    return row && row.id===id && id>=s.packets[cut].id?row:undefined;
+  };
   for(const p of data.rows){
     s.total++;
     s.bytes+=p.record.length;
     s.packets.push(p);
+    while(s.packets.length-cut>maxFrames || s.bytes>maxRecordBytes)
+      s.bytes-=s.packets[cut++].record.length;
+    if(s.keep && flowRule(p).status==='failure'){
+      retainFailure(p,find);
+      changed=true;
+    }
   }
-  let cut=0;
-  while(s.packets.length-cut>maxFrames || s.bytes>maxRecordBytes){
-    s.bytes-=s.packets[cut++].record.length;
-  }
+  if(changed)refreshFailures();
   if(cut){s.evicted+=cut;s.packets.splice(0,cut)}
   counters(s);
   if(!s.following || s.timer)return;
@@ -120,19 +131,21 @@ function finish(s,error){
   }
   if(!s.total)$('captureStats').hidden=true;
   active=null;
+  if(s.id)$('keepFailures').checked=false;
   $('state').textContent='○ IDLE';
   $('state').classList.remove('active');
-  stop();controls();
+  stop();controls();endFailureSession();
   $('play').disabled=!visible.length;
   if(error)notify(error,true);
   else if(!s.total)notify('Capture stopped before the first matching packet. The previous view is unchanged.');
   else if(!s.stopping)notify('Capture ended. The retained packets are ready for review.');
 }
 async function begin(){
-  if(active || !$('device').value)return;
+  if(active || !$('device').value || !replaceHistory('Starting a capture'))return;
   dismiss();stop();$('stats').close();
   const s=active={following:true,started:false,id:null,stopping:false,packets:[],
     bytes:0,total:0,evicted:0,dropped:0,last:0,
+    captureId:newCaptureId(),keep:$('keepFailures').checked,
     toggle(){
       if(this.following)hold();
       else{this.following=true;update(this,true)}
@@ -143,6 +156,7 @@ async function begin(){
   try{
     const info=await request('start',{'X-Censorate-Device':$('device').value,'X-Censorate-Scope':$('scope').value});
     s.id=info.session;s.name=info.name;
+    beginFailureSession(s.captureId,s.keep);
     let last=performance.now(),prev=0;
     s.sample=setInterval(()=>{
       const now=performance.now();
@@ -208,7 +222,7 @@ document.addEventListener('pointerdown',e=>{
 $('list').addEventListener('wheel',hold,{passive:true});
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input[type=text],select'))return;
-  if(!active)return;
+  if(!active || document.querySelector('dialog[open]') || e.target.closest('#capturebar,#failures'))return;
   if(!active.started){
     if(!e.target.closest('#capturebar'))e.stopImmediatePropagation();
     return;

@@ -63,3 +63,9 @@ main{padding-top:9px;padding-bottom:8px}.panel-head,.frames-title{height:40px}#l
 @media(max-width:530px){#captureStats{display:grid;grid-template-columns:1fr 1fr;letter-spacing:0}
 #captureStats span{display:flex;justify-content:space-between}}
 @media(min-width:970px){body:has(#captureStats:not([hidden])) #screen{max-height:max(385px,calc(100vh - 319px))}}
+#capturebar #keepLabel{display:flex;align-items:center;white-space:nowrap;gap:6px;font-size:13px;letter-spacing:0;font-weight:400;color:#c3d7de;cursor:pointer}
+#keepFailures{margin:0;width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+#keepLabel:has(:checked){color:var(--green)!important}
+#capturebar{flex-wrap:wrap}
+@media(min-width:981px) and (max-width:1450px){#capturebar #device{width:19vw}#capturebar .meterline{flex-wrap:wrap;justify-content:flex-end;max-width:24vw}}
+@media(max-width:610px){#capturebar #keepLabel{order:1}#capturebar .meterline{order:2;flex-basis:40%;justify-content:flex-end}#capturebar #download{order:3}}

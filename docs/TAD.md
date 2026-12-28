@@ -40,7 +40,7 @@ Linux requests an 8 MiB libpcap buffer and a 25 ms read timeout. The helper drai
 
 A separate diagnostic pipe carries helper delivery counts and sampled driver counters, including during idle periods. The host drains it independently of packet data. The CLI `profile` command pipes PCAP into the native analyzer and counts JSON events and captured bytes without keeping a graph. The MCP live summary and UI carry session counters independently of retention.
 
-The Linux beta ships the same allowlisted runtime in the ZIP and the Debian package. `doctor` checks a selection of runtime files and the helper privilege boundary without starting capture. The [installation decision](decisions/ADR-0009-linux-beta.md) describes the opt-in grant. The host version and decoder version can advance independently. The 0.7 host retains the 0.6.0 decoder and snapshot format.
+The Linux beta ships the same allowlisted runtime in the ZIP and the Debian package. `doctor` checks a selection of runtime files and the helper privilege boundary without starting capture. The [installation decision](decisions/ADR-0009-linux-beta.md) describes the opt-in grant. The host version and decoder version can advance independently. The 0.8 host retains the 0.6.0 decoder and snapshot format.
 
 The host excludes its own loopback port from UI sessions. Its queue retains whole records up to 4 MiB or 8,192 entries. A poll returns at most 1,024 records and ends a batch once it reaches 512 KiB. Host, origin, launch key and session ID protect the local stream. No capture starts on page load.
 
@@ -53,6 +53,12 @@ The viewer uses a worker and one WASM instance per stream. The native CLI reads 
 The [flow rules](flow-rules.json) describe matched pairs, outcome precedence and reviewed language. Both the viewer and C++ host test direction, related frame, operation, flow and positive layer lengths before attributing a result. They follow contributors iteratively and stop at SYN, keeping any possible DNS association separate. Each diagnosis returns the anchor, evidence citations, missing IDs and an uncertainty statement. Snapshot IDs retain their capture prefix. No packet strings appear in the rule table.
 
 A query takes a consistent copy of retained event references under the window lock. It releases the lock, indexes available frame IDs and scans the selected flow in capture order. It formats only the requested timeline page. The viewer caches flow summaries by the current list of events. A weak key allows eviction when a source rotates or changes. A frame without a flow is a singleton. [Timeline semantics](timelines.md) cover relative time, redaction, pagination and controls.
+
+## Automatic failure retention
+
+The [retention decision](decisions/ADR-0010-automatic-failures.md) limits [[data:Failure history]] to one in-memory list per tab or MCP process. The viewer checks each response against the current rolling input, independently of the displayed rows. Its optional file scan uses the whole decoded capture. The native host observes each event under the existing window lock after evicting expired records. Both implementations share the timeline's linkage checks and the [rule table](flow-rules.json). Each retains a compact redacted v1 JSON string plus a small index. The byte budget includes the terminating newline and excludes object and index overhead.
+
+A focused case carries a random 128-bit capture ID and its original response number. A new capture has a new ID. The native process copies only the requested serialized case while holding the lock. The snapshot loader validates it in an independent window before constructing the timeline. No imported file feeds the retention path. Ordinary queries still expire with their window.
 
 ## Snapshot boundary
 

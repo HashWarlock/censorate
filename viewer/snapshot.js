@@ -75,6 +75,25 @@ function readSnapshot(file){
     name:'Snapshot '+pad(focus),format:mode.toUpperCase(),link:'Metadata'};
 }
 
+function projectSnapshot(packets,source,focus,safe){
+  const aliases=new Map();
+  function alias(s){
+    if(!safe)return s;
+    if(!s)return 0;
+    if(!aliases.has(s))aliases.set(s,aliases.size+1);
+    return aliases.get(s);
+  }
+  const frames=packets.map(p=>{
+    const row={id:p.id,op:p.op,flow:p.flow,size:p.size,related:p.related,additionalFrames:[...(p.additionalFrames||[])],
+      src:alias(p.src),dst:alias(p.dst),layers:p.layers.map(({name,n,detail})=>safe?{name,n}:{name,n,detail})};
+    if(!safe)row.evidence=p.evidence;
+    return row;
+  });
+  const {schema,decoder,ftlc}=snapshotSpec;
+  const file={schema,decoder:source.decoder??decoder,ftlc,captureId:source.captureId,focus,mode:safe?'redacted':'details',frames};
+  return file;
+}
+
 function makePin(){
   const selected=new Map(), todo=[current.id];
   while(todo.length){
@@ -87,21 +106,7 @@ function makePin(){
   const packets=[...selected.values()].sort((a,b)=>a.id-b.id);
   const hidden=packets.filter(p=>!order.has(p.id)).length;
   function project(safe){
-    const aliases=new Map();
-    function alias(s){
-      if(!safe)return s;
-      if(!s)return 0;
-      if(!aliases.has(s))aliases.set(s,aliases.size+1);
-      return aliases.get(s);
-    }
-    const frames=packets.map(p=>{
-      const row={id:p.id,op:p.op,flow:p.flow,size:p.size,related:p.related,additionalFrames:[...(p.additionalFrames||[])],
-        src:alias(p.src),dst:alias(p.dst),layers:p.layers.map(({name,n,detail})=>safe?{name,n}:{name,n,detail})};
-      if(!safe)row.evidence=p.evidence;
-      return row;
-    });
-    const {schema,decoder,ftlc}=snapshotSpec;
-    const file={schema,decoder:capture.decoder??decoder,ftlc,captureId:capture.captureId,focus:current.id,mode:safe?'redacted':'details',frames};
+    const file=projectSnapshot(packets,capture,current.id,safe);
     const bytes=new Blob([JSON.stringify(file)+'\n'],{type:'application/json'});
     if(bytes.size>snapshotSpec.maxBytes)return null;
     return {view:readSnapshot(file),bytes};

@@ -25,11 +25,10 @@ function summarizeFlow(flow){
 function flowCitation(id){
   return (capture.snapshot?capture.captureId+'#':'packet:')+id;
 }
-function flowReport(selected,offset=0,limit=20,whole=false){
-  const flow=selected.flow?byFlow.get(selected.flow):[selected],first=flow[0];
-  const {best,replies,clock,possibleDns}=summarizeFlow(flow);
-  const anchor=whole?best:replies.get(selected.id)||(flowRule(selected).ops?selected:best);
-  const rule=flowRule(anchor),peer=lookup(anchor.related);
+// Shared by the displayed timeline and ingestion. A held display or a
+// display filter must never supply the evidence for a new live response.
+function verifyExchange(anchor,find){
+  const rule=flowRule(anchor),peer=find(anchor.related);
   const layer=p=>p.layers.some(l=>l.name===rule.layer && l.n>0);
   const match=rule.matches && anchor.flow && peer && peer.flow===anchor.flow && rule.matches.includes(peer.op)
     && anchor.src && anchor.dst && anchor.src!==anchor.dst && peer.src===anchor.dst && peer.dst===anchor.src
@@ -37,7 +36,7 @@ function flowReport(selected,offset=0,limit=20,whole=false){
   const todo=[anchor.id],evidence=new Set(),missing=new Set();
   let conflict=false;
   while(todo.length){
-    const id=todo.pop(),p=lookup(id);
+    const id=todo.pop(),p=find(id);
     if(!p){missing.add(id);continue}
     if(p.flow!==anchor.flow){conflict=true;continue}
     if(evidence.has(id))continue;
@@ -45,6 +44,13 @@ function flowReport(selected,offset=0,limit=20,whole=false){
     if(p.op!=='TCP_SYN')todo.push(...references(p));
   }
   const finding=missing.size?flowSpec.gap:conflict || (rule.matches && !match)?flowSpec.unpaired:rule;
+  return {rule,peer,match,missing,finding,evidence,conflict};
+}
+function flowReport(selected,offset=0,limit=20,whole=false){
+  const flow=selected.flow?byFlow.get(selected.flow):[selected],first=flow[0];
+  const {best,replies,clock,possibleDns}=summarizeFlow(flow);
+  const anchor=whole?best:replies.get(selected.id)||(flowRule(selected).ops?selected:best);
+  const {rule,peer,match,missing,finding,evidence,conflict}=verifyExchange(anchor,lookup);
   const {status,title,observed,unknown}=finding;
   const ids=set=>Array.from(set).sort((a,b)=>a-b);
   const elapsed=(p,base=first)=>clock==='relative'?p.us-base.us:null;

@@ -1,0 +1,53 @@
+{
+  "target": "One isolated Linux veth, independent TUI and MCP readers",
+  "seconds": 180,
+  "packetsPerSecond": 4000,
+  "manualPin": false,
+  "sent": 720000,
+  "loadSeconds": 180.000121004,
+  "receiverPackets": 720000,
+  "receiverSequenceDiscontinuities": 0,
+  "reviewDelaySeconds": 185.299,
+  "viewer": {
+    "decoded": 720045,
+    "retained": 4096,
+    "evicted": 715949,
+    "first": 715950,
+    "last": 720045,
+    "queueDrops": 0,
+    "captureStats": {
+      "captureDrops": 0,
+      "delivered": 720045,
+      "interfaceDrops": null,
+      "received": 720045
+    },
+    "citations": [
+      7,
+      9,
+      11,
+      13
+    ],
+    "snapshotMcpParity": true
+  },
+  "mcp": {
+    "first": 715958,
+    "last": 720053,
+    "decoded": 720053,
+    "evicted": 715957,
+    "retained": 4096,
+    "captureStats": {
+      "captureDrops": 0,
+      "delivered": 720053,
+      "interfaceDrops": null,
+      "received": 720053
+    },
+    "citations": [
+      15,
+      17,
+      19,
+      21
+    ],
+    "expiredRejected": true,
+    "foreignRejected": true
+  }
+}

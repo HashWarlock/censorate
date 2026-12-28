@@ -47,6 +47,14 @@ Run `make wasm viewer` after changing status classifications. Run `make test`, `
 
 `make test` checks the [snapshot contract](snapshots.md), native reader, sparse citations, missing references and input limits. Installing the optional Python `jsonschema` package adds an independent schema check. `make viewer` and `python3 viewer/test.py` exercise the browser, both export modes and MCP interoperability. The browser checks also generate the four [operator trial](operator-test.md) files under `build/operator-cases/`. `make native-live` verifies a filtered pin after more than one full window of rotation. `make native-device` compares a redacted four-frame evidence chain across the viewer and MCP using real traffic on the isolated virtual link.
 
+## Verify delayed review
+
+`make test` covers disabled and enabled native history, complete and missing exchanges, split and pipelined requests, expiry and citation scope. `make viewer && python3 viewer/test.py` compares the three demo cases against MCP, exercises both history limits and checks browser consent and export. `make native-live` keeps the view held while verified failures arrive and the original selection rotates out.
+
+With the [isolated device lab](#validate-a-live-virtual-interface) available, run `make native-retention` for five seconds or `make native-retention SECONDS_PER_TRIAL=180` to model an operator arriving three minutes late. The packaged viewer and an independent MCP process capture on the same private virtual link. One request spans three segments and gets a 404. The peer then sends 4,000 numbered UDP datagrams per second. The test requires both readers to recover matching operations after rotation, excludes the expired raw packet from the graph, rejects a foreign citation and compares the exported case with native snapshot replay.
+
+The test writes a measurement, a redacted example, timelines and screenshots under `build/retention/`. Screenshots include isolated lab addresses. Keep them out of Git. Check for loss and sequence gaps in the report. The elapsed review interval is measured by the harness and is separate from the untimed evidence. The test checks delayed recovery on virtual Ethernet. It cannot certify a physical port or sustained performance during an error storm.
+
 ## Native streaming and agent access
 
 `build/analyze` reads classic PCAP in either byte order with microsecond or nanosecond timestamps. It supports Ethernet, raw IP, loopback, Linux SLL and SLL2. It accepts a path or standard input and emits one flushed JSON line per frame. Keep PCAP and JSON files local. Use the [MCP setup](mcp.md) to query the graph.
@@ -155,7 +163,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.7.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.8.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

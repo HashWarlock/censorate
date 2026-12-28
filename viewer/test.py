@@ -338,6 +338,62 @@ def browser_test(p):
     p.locator('#reset').click()
     assert p.evaluate('lab && rows.length===48')
     print('48,000 packet capture, list virtualization and demo reset OK')
+
+    # Use the visible controls, including the consent and download paths.
+    from test_failures import exchange, session as failure_session
+    p.fill('#filter','#20')
+    p.click('#failures')
+    assert p.evaluate('!failures.captureId && !failures.items.length')
+    p.evaluate('window.beforeScan=pinned')
+    p.click('#scanFailures')
+    assert p.evaluate('failures.items.map(x=>x.focus)')==[47,45,20]
+    assert p.evaluate('pinned===window.beforeScan')
+    with failure_session() as call:
+        listing=call('failure_list')['result']['structuredContent']
+        for row in listing['items']:
+            case=call('failure_get',id=row['id'])['result']['structuredContent']['snapshot']
+            p.click(f'#failureRows [data-focus="{case["focus"]}"]')
+            actual=p.evaluate('JSON.parse(chosenFailure().body)')
+            assert actual==dict(case,captureId=actual['captureId'])
+            assert p.inner_text('#failureCitation')==actual['captureId']+'#'+str(actual['focus'])
+    for width in (320,390,1280):
+        p.set_viewport_size(dict(width=width,height=720))
+        assert p.evaluate("$('failureDialog').scrollWidth<=$('failureDialog').clientWidth")
+    with p.expect_download() as event:
+        p.click('#saveFailure')
+    assert json.loads(event.value.path().read_text())==actual
+    p.click('#openFailure')
+    assert p.evaluate("capture.snapshot==='redacted' && current.id===20 && timelineOpen")
+    p.click('#failures')
+    assert p.is_hidden('#scanFailures')
+    p.click('#closeFailures')
+    p.click('#timeline')
+    packets=[packet(b'HTTP/1.1 404 Unknown\r\n',client=57000,reverse=True)]
+    for i in range(34):
+        packets.extend(exchange(503,53000+i))
+    load('errors.pcap',encode(packets))
+    p.click('#failures')
+    assert 'other session' in p.inner_text('#failureMode')
+    p.once('dialog',lambda d:d.dismiss())
+    p.click('#scanFailures')
+    assert p.evaluate('failures.items.length===3')
+    p.on('dialog',lambda d:d.accept())
+    p.click('#scanFailures')
+    assert p.evaluate('[failures.items.length,failures.evicted,failures.unverified]')==[32,2,1]
+    assert p.evaluate('failures.items.map(x=>x.focus)')==list(range(137,9,-4))
+    # Force the same retention policy to rotate by serialized bytes alone.
+    p.evaluate('failureLimits.maxBytes=2200')
+    p.click('#scanFailures')
+    assert p.evaluate('failures.bytes<=2200 && failures.items.length===2 && failures.evicted===32')
+    p.evaluate('failureLimits.maxBytes=1')
+    p.click('#scanFailures')
+    assert p.evaluate('!failures.bytes && failures.oversize===34')
+    p.evaluate('failureLimits.maxBytes=1048576')
+    p.click('#clearFailures')
+    assert p.evaluate('!failures.captureId && !failures.items.length && !failures.oversize')
+    p.click('#closeFailures')
+    p.click('#reset')
+    print('Opt-in scan, native parity, snapshot export, consent and both retention bounds OK')
     for width,height in [(1280,720),(390,844),(320,720)]:
         p.set_viewport_size(dict(width=width,height=height))
         assert p.evaluate('document.documentElement.scrollWidth')<=width

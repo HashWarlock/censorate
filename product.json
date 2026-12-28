@@ -2,17 +2,17 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-27T05:12:53.280Z",
+    "lastGenerated": "2026-12-28T18:22:05.866Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
     ],
-    "digest": "sha256:e46d2a12a794a3edbc03b634414a270de931a33208e0b17af94223dc017acf66"
+    "digest": "sha256:26eb63070bd94fc2e3ad0ccb496ca33b3d0ae7158aeefdadb2c67d8c20ba691e"
   },
   "identity": {
     "name": "Censorate",
     "aliases": [],
-    "description": "Inspect packet structure, follow flow timelines and diagnose failed exchanges in one authorized capture.",
+    "description": "Inspect packets, diagnose failed exchanges and preserve linked evidence after the live window rotates.",
     "source": "manual"
   },
   "classification": {
@@ -68,7 +68,7 @@
       "name": "Viewer",
       "kind": "Local application",
       "language": "C++23 and JavaScript",
-      "description": "Inspect packet bytes, trace flow timelines and pin linked evidence for a selected diagnosis in the local FTLC WebAssembly viewer.",
+      "description": "Inspect packet bytes, trace flow timelines, pin evidence and optionally retain redacted failures in the local FTLC WebAssembly viewer.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -79,7 +79,7 @@
       "name": "Packet graph",
       "kind": "MCP server",
       "language": "C++23",
-      "description": "Offer read-only packet, timeline and diagnosis queries over a bounded native decode or saved snapshot with original citations.",
+      "description": "Query packets, timelines, saved snapshots and optional failure history by original citation in a read-only native session.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -98,6 +98,7 @@
       "docs/snapshots.md",
       "docs/snapshot-v1.json",
       "docs/timelines.md",
+      "docs/failures.md",
       "docs/flow-rules.json",
       "docs/linux.md"
     ]
@@ -119,7 +120,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations and counts in memory."
+        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations and retained failures in memory."
       }
     ],
     "consumes": []
@@ -127,7 +128,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 9,
+    "count": 10,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -182,6 +183,12 @@
       "description": "Observed endpoints, layers, operation, confidence and any earlier related frame.",
       "classification": "Sensitive metadata",
       "retention": "The MCP window keeps at most 4096 events or 16 MiB of encoded events. The graph expires on process exit."
+    },
+    {
+      "name": "Failure history",
+      "description": "Verified linked failure responses and their required earlier frames in redacted v1 format.",
+      "classification": "Sensitive metadata",
+      "retention": "Opt-in per viewer tab or MCP session. Oldest cases expire at 32 cases or 1 MiB of serialized observations. No automatic file writes."
     },
     {
       "name": "Investigation snapshot",

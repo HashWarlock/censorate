@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.7 beta 1\n"
+    "Censorate 0.8 beta 1\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate doctor                  Check local files and permissions offline\n"
@@ -23,6 +23,7 @@ static constexpr char usage[] =
     "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER] [--progress]\n"
     "  censorate analyze [FILE|-]        FTLC decoder to JSON lines\n"
     "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
+    "      [--keep-failures]             Retain redacted failures in memory for PCAP or live\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
 
@@ -185,10 +186,11 @@ int main(int argc,char** argv) {
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
             string live,file,scope;
-            bool snapshot=false,progress=false;
+            bool snapshot=false,progress=false,keep=false;
             unsigned seconds=0;
             for (int i=2;i<argc;++i) {
                 string flag=argv[i];
+                if (flag=="--keep-failures" && mode=="mcp" && !keep) {keep=true;continue;}
                 if (flag=="--progress" && mode=="profile" && !progress) {progress=true;continue;}
                 if (++i>=argc || !*argv[i]) throw Error(usage);
                 if (flag=="--live" && live.empty() && file.empty()) live=argv[i];
@@ -227,7 +229,8 @@ int main(int argc,char** argv) {
                     file=(root/"sample/traffic.pcap").string();
 #endif
                 }
-                mcp(file,live,scope,snapshot);
+                if (snapshot && keep) throw Error("Use --keep-failures only with PCAP or live input.");
+                mcp(file,live,scope,snapshot,keep);
             }
         } else throw Error(usage);
         return 0;

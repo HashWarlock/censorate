@@ -25,7 +25,7 @@ def render(pcap, events):
     rules = (base.parent/'docs/flow-rules.json').read_text(encoding='utf-8')
     source = source.replace('/* FLOW_RULES */', rules.replace('<', '\\u003c'))
     source = source.replace('/* BUNDLE */', '\n'.join((base/f).read_text(encoding='utf-8')
-                            for f in ('snapshot.js','timeline.js','view.js')))
+                            for f in ('snapshot.js','timeline.js','failures.js','view.js')))
     source = source.replace('/* WORKER */', (base/'decode.js').read_text(encoding='utf-8'))
     source = source.replace('/* WASM */', base64.b64encode((base/'analyze.wasm').read_bytes()).decode('ascii'))
     pack = json.dumps(dict(name=pcap.name, rows=rows), separators=(',', ':')).replace('<', '\\u003c')

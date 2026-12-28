@@ -1,0 +1,9 @@
+# Preserve a linked failure when its response arrives
+
+At 4,000 packets per second a 4,096-frame window can rotate in about a second. A manual pin requires the operator to know which packet matters in time. Increasing raw retention for every flow raises memory use and keeps sensitive packet content for longer. Choose bounded, opt-in [[data:Failure history]] in each [[component:Viewer]] tab or [[component:Packet graph]] process.
+
+At response arrival, use the same verifier as the timeline. Require the linked request and its contributors within the current window. Account for evictions before testing each response, including within one batch. Ignore the display filter and any held view. For a file scan in the viewer, use all decoded rows. A saved report is never a new observation. Keep only complete, redacted v1 exchanges. Omit a speculative DNS link on a SYN. Exclude encrypted and unpaired outcomes. See [[rule:evidence]].
+
+Keep at most 32 cases and 1 MiB of serialized snapshots. The first limit reached removes the oldest cases. These defaults leave room for several incidents while keeping review and metadata exposure bounded. They provide no minimum time guarantee. An error burst may displace a rare incident. Report eviction, unverified candidates and oversized evidence separately. The operator can still preserve a selected exchange with a manual pin.
+
+Under [[rule:mcp-contract]] the operator arms retention at launch. Two read-only tools list and retrieve an exact focus citation. Read a copy under the window lock, then validate and reconstruct the timeline outside it. Normal graph queries retain their original scope. No tool starts capture, saves a file or extends retention. The redacted observations still disclose traffic patterns. Review the [operator guide](../failures.md) before sharing.

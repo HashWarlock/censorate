@@ -6,7 +6,7 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.7 beta 1
+## Run Censorate 0.8 beta 1
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 
@@ -39,6 +39,14 @@ For a source checkout, follow the [build guide](docs/build.md) and run `make nat
 Click **Errors** in the demo. The timeline shows the GET at frame 19 and the HTTP 404 at frame 20, separated by 4.322 ms. Step through the other errors to see a failed DNS lookup and a refused TCP connection. Press **T** on frame 36 to see what an encrypted exchange leaves unknown.
 
 Click an evidence number to select the frame. **Inspect** opens the packet breakdown. **Pin diagnosis** keeps the finding's anchor and earlier evidence. The [timeline guide](docs/timelines.md) explains timing, precedence and missing links.
+
+## Find a failure after the live window moves on
+
+Select **Keep failures** before starting live capture. When a report comes in, open **Failures**, select the response and choose **Save redacted**. Stop capture to open the timeline. In a file or the demo, use **Failures → Scan capture** to try this without device access. In the demo, compare the HTTP, DNS and TCP cases.
+
+The [failure history](docs/failures.md) holds up to 32 verified exchanges or 1 MiB of redacted observations, whichever comes first. Oldest cases leave first. It starts off, runs in memory and leaves your manual pin alone. Only responses with the required evidence still available qualify. Check the drop counters and skipped cases before drawing conclusions.
+
+For an independent agent session, launch `./bin/censorate mcp --keep-failures`, optionally with `--live DEVICE` or `--pcap FILE`. Call `failure_list`, then `failure_get` with the returned ID. Use a saved snapshot to share the exact same case across sessions.
 
 ## Pin evidence for an agent
 
@@ -78,7 +86,7 @@ The live strip separates helper delivery, capture drops, interface drops and vie
 
 ## Validate on a cloud network
 
-`make native-deb-device` exercises the Debian payload on an isolated virtual link. `make native-soak SECONDS_PER_TRIAL=3600` measures continuous inbound capture and decode for one hour with steady and burst sources on separate links. `make native-latency` measures the viewer and MCP separately. See [how to repeat the checks](docs/build.md#linux-beta-validation) and [the measured limits](docs/verification.md#censorate-07-linux-beta).
+`make native-retention SECONDS_PER_TRIAL=180` checks whether both readers can recover a split request after three minutes of traffic. `make native-deb-device` exercises the Debian payload on an isolated virtual link. `make native-soak SECONDS_PER_TRIAL=3600` measures continuous inbound capture and decode for one hour with steady and burst sources on separate links. `make native-latency` measures the viewer and MCP separately. See [how to repeat the checks](docs/build.md#linux-beta-validation) and [the measured limits](docs/verification.md#censorate-07-linux-beta).
 
 `make native-device` uses the release binaries in two disposable, non-root Linux containers. It sends real TCP and UDP traffic over an isolated virtual Ethernet bridge. The [device suite](docs/build.md#validate-a-live-virtual-interface) verifies capture, FTLC, the browser, the MCP graph and an offline replay. It compares a steady workload with packet bursts. No external endpoint or private capture is needed.
 
@@ -102,7 +110,7 @@ FTLC runs during the build. The compiled readers process packets as they arrive.
 
 ## Agent memory
 
-Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through six read-only tools. It cannot change the source or request raw packet bytes.
+Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through eight read-only tools. It cannot change the source or request raw packet bytes.
 
 Try `flow_timeline` with `{"id":"flow:6"}` or `diagnose_flow` with `{"id":"packet:20"}`. Both identify the HTTP result and cite its request. For a manual check, use `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
 

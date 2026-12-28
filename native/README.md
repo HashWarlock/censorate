@@ -1,4 +1,4 @@
-# Censorate 0.7 beta 1 · native runtime
+# Censorate 0.8 beta 1 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -15,12 +15,16 @@ File analysis, the offline viewer and the MCP server on saved files work without
 | Target | Verification and requirements |
 | --- | --- |
 | Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. Validated with live virtual Ethernet traffic in an isolated cloud lab, the fixture stream and offline captures. |
-| Windows x64 preview | Targets Windows 10/11. The 0.7 beta executable has been cross-compiled. Native Windows and Npcap testing is pending. |
+| Windows x64 preview | Targets Windows 10/11. The 0.8 beta executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
 
 The viewer also labels QUIC v1 and v2 long headers. Search for `QUIC_INITIAL` to find connection attempts. Version, packet type and identifier lengths are visible. A QUIC Initial alone cannot establish a successful connection, HTTP/3 request or application intent. Encrypted data remains opaque.
+
+## Keep failures for later review
+
+Choose **Failures → Scan capture** in the demo or a file. On an authorized interface, check **Keep failures** before starting capture. Open **Failures** to save the selected case or stop capture to review its timeline. The [history](docs/failures.md) is opt-in and limited to 32 redacted exchanges and 1 MiB per tab or agent session. Use `./bin/censorate mcp --keep-failures` for the sample and query `failure_list` followed by `failure_get`.
 
 ## Pin a failure
 

@@ -1,4 +1,5 @@
 {
+  "retention": {"maxCases": 32, "maxBytes": 1048576},
   "rules": [
     {
       "ops": ["DNS_NX"], "matches": ["DNS_A","DNS_AAAA"], "rank": 9,

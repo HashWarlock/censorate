@@ -142,12 +142,57 @@ dialog::backdrop{background:#03080cbd}
 @media(max-width:700px){.stage .panel-head{flex-wrap:wrap;height:auto;min-height:42px;padding:6px;gap:6px}.stage .rowbar{margin-left:auto}#timeline{font-size:12px;margin-right:4px}#timeline,#pin,#summary,#save{padding:0 5px}#summary{margin:0}}
 @media(max-width:480px){.stage .panel-head strong{display:none}.stage .rowbar{width:100%;justify-content:space-between}}
 @media(max-width:390px){.frames-title{padding:0 6px;gap:2px}.frames-title button{font-size:12px;padding:0 3px}.frames-title strong{font-size:11px;letter-spacing:0}}
+#failures{color:#b6d0da;border:1px solid #43616d;font-size:13px}
+#failures.keeping{background:#183334;border-color:#47746e;color:var(--green)}
+#failureDialog{width:min(96%,765px);max-height:94vh;overflow:auto}
+#failureDialog .panel-head{background:#13242b}
+.failure-body{padding:16px 23px 20px;line-height:1.45}
+.failure-body p{margin:9px 0 13px;font:14px/1.45 system-ui,sans-serif;color:#b8ccd4}
+.failure-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#failureMode{color:var(--green);font-size:13px;overflow-wrap:anywhere}
+#scanFailures,#saveFailure{border:1px solid var(--green);background:var(--green);color:#09221b;font-weight:bold}
+#scanFailures:hover,#saveFailure:hover{background:var(--bright)}
+.failure-counts{display:grid;grid-template-columns:repeat(4,1fr);background:#13232b;border:1px solid var(--line)}
+.failure-counts div{padding:10px 14px;color:var(--mute);font-size:11px;letter-spacing:.5px;border-right:1px solid var(--line)}
+.failure-counts div:last-child{border:none}
+.failure-counts b{display:block;color:var(--text);letter-spacing:0;font-size:19px;margin-top:2px}
+#failureKept,#openFailure{color:var(--green)}
+#failureRows{margin:14px 0;max-height:21vh;overflow:auto;color:var(--mute);font-size:13px;scrollbar-gutter:stable}
+#failureRows button{display:grid;grid-template-columns:100px 1fr auto;gap:12px;width:100%;height:auto;min-height:37px;align-items:center;text-align:left;padding:8px 12px;border-bottom:1px solid #22343c}
+#failureRows span:nth-child(2){color:var(--text);font-weight:bold;white-space:normal}
+#failureRows button[aria-pressed=true]{background:#1b3838;box-shadow:inset 3px 0 var(--green);color:var(--green)}
+#failureDetail{padding:14px 18px;background:#091318;border:1px solid #30484f}
+#failureName,#failureEvidence span:last-child{color:#ffac94}
+#failureDetail strong{font-size:18px}
+#failureEvidence{display:flex;gap:6px;flex-wrap:wrap;max-height:15vh;overflow:auto}
+#failureEvidence span{color:var(--green);font-size:13px;padding:6px 9px;background:#142629}
+#failureEvidence span:last-child{background:#302025}
+#failureCitation{user-select:all;font:12px var(--mono);color:#89cae7;overflow-wrap:anywhere}
+#failurePolicy{font:12px/1.55 var(--mono);color:var(--mute);margin:14px 0}
+#clearFailures{margin-right:auto;color:var(--gold);border-color:transparent}
+@media(max-width:699px){
+ #failures{font-size:12px;padding-inline:7px;height:33px}
+ header .actions{flex-wrap:wrap;justify-content:flex-end;row-gap:5px;min-width:0}
+ .failure-body{padding:10px 12px}
+ #failureDialog .panel-head{padding:0 9px}
+ #failureDialog .panel-head strong{font-size:12px}
+ .failure-head button,.failure-body button{font-size:12px;padding-inline:7px}
+ .failure-counts{grid-template-columns:repeat(2,1fr)}
+ .failure-counts div{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;font-size:10px}
+ .failure-counts b{font-size:14px}
+ #failureRows button{grid-template-columns:minmax(44px,auto) 1fr;gap:5px;padding:7px}
+ #failureRows button span:last-child{display:none}
+ #failureDetail{padding:10px}
+ #failureName{font-size:15px}
+ #failurePolicy{font-size:11px}
+}
 </style></head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg><span>CENSOR<b>ATE</b></span></div>
 <div class="file"><span id="filename"></span><span id="mark"></span></div>
 <div class="actions"><span class="local" title="Capture files stay in this tab. No upload to a server.">● LOCAL ONLY</span>
+<button id="failures" aria-haspopup="dialog" title="Review redacted failure history">Failures</button>
 <button id="pinned" hidden title="Review or save the pinned evidence">Pinned</button>
 <button id="reset" hidden title="Clear the current file and load the built-in example">Demo</button>
 <button id="open" title="Choose a PCAP, PCAPNG or .censorate.json snapshot">↑ Open <span>[O]</span></button>
@@ -182,6 +227,27 @@ dialog::backdrop{background:#03080cbd}
 </main>
 <footer><span><kbd>Space</kbd> <span id="spaceAction">Play</span> <kbd>←</kbd><kbd>→</kbd> Step <kbd>/</kbd> Filter <span id="hexHelp"><kbd>H</kbd> Hex</span> <kbd>T</kbd> Timeline <kbd>P</kbd> Pin <kbd>F</kbd> Flow <kbd>Esc</kbd> Clear</span><span id="foot"></span></footer>
 <div id="drop" hidden>Drop a PCAP, PCAPNG or .censorate.json file here<br>Decoded locally · 64 MiB / 50,000 packets</div>
+<dialog id="failureDialog" aria-labelledby="failureTitle">
+  <div class="panel-head"><strong id="failureTitle">FAILURE HISTORY</strong><button id="closeFailures">Close [Esc]</button></div>
+  <div class="failure-body">
+    <div class="failure-head"><b id="failureMode"></b><button id="scanFailures">Scan capture</button></div>
+    <p id="failureHelp"></p>
+    <div class="failure-counts">
+      <div>RETAINED<b id="failureKept"></b></div>
+      <div>ROTATED OUT<b id="failureEvicted"></b></div>
+      <div>UNVERIFIED<b id="failureSkipped"></b></div>
+      <div>OVER LIMIT<b id="failureLarge"></b></div>
+    </div>
+    <div id="failureRows" aria-label="Retained failures, newest first"></div>
+    <div id="failureDetail" hidden>
+      <strong id="failureName"></strong><p id="failureObserved"></p>
+      <div id="failureEvidence"></div>
+      <p id="failureUnknown"></p><code id="failureCitation"></code>
+    </div>
+    <p id="failurePolicy"></p>
+    <div class="pinActions"><button id="clearFailures">Clear history</button><button id="openFailure">Open timeline</button><button id="saveFailure">Save redacted</button></div>
+  </div>
+</dialog>
 <dialog id="snapshotDialog" aria-labelledby="pinTitle">
 <div class="panel-head"><strong id="pinTitle">PINNED EVIDENCE</strong><button id="closePin">Close [Esc]</button></div>
 <div class="pinBody">

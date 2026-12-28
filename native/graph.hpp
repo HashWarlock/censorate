@@ -1,5 +1,5 @@
 #pragma once
-#include "timeline.hpp"
+#include "failures.hpp"
 #include <deque>
 #include <set>
 #include <sstream>
@@ -127,7 +127,15 @@ class Window {
     size_t bytes = 0, decoded = 0;
     string status = "loading";
     Json investigation;
+    std::unique_ptr<FailureHistory> history;
 public:
+    // Configured only by the launcher, before starting the reader.
+    void keep_failures(string id) { history=std::make_unique<FailureHistory>(std::move(id)); }
+    string failure_file(const string& id) {
+        std::lock_guard guard(mutex);
+        if (!history) throw Error("Failure retention is off for this session.");
+        return history->get(id);
+    }
     void add(Json data, size_t size) {
         auto event = std::make_shared<const Event>(std::move(data), size);
         std::lock_guard guard(mutex);
@@ -138,6 +146,7 @@ public:
             bytes -= events.front()->size;
             events.pop_front();
         }
+        if (history) history->observe(events);
     }
     // Set once, before serving a file-backed session. Live windows never use it.
     void snapshot_info(Json info) { investigation=std::move(info); }
@@ -148,6 +157,10 @@ public:
     Json query(const string& name, const Json& args) {
         // No per-query graph construction holds up a live reader.
         std::unique_lock guard(mutex);
+        if (name=="failure_list") {
+            if (history) return history->list();
+            return {{"enabled",false},{"items",Json::array()}};
+        }
         Events snapshot = events;
         size_t total = decoded;
         string state = status;

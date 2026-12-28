@@ -28,7 +28,7 @@ static string hex(string_view bytes) {
     return out;
 }
 
-static string token() {
+string token() {
     char bytes[32];
 #ifdef _WIN32
     if (BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(bytes),sizeof bytes,BCRYPT_USE_SYSTEM_PREFERRED_RNG))
@@ -87,9 +87,9 @@ string viewer(bool live) {
         insert("</body>", "<script id=\"stream\" type=\"text/plain\">" + asset("local/stream.js")
             + "</script><script>" + asset("local/capture.js") + "</script></body>");
     }
-    insert("/* CONTRACT */", Json::parse(asset("docs/snapshot-v1.json")).dump(-1,' ',true));
+    insert("/* CONTRACT */", snapshot_schema().dump(-1,' ',true));
     insert("/* FLOW_RULES */", Json::parse(asset("docs/flow-rules.json")).dump(-1,' ',true));
-    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/view.js"));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* DATA */", sample());

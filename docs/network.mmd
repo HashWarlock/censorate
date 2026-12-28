@@ -13,6 +13,13 @@ flowchart LR
     cap -.->|Counters| tools
     cli --> window[Bounded event window]
     window --> tools[C++ read-only packet MCP]
+    wasm -->|Opt in| local[Redacted cases in this tab]
+    local --> ui
+    ui -->|Explicit export| saved[Snapshot v1]
+    saved -->|Open| ui
+    saved -->|Operator selects file| tools
+    window -->|Opt in| cases[Redacted cases in this process]
+    cases -->|Read by citation| tools
     tools <-->|stdio| agent[Agent]
     catalog[Git development records] --> index[Local Hashstack index]
     index <-->|Separate stdio server| agent

@@ -1,4 +1,4 @@
-# Censorate 0.7 beta 1 on Linux
+# Censorate 0.8 beta 1 on Linux
 
 Target system is Debian 13 on x86-64. This is an unsigned evaluation build. Verify its origin and compare its checksum with the copy supplied by the builder before installation. A checksum alone cannot authenticate a publisher. An administrator should review the source and package before granting access to live traffic.
 
@@ -7,9 +7,9 @@ Target system is Debian 13 on x86-64. This is an unsigned evaluation build. Veri
 For an unprivileged trial, extract the Linux ZIP into a new folder, change into `censorate` and substitute `./bin/censorate` for `censorate` below. No root access is needed. Alternatively, install the Debian package on a test machine.
 
 ```sh
-dpkg-deb --info ./censorate_0.7.0~beta1_amd64.deb
-dpkg-deb --contents ./censorate_0.7.0~beta1_amd64.deb
-sudo apt install ./censorate_0.7.0~beta1_amd64.deb
+dpkg-deb --info ./censorate_0.8.0~beta1_amd64.deb
+dpkg-deb --contents ./censorate_0.8.0~beta1_amd64.deb
+sudo apt install ./censorate_0.8.0~beta1_amd64.deb
 censorate doctor
 censorate ui
 ```
@@ -58,6 +58,7 @@ If loopback is authorized, run `ping -c 3 127.0.0.1` in another terminal during 
 
 * The browser viewer and the read-only MCP server use separate sources. The operator chooses the file or adapter and filter at launch. MCP tools cannot switch sources or grant capture access. A client or agent can retain or transmit results under its own policy.
 * No background collection or automatic capture files. The rolling viewer and agent each hold up to 4,096 frames or 16 MiB of their respective records. The viewer also has a separate input queue, a held view and an optional pin. A capture filter limits what reaches the decoder. Display filters hide rows.
+* Opt into [failure history](failures.md) with **Keep failures** before capture or `censorate mcp --keep-failures` at launch. Each history keeps up to 32 redacted exchanges or 1 MiB of serialized observations in memory. Save selected cases before leaving the session. A scan of a demo or file is a separate, explicit action.
 * Saving a pin defaults to redacted JSON, including the capture ID, original frame numbers, lengths, layer names, opaque peers and relationships. Redaction removes addresses, raw bytes, timing and private decoded fields. Even redacted metadata can be sensitive. Sensitive snapshots and PNG exports can expose visible details. Only share reviewed evidence.
 * A saved PCAP contains raw bytes and hidden rows in the retained window. The CLI `capture` stream contains raw PCAP. `analyze` emits decoded fields. Browser downloads, redirected output and client logs are controlled by the operator. Use restrictive permissions and an approved location.
 * `profile` prints aggregates. Optional `--progress` writes aggregate samples to stderr. Neither saves packet contents. End active capture and close the browser tab, launcher and MCP processes when finished.

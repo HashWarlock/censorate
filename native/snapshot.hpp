@@ -40,15 +40,15 @@ inline Json read(int fd, size_t limit) {
 }
 }
 
-inline void load_snapshot(int fd, Window& window) {
+inline void load_snapshot(Json file, Window& window) {
     using namespace snapshot;
-    const Json spec=Json::parse(asset("docs/snapshot-v1.json"));
+    const Json& spec=snapshot_schema();
     const auto& props=spec.at("properties");
     const auto& defs=spec.at("$defs");
     Json titles=Json::object();
     for (const auto& op:defs.at("operation").at("oneOf"))
         titles[op.at("const").get<string>()]=op.at("title");
-    Json file=snapshot::read(fd,spec.at("x-maxBytes"));
+
     require(file.is_object() && file.size()==7);
     require(std::ranges::contains(props.at("decoder").at("enum"),file.at("decoder")));
     for (auto key:{"schema","ftlc"}) require(file.at(key)==props.at(key).at("const"));

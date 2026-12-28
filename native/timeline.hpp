@@ -36,10 +36,48 @@ inline bool has_layer(const Json& event,const Json& layer) {
     });
 }
 
+inline const Rules& table() {
+    static const Rules rules;
+    return rules;
+}
+
+inline bool matches(const Json& rule,const Json& anchor,const Json* peer) {
+    return rule.contains("matches") && anchor.at("flow")!=0 && peer && peer->at("flow")==anchor.at("flow") &&
+        std::ranges::contains(rule.at("matches"),peer->at("op")) &&
+        anchor.at("src")!="" && anchor.at("dst")!="" && anchor.at("src")!=anchor.at("dst") &&
+        peer->at("src")==anchor.at("dst") && peer->at("dst")==anchor.at("src") &&
+        has_layer(*peer,rule.at("layer")) && has_layer(anchor,rule.at("layer"));
+}
+
+struct Evidence {
+    std::set<unsigned> ids,missing;
+    bool conflict=false;
+};
+
+inline Evidence collect(const Json& anchor,const auto& find) {
+    // Collect the contributing frames, stopping at a SYN. A possible earlier
+    // DNS association is never proof of a TCP or HTTP outcome.
+    Evidence result;
+    auto& [evidence,missing,conflict]=result;
+    vector<unsigned> todo{anchor.at("id").get<unsigned>()};
+    while (!todo.empty()) {
+        auto id=todo.back();
+        todo.pop_back();
+        auto p=find(id);
+        if (!p) {missing.insert(id);continue;}
+        if (p->at("flow")!=anchor.at("flow")) {conflict=true;continue;}
+        if (!evidence.insert(id).second || p->at("op")=="TCP_SYN") continue;
+        if (p->at("related")!=0) todo.push_back(p->at("related"));
+        if (p->contains("additionalFrames"))
+            for (const auto& extra:p->at("additionalFrames")) todo.push_back(extra);
+    }
+    return result;
+}
+
 // Work on one immutable window. No query touches the capture helper or reads
 // evidence text. The rule vocabulary and result shape are shared with the TUI.
 inline Json report(const auto& events, const Json& args, bool list, bool rotated) {
-    static const Rules rules;
+    const auto& rules=table();
     const string key=args.at("id");
     const bool by_flow=key.starts_with("flow:");
     const unsigned requested=parse_id(key,by_flow);
@@ -91,28 +129,8 @@ inline Json report(const auto& events, const Json& args, bool list, bool rotated
     const auto& rule=rules.get(anchor);
     const bool paired=rule.contains("matches");
     const auto* peer=find(anchor.at("related"));
-    const bool match=paired && flow && peer && peer->at("flow")==flow &&
-        std::ranges::contains(rule.at("matches"),peer->at("op")) &&
-        anchor.at("src")!="" && anchor.at("dst")!="" && anchor.at("src")!=anchor.at("dst") &&
-        peer->at("src")==anchor.at("dst") && peer->at("dst")==anchor.at("src") &&
-        has_layer(*peer,rule.at("layer")) && has_layer(anchor,rule.at("layer"));
-
-    // Collect the contributing frames, stopping at a SYN. A possible earlier
-    // DNS association is never proof of a TCP or HTTP outcome.
-    std::set<unsigned> evidence,missing;
-    vector<unsigned> todo{anchor.at("id").get<unsigned>()};
-    bool conflict=false;
-    while (!todo.empty()) {
-        auto id=todo.back();
-        todo.pop_back();
-        auto p=find(id);
-        if (!p) {missing.insert(id);continue;}
-        if (p->at("flow")!=flow) {conflict=true;continue;}
-        if (!evidence.insert(id).second || p->at("op")=="TCP_SYN") continue;
-        if (p->at("related")!=0) todo.push_back(p->at("related"));
-        if (p->contains("additionalFrames"))
-            for (const auto& extra:p->at("additionalFrames")) todo.push_back(extra);
-    }
+    const bool match=matches(rule,anchor,peer);
+    const auto [evidence,missing,conflict]=collect(anchor,find);
     const Json& finding=!missing.empty()?rules.spec.at("gap"):
         (conflict || (paired && !match))?rules.spec.at("unpaired"):rule;
     const bool timed=clock=="relative";
