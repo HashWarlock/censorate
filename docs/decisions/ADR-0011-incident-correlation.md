@@ -1,0 +1,9 @@
+# Correlate retries within the existing failure history
+
+A single HTTP request can fail several times on separate connections while a health check succeeds. Answer two questions independently. Which failed exchanges share an observed target? Did a later request for that target receive a successful response?
+
+Use the opt-in [[data:Failure history]] in [[component:Viewer]] and [[component:Packet graph]]. Verify each exchange before grouping. Compare the client address without its transient port, the destination socket and protocol-specific request fields using a session-local equality tag. Never export the tag, its salt or the matching text. Tags can collide. Clients behind one address, different HTTP hosts and omitted request parameters can be indistinguishable. See the [matching table](../failures.md#follow-an-incident).
+
+The first failed response starts a fixed 60-second window. An unrelated response, a protected exchange or a concurrent request cannot close it. A clock discontinuity interrupts matching. The first complete matching success whose evidence begins after the latest failure closes the group. A subsequent failure starts a new group. A time limit prevents indefinitely merging a frequent error. It can split a long incident. A successful exchange cannot establish service recovery, cause or customer identity.
+
+Store the retry as a redacted v1 snapshot within the existing 1 MiB budget. A retry cannot evict a failure. Remove expired members and mark a surviving group partial. Drop it when its last failure expires. Intervals are relative to the earliest retained failure. A capture-scoped group ID remains stable until removal. Agent access is read-only under [[rule:mcp-contract]]. An exported report asserts grouping. Validate its cases independently and keep it separate from observed traffic.

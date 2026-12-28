@@ -64,7 +64,12 @@ static void generate(string_view source, Output& out) {
         int size = decimal(words[1].text);
         if (size < 1 || size > 65535) return out.error(words[1].at, "invalid header size");
         string tag = "Wire" + string(header.text);
+#ifdef CENSORATE_TOOL
         string code = "struct " + tag + "{";
+#else
+        // Enforce contiguous decoded integers, independent of the on-wire offsets.
+        string code = "struct [[layout::tight]] " + tag + "{";
+#endif
         string body = "static bool read(std::string_view b," + tag +
                       "& v){if(b.size()<" + std::to_string(size) + ")return false;";
         for (unsigned i = 2; i < words.size(); i += 3) {

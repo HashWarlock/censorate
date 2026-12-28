@@ -89,7 +89,7 @@ string viewer(bool live) {
     }
     insert("/* CONTRACT */", snapshot_schema().dump(-1,' ',true));
     insert("/* FLOW_RULES */", Json::parse(asset("docs/flow-rules.json")).dump(-1,' ',true));
-    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js"));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* DATA */", sample());

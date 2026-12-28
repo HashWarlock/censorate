@@ -1,6 +1,13 @@
 {
   "retention": {"maxCases": 32, "maxBytes": 1048576},
+  "incidents": {"windowUs": 60000000},
   "rules": [
+    {
+      "ops": ["TCP_OPEN"], "matches": ["TCP_SYNACK"], "rank": 1,
+      "status": "success", "layer": "TCP", "title": "TCP handshake completed",
+      "observed": "The final ACK followed the linked SYN and SYN-ACK.",
+      "unknown": "An open connection cannot establish application success."
+    },
     {
       "ops": ["DNS_NX"], "matches": ["DNS_A","DNS_AAAA"], "rank": 9,
       "status": "failure", "layer": "DNS", "title": "Name lookup failed",

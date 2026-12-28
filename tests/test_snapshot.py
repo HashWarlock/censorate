@@ -20,7 +20,7 @@ def observation(frame,op,related=0,extra=None):
 
 
 def example():
-    data={k:SPEC['properties'][k]['const'] for k in ('schema','ftlc')}
+    data=dict(schema=SPEC['properties']['schema']['const'],ftlc=SPEC['properties']['ftlc']['default'])
     data['decoder']=SPEC['properties']['decoder']['default']
     data.update(mode='redacted',captureId=CAPTURE,focus=5008,frames=[
         observation(5001,'TCP_PART'),observation(5003,'TCP_PART',5001),
@@ -46,11 +46,20 @@ class Snapshots(unittest.TestCase):
         self.assertFalse(out.stdout)
 
     def test_contract_matches_compiler_and_operations(self):
-        self.assertEqual(SPEC['properties']['ftlc']['const'],Path('plugin/ftlc.rev').read_text().strip())
+        self.assertEqual(SPEC['properties']['ftlc']['default'],Path('plugin/ftlc.rev').read_text().strip())
+        self.assertEqual(set(SPEC['x-ftlcVersions']),set(SPEC['properties']['ftlc']['enum']))
+        self.assertEqual(SPEC['x-ftlcVersions'][SPEC['properties']['ftlc']['default']],'0.5.0')
         self.assertEqual({r['const']:r['title'] for r in SPEC['$defs']['operation']['oneOf']},
                          {r['op']:r['title'] for r in csv.DictReader(Path('intents.csv').read_text().splitlines())})
         self.assertEqual(SPEC['properties']['frames']['maxItems'],128)
         self.assertEqual(SPEC['x-maxBytes'],1048576)
+
+    def test_read_previous_compiler_snapshot(self):
+        doc=dict(example(),ftlc='2233c5577e30965c7735b2ea15bb3e5c34c0a0a5')
+        summary,=self.read(doc,('capture_summary',{}))
+        self.assertEqual(summary['snapshot']['focusCitation'],CAPTURE+'#5008')
+        self.assertEqual(summary['snapshot']['ftlc'],doc['ftlc'])
+        self.reject(dict(doc,ftlc='0'*40))
 
     def test_export_schema(self):
         try:

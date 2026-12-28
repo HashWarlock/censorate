@@ -1,6 +1,6 @@
 # Developing Censorate
 
-Keep the decoder small enough to run in native Linux, Windows, macOS and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5/docs/plugins.md) when changing the build.
+Keep the decoder small enough to run in native Linux, Windows, macOS and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/cc98f0da2cf7b166fa86f9a00ac3aade85117304/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/cc98f0da2cf7b166fa86f9a00ac3aade85117304/docs/plugins.md) when changing the build.
 
 1. Describe fixed header fields in `wire.censorate`. Keep provider callbacks reentrant. Emit a diagnostic at the offending byte and return. Use `--diagnostics-format=json` and `--plugin-trace` to debug expansions.
 2. Parse dynamic lengths and correlate evidence in `censorate.hpp`. Keep state per decoder. Each byte belongs to one layer. Cover a valid frame, a truncated frame and a misleading or unsupported case. Never infer an encrypted operation from a port number.

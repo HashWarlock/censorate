@@ -18,7 +18,15 @@ build/censorate ui
 
 If FTLC is already checked out elsewhere, set `export FTLC_DIR=/absolute/ftlc` before running Make. Use a clean checkout of the pinned revision. The build verifies its Git commit and leaves its source tree unchanged. Set `BOOTSTRAP` to the absolute path to an existing compatible FTLC compiler to speed up the first stage.
 
-[The native provider](../plugin/censorate.cpp) is compiled into `build/ftlc-censorate` through [the plugin list](../plugin/ftlc_plugins.inc). Its registry lists `censorate provider .censorate` and `csv loader .csv`. FTLC's plugin API is experimental. Review the [pinned upstream API](https://github.com/rysana-os/ftlc/blob/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5/docs/plugins.md) before changing the revision.
+[The native provider](../plugin/censorate.cpp) is compiled into `build/ftlc-censorate` through [the plugin list](../plugin/ftlc_plugins.inc). Its registry lists `censorate provider .censorate`, `csv loader .csv` and `layout check · emitter`. FTLC's plugin API is experimental. Review the [pinned upstream API](https://github.com/rysana-os/ftlc/blob/cc98f0da2cf7b166fa86f9a00ac3aade85117304/docs/plugins.md) before changing the revision.
+
+## What changed in FTLC 0.5.0
+
+Use the exact pin in `plugin/ftlc.rev`, even when upstream has a newer tag. The [upgrade decision](decisions/ADR-0012-ftlc-050.md) reviews the [release changes](https://github.com/rysana-os/ftlc/blob/0.5.0/docs/changes.md), plugin choices and the subsequent 0.5.1 patch. After any pin change, run `make native wasm viewer` to regenerate all decoder assets including the checked-in WASM. The target-specific compiler must list `layout` alongside the provider and CSV loader.
+
+- `file build/analyze` should report static PIE on Linux. `make test` also checks ELF type and the absence of a dynamic loader.
+- Open `build/analyze.out/layout.svg` or `viewer/analyze.wasm.out/layout.svg`. Each shows the decoded fields and any padding. The build rejects padded generated reader structs, a cursor over 16 bytes or a flow over 192 bytes of fixed storage. These sizes exclude dynamically allocated content. The portable GCC reference uses the same byte readers without FTLC attributes.
+- `make decoder-arm64` cross-compiles `build/a64-linux/analyze` on the Linux build host. `make check-arm64` uses `qemu-aarch64` from Debian's `qemu-user` package to compare the lab and split-message captures on emulated Cortex-A53 and Cortex-A72 CPUs. Set `QEMU_AARCH64` for a nonstandard path. This experimental target provides an offline decoder. A live host and physical ARM board tests are pending.
 
 ### Add or inspect a wire layout
 
@@ -54,6 +62,10 @@ Run `make wasm viewer` after changing status classifications. Run `make test`, `
 With the [isolated device lab](#validate-a-live-virtual-interface) available, run `make native-retention` for five seconds or `make native-retention SECONDS_PER_TRIAL=180` to model an operator arriving three minutes late. The packaged viewer and an independent MCP process capture on the same private virtual link. One request spans three segments and gets a 404. The peer then sends 4,000 numbered UDP datagrams per second. The test requires both readers to recover matching operations after rotation, excludes the expired raw packet from the graph, rejects a foreign citation and compares the exported case with native snapshot replay.
 
 The test writes a measurement, a redacted example, timelines and screenshots under `build/retention/`. Screenshots include isolated lab addresses. Keep them out of Git. Check for loss and sequence gaps in the report. The elapsed review interval is measured by the harness and is separate from the untimed evidence. The test checks delayed recovery on virtual Ethernet. It cannot certify a physical port or sustained performance during an error storm.
+
+## Reproduce a receipt incident
+
+Use `make native-incidents` with the same [isolated device lab](#validate-a-live-virtual-interface). The sensor starts the packaged viewer and MCP on its private virtual Ethernet device. Its peer serves three 503 responses, a separate successful health check and a successful matching retry. The client validates the order in the response body. The harness checks the saved report, session isolation, native replay and retry evidence. It writes the lab PCAP, redacted cases, client checks, tool results and Chromium screenshots under `build/incidents/`. Keep them out of Git. Use `python3 tests/incidents.py` to skip video frames.
 
 ## Native streaming and agent access
 
@@ -163,7 +175,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.8.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.9.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

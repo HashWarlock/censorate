@@ -403,7 +403,8 @@ function indexRows(){
   }
   $('mark').textContent=lab?'[DEMO]':'['+next.format+']';
   $('meta').textContent=(next.link||'Ethernet')+' / '+integer(rows.reduce((a,r)=>a+r.size,0))+' B';
-  $('foot').textContent=next.snapshot?'Snapshot v1  ·  '+rows.length+' frames  ·  Original IDs':'FTLC / WASM  ·  '+integer(rows.length)+' packets  ·  '+integer(byFlow.size)+' flows  ·  '+time(rows.at(-1))+' ms';
+  const compiler='FTLC '+snapshotSpec.compilerVersion(next.ftlc??snapshotSpec.ftlc);
+  $('foot').textContent=next.snapshot?'Snapshot v1  ·  '+rows.length+' frames  ·  Original IDs  ·  '+compiler:compiler+' / WASM  ·  '+integer(rows.length)+' packets  ·  '+integer(byFlow.size)+' flows  ·  '+time(rows.at(-1))+' ms';
 }
 function step(delta){
   stop();
@@ -477,7 +478,7 @@ async function openCapture(file){
   dismiss();stop();
   if(file.size>64*1024*1024){notify('64 MiB file limit. Export a smaller capture or time range.',true);return}
   const snapshot=/\.json$/i.test(file.name);
-  if(snapshot && file.size>snapshotSpec.maxBytes){notify('Snapshot exceeds 1 MiB.',true);return}
+  if(snapshot && file.size>incidentMaxBytes){notify('File exceeds the snapshot or incident report limit.',true);return}
   const job={};pending=job;
   const fail=reason=>{if(job===pending){dismiss();notify(reason,true)}};
   notify('Reading '+file.name+' locally…');
@@ -485,7 +486,10 @@ async function openCapture(file){
     const buffer=await file.arrayBuffer();
     if(pending!==job)return;
     if(snapshot){
-      const view=readSnapshot(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer)));
+      const doc=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer));
+      if(doc?.schema==='censorate.incident.v1'){openIncident(doc);return}
+      if(file.size>snapshotSpec.maxBytes){fail('Snapshot exceeds 1 MiB.');return}
+      const view=readSnapshot(doc);
       dismiss();loadCapture(view);return;
     }
     const url=URL.createObjectURL(new Blob([$('decoder').textContent],{type:'text/javascript'}));
@@ -502,7 +506,7 @@ async function openCapture(file){
       } else notify('Decoding locally · '+integer(data.done)+' / '+integer(data.total)+' packets');
     };
     worker.postMessage({buffer,wasm},[buffer]);
-  }catch(e){fail(snapshot?'Invalid or unsupported Censorate snapshot.':'Could not read the file. '+e.message)}
+  }catch(e){fail(snapshot?'Invalid or unsupported Censorate snapshot or incident report.':'Could not read the file. '+e.message)}
 }
 $('dismiss').onclick=dismiss;
 $('open').onclick=()=>{stop();$('file').click()};

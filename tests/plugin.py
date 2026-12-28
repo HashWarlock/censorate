@@ -3,10 +3,22 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import platform
+import struct
 
 compiler = 'build/ftlc-censorate'
 listing = subprocess.check_output([compiler, '--plugins'], text=True)
-assert 'censorate' in listing and '.censorate' in listing and '.csv' in listing
+assert 'layout' in listing and 'censorate' in listing and '.censorate' in listing and '.csv' in listing
+
+assert subprocess.check_output([compiler,'--version'],text=True).startswith("ftlc 0.5.0 ")
+if platform.system()=='Linux':
+    # Both supported Linux architectures use ELF64 little endian. A static
+    # PIE has type ET_DYN and runs without an ELF interpreter (PT_INTERP).
+    elf=Path('build/analyze').read_bytes()
+    assert elf[:6]==bytes.fromhex('7f454c460201') and struct.unpack_from('<H',elf,16)[0]==3
+    start,=struct.unpack_from('<Q',elf,32)
+    size,count=struct.unpack_from('<HH',elf,54)
+    assert count and all(struct.unpack_from('<I',elf,start+n*size)[0]!=3 for n in range(count))
 
 with tempfile.TemporaryDirectory(dir='build') as tmp:
     base = Path(tmp)
@@ -31,6 +43,13 @@ int main() {
     cmd = [compiler, '-std=c++23','-I.', '--diagnostics-format=json', source, '-o', binary]
     subprocess.run(cmd, check=True)
     subprocess.run([binary], check=True)
+    drawing=(base/'probe.out/layout.svg').read_text()
+    for record in ['WireProbe','WireTcp','Cursor','Flow']:
+        assert '>'+record+'<' in drawing or '::'+record+'<' in drawing,record
+    bad=base/'oversize.cpp'
+    bad.write_text('struct [[layout::fits(4)]] State { unsigned a, b; }; int main(){}')
+    check=subprocess.run([compiler,'--diagnostics-format=json',bad,'-o',base/'bad'],capture_output=True,text=True)
+    assert check.returncode==1 and 'more than the 4' in check.stderr,check
     for row, problem in [('Bad 2 field 1 2', 'exceeds'), ('Bad 4 x 0 3', 'width'),
                          ('Bad 1 x 0 1 x 0 1', 'duplicate'), ('Probe 4 y 1 1', 'duplicate'),
                          ('Bad; 1 y 0 1', 'invalid')]:

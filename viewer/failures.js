@@ -2,31 +2,42 @@
 // and a small index. Never retain source rows, bytes or fields through a closure.
 const failureLimits=flowSpec.retention;
 function newHistory(captureId=null,source=''){
-  return {captureId,source,items:[],bytes:0,evicted:0,unverified:0,oversize:0};
+  return {captureId,source,incidents:new IncidentIndex(captureId),items:[],bytes:0,evicted:0,unverified:0,oversize:0};
 }
 let failures=newHistory(),failureLive=false,failureFocus=null;
-function retainFailure(anchor,find){
-  const {finding,evidence}=verifyExchange(anchor,find);
-  if(finding.status!=='failure'){failures.unverified++;return}
-  if(evidence.size>snapshotSpec.maxFrames){failures.oversize++;return}
+function observeExchange(anchor,find){
+  const {incidents:index}=failures;
+  index.tick(anchor);
+  const rule=flowRule(anchor),failure=rule.status==='failure';
+  if(!failure && (rule.status!=='success' || !index.watching(rule.layer)))return false;
+  const {finding,evidence,peer}=verifyExchange(anchor,find);
+  if(finding.status!==rule.status){if(failure)failures.unverified++;return failure}
+  if(evidence.size>snapshotSpec.maxFrames){if(failure)failures.oversize++;return failure}
   const packets=[...evidence].sort((a,b)=>a-b).map(find);
   const file=projectSnapshot(packets,failures,anchor.id,true);
-  // A possible DNS association on the SYN is outside the proof of refusal.
   for(const row of file.frames){
     if(row.op==='TCP_SYN'){row.related=0;row.additionalFrames=[]}
   }
   const body=JSON.stringify(file)+'\n',bytes=snapshotEncoder.encode(body).length;
   if(bytes>Math.min(failureLimits.maxBytes,snapshotSpec.maxBytes)){
-    failures.oversize++;return;
+    if(failure)failures.oversize++;
+    return failure;
   }
-  try{readSnapshot(file)}catch{failures.unverified++;return}
-  while(failures.items.length && (failures.items.length>=failureLimits.maxCases ||
-        failures.bytes+bytes>failureLimits.maxBytes)){
-    failures.bytes-=failures.items.pop().bytes;
+  try{readSnapshot(file)}catch{if(failure)failures.unverified++;return failure}
+  const free=()=>failureLimits.maxBytes-failures.bytes-index.retryBytes;
+  while(failure && failures.items.length && (failures.items.length>=failureLimits.maxCases || bytes>free())){
+    const old=failures.items.pop();
+    index.evict(old.focus);
+    failures.bytes-=old.bytes;
     failures.evicted++;
   }
-  failures.bytes+=bytes;
-  failures.items.unshift({focus:anchor.id,op:anchor.op,count:packets.length,body,bytes});
+  const request=anchor.op==='TCP_OPEN'?find(peer.related):peer;
+  const changed=index.observe(anchor,request,rule,packets,body,bytes,free());
+  if(failure){
+    failures.bytes+=bytes;
+    failures.items.unshift({focus:anchor.id,op:anchor.op,count:packets.length,body,bytes});
+  }
+  return changed;
 }
 function replaceHistory(action='Scanning this capture'){
   return !failures.items.length || confirm(action+' clears the current failure history. Save any cases you need first. Your manual pin is separate.');
@@ -34,11 +45,12 @@ function replaceHistory(action='Scanning this capture'){
 function beginFailureSession(captureId,enabled){
   failureLive=true;
   failures=newHistory(enabled?captureId:null,enabled?'Live capture':'');
-  failureFocus=null;
+  failureFocus=incidentFocus=null;
   refreshFailures();
 }
 function endFailureSession(){
   failureLive=false;
+  failures.incidents.previous=null;
   if(failures.source==='Live capture')failures.source='Stopped capture';
   refreshFailures();
 }
@@ -65,7 +77,17 @@ function refreshFailures(){
   for(const [id,count] of Object.entries({failureKept:n,failureEvicted:f.evicted,failureSkipped:f.unverified,failureLarge:f.oversize})){
     $(id).textContent=integer(count);
   }
-  $('failurePolicy').textContent=integer(f.bytes)+' B / 1 MiB · Latest '+failureLimits.maxCases+' cases in this tab. Redacted metadata only. No packet bytes, timestamps, addresses or paths. Save before closing.';
+  $('failurePolicy').textContent=integer(f.bytes+f.incidents.retryBytes)+' B / 1 MiB · Up to '+failureLimits.maxCases+' cases · Redacted, in memory only. '+(f.incidents.skippedRetries?integer(f.incidents.skippedRetries)+' retries over budget. ':'')+'Save before closing.';
+  $('byCase').setAttribute('aria-pressed',String(!incidentMode));
+  $('byIncident').setAttribute('aria-pressed',String(incidentMode));
+  $('byIncident').textContent='Incidents · '+f.incidents.groups.length;
+  $('casePane').hidden=$('openFailure').hidden=$('saveFailure').hidden=incidentMode;
+  $('incidentPane').hidden=$('saveIncident').hidden=!incidentMode;
+  $('showRetry').hidden=true;
+  if(incidentMode){
+    $('failureHelp').textContent='Grouped within '+(flowSpec.incidents.windowUs/1000000)+' s of the first failure. Select a row for its linked frames.';
+    renderIncidents(locked);
+  }
   const list=$('failureRows');
   const scroll=list.scrollTop,focused=list.contains(document.activeElement)?document.activeElement.dataset.focus:null;
   list.replaceChildren();
@@ -107,10 +129,12 @@ function refreshFailures(){
   }
 }
 function setupFailures(){
+  setupIncidents();
   const d=$('failureDialog');
   $('failures').onclick=()=>{
     stop();
-    failureFocus=null;
+    failureFocus=incidentFocus=null;
+    incidentMode=false;
     d.showModal();refreshFailures();$('failureRows').scrollTop=0;
   };
   $('failureRows').onclick=e=>{
@@ -119,7 +143,10 @@ function setupFailures(){
   };
   d.onclose=()=>{
     if(d.open)return;
-    failureFocus=null;
+    failureFocus=incidentFocus=null;
+    $('incidentSteps').replaceChildren();
+    $('incidentSelect').replaceChildren();
+    $('incidentId').textContent=$('retryDetail').textContent='';
     $('failureRows').replaceChildren();
     $('failureEvidence').replaceChildren();
     $('failureCitation').textContent=$('failureMode').textContent='';
@@ -128,13 +155,14 @@ function setupFailures(){
   $('scanFailures').onclick=()=>{
     if(failureLive || $('open').disabled || capture.snapshot || capture.header || !replaceHistory())return;
     failures=newHistory(capture.captureId,lab?'Demo':'File scan');
-    for(const p of rows)if(flowRule(p).status==='failure')retainFailure(p,lookup);
-    failureFocus=null;refreshFailures();$('failureRows').scrollTop=0;
+    for(const p of rows)observeExchange(p,lookup);
+    failures.incidents.previous=null;
+    failureFocus=incidentFocus=null;refreshFailures();$('failureRows').scrollTop=0;
   };
   $('clearFailures').onclick=()=>{
     if(!confirm('Clear the redacted history and counts in this tab? Live retention, a manual pin and downloaded files stay unchanged.'))return;
     failures=failureLive?newHistory(failures.captureId,failures.source):newHistory();
-    failureFocus=null;refreshFailures();
+    failureFocus=incidentFocus=null;refreshFailures();
   };
   $('openFailure').onclick=()=>{
     const item=chosenFailure();

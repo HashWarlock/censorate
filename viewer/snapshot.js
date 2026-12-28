@@ -2,7 +2,8 @@
 // references to the rolling window, packet buffers, source name or URL.
 function snapshotRules(schema){
   const {properties:p,$defs:d}=schema;
-  return {schema:p.schema.const,decoder:p.decoder.default,versions:p.decoder.enum,ftlc:p.ftlc.const,
+  return {schema:p.schema.const,decoder:p.decoder.default,versions:p.decoder.enum,ftlc:p.ftlc.default,compilers:p.ftlc.enum,
+    compilerVersion:revision=>schema['x-ftlcVersions'][revision],
     maxBytes:schema['x-maxBytes'],maxFrames:p.frames.maxItems,layers:d.layerName.enum,
     titles:Object.fromEntries(d.operation.oneOf.map(item=>[item.const,item.title]))};
 }
@@ -28,7 +29,7 @@ function readSnapshot(file){
   shape(file,7);
   const {captureId,mode,focus,frames}=file;
   const safe=mode==='redacted';
-  checkSnapshot(file.schema===spec.schema && spec.versions.includes(file.decoder) && file.ftlc===spec.ftlc &&
+  checkSnapshot(file.schema===spec.schema && spec.versions.includes(file.decoder) && spec.compilers.includes(file.ftlc) &&
     (safe||mode==='details') && typeof captureId==='string' && /^[0-9a-f]{32}$/.test(captureId) &&
     number(focus) && Array.isArray(frames) && frames.length && frames.length<=spec.maxFrames);
   const included=new Map();
@@ -71,7 +72,7 @@ function readSnapshot(file){
     checkSnapshot(needed.delete(records[i].id));
     for(const ref of references(records[i]))needed.add(ref);
   }
-  return {captureId,focus,decoder:file.decoder,snapshot:mode,rows:records,missingFrames:[...needed].sort((a,b)=>a-b),
+  return {captureId,focus,decoder:file.decoder,ftlc:file.ftlc,snapshot:mode,rows:records,missingFrames:[...needed].sort((a,b)=>a-b),
     name:'Snapshot '+pad(focus),format:mode.toUpperCase(),link:'Metadata'};
 }
 
@@ -90,7 +91,7 @@ function projectSnapshot(packets,source,focus,safe){
     return row;
   });
   const {schema,decoder,ftlc}=snapshotSpec;
-  const file={schema,decoder:source.decoder??decoder,ftlc,captureId:source.captureId,focus,mode:safe?'redacted':'details',frames};
+  const file={schema,decoder:source.decoder??decoder,ftlc:source.ftlc??ftlc,captureId:source.captureId,focus,mode:safe?'redacted':'details',frames};
   return file;
 }
 

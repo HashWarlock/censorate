@@ -1,5 +1,5 @@
 Package: censorate
-Version: 0.8.0~beta1
+Version: 0.9.0~beta1
 Architecture: amd64
 Section: net
 Priority: optional

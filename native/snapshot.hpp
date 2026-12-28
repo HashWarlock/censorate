@@ -51,7 +51,8 @@ inline void load_snapshot(Json file, Window& window) {
 
     require(file.is_object() && file.size()==7);
     require(std::ranges::contains(props.at("decoder").at("enum"),file.at("decoder")));
-    for (auto key:{"schema","ftlc"}) require(file.at(key)==props.at(key).at("const"));
+    require(file.at("schema")==props.at("schema").at("const"));
+    require(std::ranges::contains(props.at("ftlc").at("enum"),file.at("ftlc")));
     const string capture=file.at("captureId");
     require(capture.size()==32 && capture.find_first_not_of("0123456789abcdef")==string::npos);
     const unsigned focus=number(file.at("focus"));

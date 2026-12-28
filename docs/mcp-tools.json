@@ -213,6 +213,45 @@
         "destructiveHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "incident_list",
+      "description": "List observed groups of linked failures in the opt-in history, latest activity first. Counts cover retained failures and distinct failed flows. A later matched retry is a limited recovery signal. No tool changes capture.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "incident_get",
+      "description": "Read one incident by exact id from incident_list. Returns retained response citations for failure_get, elapsed intervals and an optional redacted retry snapshot. No raw addresses, paths, payload or wall clock.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52,
+            "description": "Exact incident ID returned by incident_list in this process."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }

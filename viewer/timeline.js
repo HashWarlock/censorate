@@ -30,9 +30,13 @@ function flowCitation(id){
 function verifyExchange(anchor,find){
   const rule=flowRule(anchor),peer=find(anchor.related);
   const layer=p=>p.layers.some(l=>l.name===rule.layer && l.n>0);
-  const match=rule.matches && anchor.flow && peer && peer.flow===anchor.flow && rule.matches.includes(peer.op)
+  let match=rule.matches && anchor.flow && peer && peer.flow===anchor.flow && rule.matches.includes(peer.op)
     && anchor.src && anchor.dst && anchor.src!==anchor.dst && peer.src===anchor.dst && peer.dst===anchor.src
     && layer(peer) && layer(anchor);
+  if(match && anchor.op==='TCP_OPEN'){
+    const syn=find(peer.related);
+    match=syn && syn.op==='TCP_SYN' && syn.src===anchor.src && syn.dst===anchor.dst && layer(syn);
+  }
   const todo=[anchor.id],evidence=new Set(),missing=new Set();
   let conflict=false;
   while(todo.length){

@@ -100,7 +100,13 @@ struct Packet {
         return line+"}";
     }
 };
-struct Cursor { uint32_t next=0; bool started=false; uint64_t until=0; };
+// Limit fixed decoder state per direction and per flow. Heap payloads have separate bounds.
+#ifdef CENSORATE_PORTABLE
+#define CENSORATE_FITS(bytes)
+#else
+#define CENSORATE_FITS(bytes) [[layout::fits(bytes)]]
+#endif
+struct CENSORATE_FITS(16) Cursor { uint32_t next=0; bool started=false; uint64_t until=0; };
 struct Pending {
     string data, present;
     vector<unsigned> frames;
@@ -111,7 +117,7 @@ struct HttpRequest {
     unsigned frame;
     string resource;
 };
-struct Flow {
+struct CENSORATE_FITS(192) Flow {
     uint64_t last=0;
     string origin, qname, host;
     vector<HttpRequest> requests;
@@ -126,6 +132,7 @@ struct Flow {
         ambiguous=true;
     }
 };
+#undef CENSORATE_FITS
 struct Answer { string name; unsigned frame; uint64_t until; };
 class Decoder {
     map<string,Flow> flows;

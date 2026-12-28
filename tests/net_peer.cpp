@@ -62,7 +62,7 @@ static void serve() {
     int bytes=4*1024*1024;
     check(!setsockopt(udp,SOL_SOCKET,SO_RCVBUF,&bytes,sizeof bytes));
     pollfd p[]={{udp,POLLIN,0},{tcp,POLLIN,0}};
-    uint32_t received=0,expected=0,gaps=0;
+    uint32_t received=0,expected=0,gaps=0,receipts=0;
     std::cout<<"ready"<<std::endl;
     for (;;) {
         check(poll(p,2,-1)>0);
@@ -82,8 +82,14 @@ static void serve() {
             check(conn>=0);
             auto request=read_headers(conn);
             string status=request.starts_with("GET /missing ")?"404 Not Found":"200 OK";
+            string body;
+            if (request.starts_with("GET /v2/receipts/1042 ")) {
+                if (++receipts<=3) status="503 Service Unavailable";
+                else body=R"({"order":"1042","receipt":"issued"})";
+            }
             write_all(conn,"HTTP/1.1 "+status+"\r\nX-Counts: "+std::to_string(received)+" "+
-                      std::to_string(gaps)+"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                      std::to_string(gaps)+"\r\nContent-Length: "+std::to_string(body.size())+
+                      "\r\nConnection: close\r\n\r\n"+body);
             if (request.starts_with("GET /counts ")) received=expected=gaps=0;
             close(conn);
         }
@@ -121,9 +127,36 @@ int main(int argc,char** argv) {
             std::cout<<std::setprecision(12)<<total<<" "<<std::chrono::duration<double>(Clock::now()-start).count()<<"\n";
             close(fd);
         } else {
-            check(mode=="http" || mode=="counts");
+            bool incident=mode=="receipt" || mode=="health";
+            check(mode=="http" || mode=="counts" || incident);
+            if (incident) {
+                in_addr a{};
+                check(inet_pton(AF_INET,argv[2],&a)==1);
+                auto ip=ntohl(a.s_addr);
+                check(ip>>24==10 || ip>>20==0xac1 || ip>>16==0xc0a8);
+            }
             int fd=endpoint(false,argv[2]),on=1;
             check(!setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&on,sizeof on));
+            if (incident) {
+                if (mode=="receipt") {
+                    write_all(fd,"GET /v2/");
+                    std::this_thread::sleep_for(45ms);
+                    write_all(fd,"receipts/");
+                    std::this_thread::sleep_for(45ms);
+                    write_all(fd,"1042 HTTP/1.1\r\nHost: tickets.test\r\n\r\n");
+                } else write_all(fd,"GET /health HTTP/1.1\r\nHost: tickets.test\r\n\r\n");
+                auto msg=read_headers(fd);
+                char buf[512];
+                while (true) {
+                    auto n=recv(fd,buf,sizeof buf,0);
+                    check(n>=0 && msg.size()<4096);
+                    if (!n) break;
+                    msg.append(buf,n);
+                }
+                close(fd);
+                std::cout<<msg.substr(0,msg.find("\r\n"))<<'\n'<<msg.substr(msg.find("\r\n\r\n")+4)<<'\n';
+                return 0;
+            }
             if (mode=="http") {
                 write_all(fd,"GET /");
                 std::this_thread::sleep_for(45ms);

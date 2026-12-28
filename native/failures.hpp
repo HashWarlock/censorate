@@ -1,14 +1,15 @@
 #pragma once
-#include "timeline.hpp"
+#include "incidents.hpp"
 #include <deque>
 
 namespace app {
 // A retained case owns only a compact v1 redacted file and a small index.
-// No references into events, packet text, endpoints or clock values survive.
+// No retained case references source events, packet text or endpoints.
 class FailureHistory {
     struct Case {
         string id, op, bytes;
         size_t frames;
+        unsigned focus;
     };
     std::deque<Case> cases;
     const string capture;
@@ -16,14 +17,19 @@ class FailureHistory {
     const Json& limits=timeline::table().spec.at("retention");
     size_t bytes=0, evicted=0, unverified=0, oversize=0;
 
+    IncidentIndex incidents;
 public:
-    explicit FailureHistory(string id):capture(std::move(id)) {}
+    Json incident_get(const string& id) const { return incidents.get(id); }
+    explicit FailureHistory(string id):capture(std::move(id)),incidents(capture) {}
+    Json incident_list() const { return incidents.list(); }
     // Only a contiguous native decode calls observe. Never import or
     // reinterpret a reported snapshot as a freshly observed failure.
     void observe(const auto& window) {
         const Json& focus=window.back()->data;
         const auto& rule=timeline::table().get(focus);
-        if (rule.at("status")!="failure") return;
+        incidents.clock(focus.at("us"),focus.at("id"));
+        bool failure=rule.at("status")=="failure";
+        if (!failure && (rule.at("status")!="success" || !incidents.watching(rule.at("layer")))) return;
         const Json& first=window.front()->data;
         unsigned start=first.at("id");
         auto find=[&](unsigned id)->const Json* {
@@ -31,18 +37,23 @@ public:
             const Json& p=window[id-start]->data;
             return p.at("id")==id?&p:nullptr;
         };
-        if (!timeline::matches(rule,focus,find(focus.at("related")))) {
-            ++unverified;
+        const Json* peer=find(focus.at("related"));
+        if (!timeline::matches(rule,focus,peer)) {
+            if (failure) ++unverified;
             return;
         }
         const auto evidence=timeline::collect(focus,find);
         if (evidence.conflict || !evidence.missing.empty()) {
-            ++unverified;
+            if (failure) ++unverified;
             return;
+        }
+        if (focus.at("op")=="TCP_OPEN") {
+            peer=find(peer->at("related"));
+            if (!timeline::opening_syn(focus,peer)) return;
         }
         const auto& props=spec.at("properties");
         if (evidence.ids.size()>props.at("frames").at("maxItems")) {
-            ++oversize;
+            if (failure) ++oversize;
             return;
         }
 
@@ -69,21 +80,29 @@ public:
             frames.push_back(std::move(row));
         }
         Json file={{"schema",props.at("schema").at("const")},{"decoder",props.at("decoder").at("default")},
-                   {"ftlc",props.at("ftlc").at("const")},{"captureId",capture},{"mode","redacted"},
+                   {"ftlc",props.at("ftlc").at("default")},{"captureId",capture},{"mode","redacted"},
                    {"focus",focus.at("id")},{"frames",std::move(frames)}};
         string body=file.dump()+"\n";
         if (body.size()>limits.at("maxBytes") || body.size()>spec.at("x-maxBytes")) {
-            ++oversize;
+            if (failure) ++oversize;
             return;
         }
-        while (!cases.empty() && (cases.size()>=limits.at("maxCases") ||
-                                  bytes+body.size()>limits.at("maxBytes"))) {
+        size_t limit=limits.at("maxBytes");
+        while (failure && !cases.empty() && (cases.size()>=limits.at("maxCases") ||
+                                              bytes+incidents.bytes()+body.size()>limit)) {
+            incidents.evict(cases.front().focus);
             bytes-=cases.front().bytes.size();
             cases.pop_front();
             ++evicted;
         }
-        bytes+=body.size();
-        cases.push_back({capture+"#"+focus.at("id").dump(),focus.at("op"),std::move(body),evidence.ids.size()});
+        unsigned firstFrame=*evidence.ids.begin();
+        incidents.observe(focus,*peer,rule,firstFrame,incidents.timed(firstFrame),body,
+                          limit-bytes-incidents.bytes());
+        if (failure) {
+            bytes+=body.size();
+            cases.push_back({capture+"#"+focus.at("id").dump(),focus.at("op"),
+                             std::move(body),evidence.ids.size(),focus.at("id")});
+        }
     }
 
     Json list() const {

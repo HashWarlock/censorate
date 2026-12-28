@@ -157,7 +157,12 @@ public:
     Json query(const string& name, const Json& args) {
         // No per-query graph construction holds up a live reader.
         std::unique_lock guard(mutex);
-        if (name=="failure_list") {
+        if (name=="incident_get") {
+            if (!history) throw Error("Failure retention is off for this session.");
+            return history->incident_get(args.at("id"));
+        }
+        if (name=="incident_list" || name=="failure_list") {
+            if (history && name=="incident_list") return history->incident_list();
             if (history) return history->list();
             return {{"enabled",false},{"items",Json::array()}};
         }

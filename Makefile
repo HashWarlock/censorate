@@ -16,7 +16,7 @@ build/ftlc-censorate: $(PLUGIN) | build
 build/ftlc-censorate-wasm: $(PLUGIN) build/ftlc-censorate | build
 	sh plugin/build.sh "$(FTLC_DIR)" wasm
 build/analyze: $(SOURCES) build/ftlc-censorate
-	build/ftlc-censorate $(FLAGS) analyzer.cpp -o $@
+	build/ftlc-censorate $(FLAGS) $(if $(filter Linux,$(shell uname -s)),-pie) analyzer.cpp -o $@
 build/intents.inc: intents.csv | build
 	python3 -c 'import csv,json; [print("{"+",".join(map(json.dumps,row.values()))+"},") for row in csv.DictReader(open("intents.csv"))]' > $@
 build/wire.inc: plugin/censorate.cpp wire.censorate | build
@@ -50,7 +50,7 @@ build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@
@@ -74,9 +74,23 @@ native-install-test: dist-deb dist-native
 native-deb-device: dist-deb dist-native build/net-peer
 	python3 tests/install.py --device
 
-CROSS_TARGETS = x64-windows a64-macos
+CROSS_TARGETS = x64-windows a64-macos a64-linux
 $(addprefix build/ftlc-censorate-,$(CROSS_TARGETS)): build/ftlc-censorate-%: $(PLUGIN) build/ftlc-censorate | build
 	sh plugin/build.sh "$(FTLC_DIR)" "$*"
+
+# Experimental Linux/ARM64 decoder only. No live-device helper is cross-built.
+QEMU_AARCH64 ?= qemu-aarch64
+.PHONY: decoder-arm64 check-arm64
+decoder-arm64: build/a64-linux/analyze
+build/a64-linux/analyze: $(SOURCES) build/ftlc-censorate-a64-linux
+	mkdir -p $(@D)
+	build/ftlc-censorate-a64-linux $(FLAGS) -pie analyzer.cpp -o $@
+check-arm64: decoder-arm64 build/analyze
+	$(QEMU_AARCH64) -cpu cortex-a53 build/a64-linux/analyze sample/traffic.pcap > build/a64-linux/traffic.jsonl
+	cmp sample/events.jsonl build/a64-linux/traffic.jsonl
+	$(QEMU_AARCH64) -cpu cortex-a72 build/a64-linux/analyze sample/streams.pcap > build/a64-linux/streams.jsonl
+	build/analyze sample/streams.pcap > build/streams-native.jsonl
+	cmp build/streams-native.jsonl build/a64-linux/streams.jsonl
 
 .PHONY: cross-windows cross-macos
 cross-windows: build/ftlc-censorate-x64-windows build/deps/httplib.h
@@ -114,3 +128,7 @@ native-soak: dist-native build/net-peer
 .PHONY: native-retention
 native-retention: dist-native build/net-peer build/ui-poll
 	python3 tests/retention.py --seconds $(SECONDS_PER_TRIAL)
+
+.PHONY: native-incidents
+native-incidents: dist-native build/net-peer build/ui-poll
+	python3 tests/incidents.py --record

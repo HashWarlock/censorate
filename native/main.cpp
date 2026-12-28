@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.8 beta 1\n"
+    "Censorate 0.9 beta 1\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate doctor                  Check local files and permissions offline\n"
@@ -23,7 +23,7 @@ static constexpr char usage[] =
     "  censorate profile --live DEVICE [--seconds 10] [--scope FILTER] [--progress]\n"
     "  censorate analyze [FILE|-]        FTLC decoder to JSON lines\n"
     "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
-    "      [--keep-failures]             Retain redacted failures in memory for PCAP or live\n"
+    "      [--keep-failures]             Track failures and related retries for PCAP or live\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
 

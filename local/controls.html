@@ -6,7 +6,7 @@
     <option value="all">All traffic</option><option value="tcp">TCP</option>
     <option value="udp">UDP</option><option value="dns">DNS · port 53</option><option value="icmp">ICMP / v6</option>
   </select>
-  <label id="keepLabel" title="Keep redacted, verified failures in memory even while the live display is held. Review them in Failures."><input id="keepFailures" type="checkbox" autocomplete="off">Keep failures</label>
+  <label id="keepLabel" title="Group linked failures and successful retries in memory. View redacted evidence under Failures."><input id="keepFailures" type="checkbox" autocomplete="off">Keep failures</label>
   <button id="toggle" disabled>▶ Start capture</button>
   <div class="meterline"><b id="state">○ IDLE</b><span id="totals"></span></div>
   <button id="download" hidden title="Save all retained packets in this view, including raw payloads">↓ Save PCAP</button>

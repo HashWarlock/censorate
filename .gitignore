@@ -1,5 +1,6 @@
 # Generated builds, packages, offline viewers and recordings
 /build/
+/viewer/analyze.wasm.out/
 /preview/
 /live-demo/
 /Censorate.html

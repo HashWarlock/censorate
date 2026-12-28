@@ -52,6 +52,7 @@ def browser_test(p):
         assert p.evaluate('rows.map(({slot,offset,wire,untimed,...r})=>r)')==expected
         assert p.evaluate('rows.map(r=>Array.from({length:r.size},(_,i)=>hexByte(r,i)).join(""))')==[f.hex() for _,f in frames]
     assert p.evaluate('lab && current.id===6')
+    assert 'FTLC 0.5.0' in p.inner_text('#foot')
     p.screenshot(path='build/tui.png',full_page=True)
     with p.expect_file_chooser() as dialog:
         p.locator('#open').click()
@@ -285,13 +286,17 @@ def browser_test(p):
     p.click('#timeline')
     assert 'Unavailable #003' in p.inner_text('#art')
     assert p.evaluate("flowReport(current).diagnosis.status==='incomplete'")
-    old={**safe,'decoder':'0.5.0'}
+    assert safe['ftlc']==Path('plugin/ftlc.rev').read_text().strip()
+    old={**safe,'decoder':'0.5.0','ftlc':'2233c5577e30965c7735b2ea15bb3e5c34c0a0a5'}
+    old_compiler=old['ftlc']
     imported(old)
     assert p.evaluate("current.id===5 && flowReport(current).diagnosis.status==='failure'")
     assert p.evaluate("makePin().redacted.view.decoder==='0.5.0'")
+    assert p.evaluate("makePin().redacted.view.ftlc")==old['ftlc']
+    assert 'FTLC 0.4.24' in p.inner_text('#foot')
     p.click('#timeline')
     imported(missing)
-    for item in [{**safe,'schema':'v9'},{**safe,'frames':list(reversed(safe['frames']))},
+    for item in [{**safe,'ftlc':'0'*40},{**safe,'schema':'v9'},{**safe,'frames':list(reversed(safe['frames']))},
                  {**safe,'name':'bad'},{**safe,'mode':'details'},{**safe,'focus':4}]:
         imported(item)
         assert p.locator('#notice.error').is_visible()
@@ -394,6 +399,75 @@ def browser_test(p):
     p.click('#closeFailures')
     p.click('#reset')
     print('Opt-in scan, native parity, snapshot export, consent and both retention bounds OK')
+
+    from test_incidents import scenarios,pair
+    initial=pair(52001,503)+pair(52002,503)
+    discontinuity=bytearray(encode([initial[0],packet(b'x',udp=True),*initial[1:]],1000))
+    at=24+16+len(initial[0])
+    discontinuity[at:at+4]=pack('<I',4000000000)
+    load('discontinuity.pcap',bytes(discontinuity))
+    p.click('#failures')
+    p.click('#scanFailures')
+    assert p.evaluate('failures.incidents.list().items.map(g=>g.spanUs)')==[0,None]
+    p.click('#clearFailures')
+    p.click('#closeFailures')
+    content=encode(scenarios(),1000)
+    tmp=Path('build/incidents-test.pcap')
+    tmp.write_bytes(content)
+    load('incidents.pcap',content)
+    p.click('#failures')
+    p.click('#scanFailures')
+    p.click('#byIncident')
+    assert p.inner_text('#incidentLayer').startswith('TCP')
+    with failure_session('--pcap',str(tmp)) as call:
+        native_list=call('incident_list')['result']['structuredContent']
+        ui_list=p.evaluate('failures.incidents.list()')
+        old=native_list['items'][0]['id'].split('#')[0]
+        new=ui_list['items'][0]['id'].split('#')[0]
+        assert json.loads(json.dumps(native_list).replace(old,new))==ui_list
+        for group in native_list['items']:
+            p.select_option('#incidentSelect',value=group['id'].replace(old,new))
+            want=call('incident_get',id=group['id'])['result']['structuredContent']
+            assert p.evaluate('selectedIncident()')==json.loads(json.dumps(want).replace(old,new))
+    for width in (320,390,1180):
+        p.set_viewport_size(dict(width=width,height=720))
+        assert p.evaluate("$('failureDialog').scrollWidth<=$('failureDialog').clientWidth")
+    assert p.locator('#incidentSteps button').count()==2
+    p.locator('#incidentSteps button').first.click()
+    assert p.evaluate('chosenFailure().focus===4')
+    p.click('#byIncident')
+    with p.expect_download() as dl:
+        p.click('#saveIncident')
+    doc=json.loads(dl.value.path().read_text())
+    assert [c['focus'] for c in doc['cases']]==[4,8]
+    assert doc['incident']['recovery']['snapshot']['focus']==14
+    assert not any(secret in json.dumps(doc) for secret in ['192.0.2.', 'receipts', '1042 HTTP','ticket.test'])
+    p.click('#showRetry')
+    assert p.evaluate("current.id===14 && capture.snapshot==='redacted' && flowReport(current).diagnosis.status==='success'")
+    for corrupt in [dict(status='no_success_observed'),dict(flowCount=15),dict(spanUs=42)]:
+        bad=dict(doc,incident=dict(doc['incident'],**corrupt))
+        load('invalid-incident.json',json.dumps(bad).encode(),False)
+        assert p.evaluate("current.id===14 && failures.source==='File scan'")
+    broken=json.loads(json.dumps(doc))
+    broken['cases'][0]['ftlc']=old_compiler
+    load('invalid-provenance.json',json.dumps(broken).encode(),False)
+    broken=json.loads(json.dumps(doc))
+    broken['cases'][0]['frames'][0]['src']='private'
+    load('invalid-case.json',json.dumps(broken).encode(),False)
+    p.locator('#file').set_input_files(dict(name='saved-incident.json',mimeType='application/json',
+                                           buffer=json.dumps(doc).encode()))
+    until("!pending && $('failureDialog').open && incidentMode")
+    assert p.evaluate('selectedIncident()')==doc['incident']
+    assert 'Reported grouping' in p.inner_text('#incidentCaution')
+    p.click('#showRetry')
+    assert p.evaluate("current.id===14 && capture.snapshot==='redacted'")
+    p.click('#timeline')
+    p.click('#reset')
+    p.click('#failures')
+    p.click('#clearFailures')
+    assert p.evaluate('!failures.incidents.groups.length')
+    p.click('#closeFailures')
+    print('All three incident layers agree with native MCP, with linked retries, report, selection and clear OK')
     for width,height in [(1280,720),(390,844),(320,720)]:
         p.set_viewport_size(dict(width=width,height=height))
         assert p.evaluate('document.documentElement.scrollWidth')<=width

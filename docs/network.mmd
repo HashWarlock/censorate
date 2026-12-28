@@ -14,12 +14,17 @@ flowchart LR
     cli --> window[Bounded event window]
     window --> tools[C++ read-only packet MCP]
     wasm -->|Opt in| local[Redacted cases in this tab]
+    local --> groups[Group failed flows and one retry]
+    groups --> ui
+    ui -->|Explicit export| incident[Redacted incident report]
+    incident -->|Review as reported| ui
     local --> ui
     ui -->|Explicit export| saved[Snapshot v1]
     saved -->|Open| ui
     saved -->|Operator selects file| tools
     window -->|Opt in| cases[Redacted cases in this process]
     cases -->|Read by citation| tools
+    cases -->|Incident list and detail| tools
     tools <-->|stdio| agent[Agent]
     catalog[Git development records] --> index[Local Hashstack index]
     index <-->|Separate stdio server| agent

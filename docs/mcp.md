@@ -57,9 +57,19 @@ For the fixture set `args` to `["mcp","--keep-failures"]`. The same launcher fla
 
 Regular graph and timeline queries still use the current packet window. Enabling history leaves the original graph's disclosure policy unchanged. Its packet details may contain sensitive fields. History retains the latest 32 qualifying exchanges within 1 MiB of serialized redacted metadata. Closing the server discards that history.
 
+## Follow an incident across flows
+
+Start `./bin/censorate mcp --keep-failures --pcap /absolute/path/Incident.pcap`. For an interactive session use the same flags with `--live DEVICE` in place of `--pcap FILE`. The operator must authorize the interface first.
+
+1. Call `incident_list` with `{}`. Results are ordered by latest activity. When enabled, `windowUs` is 60,000,000. Add `retryBytes` to `failure_list.bytes` for total serialized history usage. `skippedRetries` counts otherwise matching retries that did not fit.
+2. Call `incident_get` with the exact returned `id`. The format is `captureId#iN` where N is the first original failure frame. The ID remains stable if that frame rotates out. `partial` marks a group whose earlier cases have expired. Counts and `spanUs` cover retained failures. `lastFrame` includes a matching successful retry when present.
+3. Pass any `events[].id` to `failure_get` for the exchange evidence. An event's `elapsedUs` is relative to the first retained failure. Untimed observations stand alone with null intervals. A `retry_succeeded` result also has `recovery.elapsedUs` and `recovery.snapshot`. That snapshot is a successful exchange, outside `failure_list`. A `no_success_observed` result has no matching retained success and `recovery` is null.
+
+Verify the [matching limits](failures.md#follow-an-incident) before interpreting a recovery. Use the same server process for all calls. The viewer and MCP assign independent capture IDs. The viewer can open a grouped report. For `--snapshot` use one v1 snapshot from it.
+
 ## Review a viewer pin
 
-In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The eight read-only tools do not accept a path, device or capture filter.
+In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The ten read-only tools do not accept a path, device or capture filter.
 
 Use `capture_summary` to inspect `snapshot.focusCitation`, `snapshot.mode` and `snapshot.missingFrames`. Pass the focus citation to `memory_get` and `memory_neighbors` as `id`. Each packet includes a capture-scoped citation and retains its original frame ID. Check `missingFrame` before attributing a result to a request. Redacted peer aliases and operation labels cannot recover a private path or address. A versioned snapshot is an operator-provided report. See [the snapshot guide](snapshots.md).
 

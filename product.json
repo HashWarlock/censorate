@@ -2,17 +2,17 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-28T18:22:05.866Z",
+    "lastGenerated": "2026-12-28T19:30:18.575Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
-      "https://github.com/rysana-os/ftlc/tree/2233c5577e30965c7735b2ea15bb3e5c34c0a0a5"
+      "https://github.com/rysana-os/ftlc/tree/cc98f0da2cf7b166fa86f9a00ac3aade85117304"
     ],
-    "digest": "sha256:26eb63070bd94fc2e3ad0ccb496ca33b3d0ae7158aeefdadb2c67d8c20ba691e"
+    "digest": "sha256:0c91fc782844e41bcbb0e21b14bd09c0091c5f05d24863826adce274477ba359"
   },
   "identity": {
     "name": "Censorate",
     "aliases": [],
-    "description": "Inspect packets, diagnose failed exchanges and preserve linked evidence after the live window rotates.",
+    "description": "Inspect packets, correlate failed exchanges across flows and preserve evidence of later retries.",
     "source": "manual"
   },
   "classification": {
@@ -68,7 +68,7 @@
       "name": "Viewer",
       "kind": "Local application",
       "language": "C++23 and JavaScript",
-      "description": "Inspect packet bytes, trace flow timelines, pin evidence and optionally retain redacted failures in the local FTLC WebAssembly viewer.",
+      "description": "Inspect packet bytes, trace flow timelines, pin evidence and optionally group failures with successful retries in the local FTLC WebAssembly viewer.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -79,7 +79,7 @@
       "name": "Packet graph",
       "kind": "MCP server",
       "language": "C++23",
-      "description": "Query packets, timelines, saved snapshots and optional failure history by original citation in a read-only native session.",
+      "description": "Query packets, timelines, saved snapshots and optional incidents and failure history by citation in a read-only native session.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -120,7 +120,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations and retained failures in memory."
+        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations, failed exchanges and matching retries in memory."
       }
     ],
     "consumes": []
@@ -128,7 +128,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 10,
+    "count": 12,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -147,9 +147,9 @@
   "technology": [
     {
       "name": "FTLC",
-      "version": "0.4.24",
+      "version": "0.5.0",
       "pinFile": "plugin/ftlc.rev",
-      "pinHash": "sha256:51091b56a783ea245e78288bc2fd85610c5d62e93e3e060c3ede7c97557cff0b"
+      "pinHash": "sha256:160145f570b7cb44edf5a89d5e2e727e31577743a1dea464c156ae359907ea41"
     },
     {
       "name": "cpp-httplib",
@@ -186,9 +186,15 @@
     },
     {
       "name": "Failure history",
-      "description": "Verified linked failure responses and their required earlier frames in redacted v1 format.",
+      "description": "Redacted v1 cases, temporary matching tags, elapsed intervals and a linked retry per incident.",
       "classification": "Sensitive metadata",
-      "retention": "Opt-in per viewer tab or MCP session. Oldest cases expire at 32 cases or 1 MiB of serialized observations. No automatic file writes."
+      "retention": "Opt-in per viewer tab or MCP session. Up to 32 failures and 1 MiB of serialized snapshots including retries. Expire the oldest cases first. Only explicit downloads persist."
+    },
+    {
+      "name": "Incident report",
+      "description": "Reported grouping of redacted exchanges, relative intervals and original citations. Target fields and local tags are omitted.",
+      "classification": "Sensitive metadata",
+      "retention": "Optional viewer export controlled by the operator. Reopened reports never seed matching in a live session."
     },
     {
       "name": "Investigation snapshot",

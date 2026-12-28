@@ -75,7 +75,7 @@ function update(s,force=false){
     filter();
   }
   $('play').disabled=false;
-  $('foot').textContent='FTLC / WASM  ·  '+integer(rows.length)+' retained  ·  '+integer(byFlow.size)+' flows  ·  '+integer(s.evicted)+' rotated out';
+  $('foot').textContent='FTLC '+snapshotSpec.compilerVersion(snapshotSpec.ftlc)+' / WASM  ·  '+integer(rows.length)+' retained  ·  '+integer(byFlow.size)+' flows  ·  '+integer(s.evicted)+' rotated out';
 }
 function hold(){
   const s=active;
@@ -101,10 +101,7 @@ function ingest(s,data){
     s.packets.push(p);
     while(s.packets.length-cut>maxFrames || s.bytes>maxRecordBytes)
       s.bytes-=s.packets[cut++].record.length;
-    if(s.keep && flowRule(p).status==='failure'){
-      retainFailure(p,find);
-      changed=true;
-    }
+    if(s.keep && observeExchange(p,find))changed=true;
   }
   if(changed)refreshFailures();
   if(cut){s.evicted+=cut;s.packets.splice(0,cut)}

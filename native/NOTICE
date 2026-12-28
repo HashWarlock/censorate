@@ -1,4 +1,7 @@
-Censorate native host includes code from the following MIT-licensed projects.
+Censorate includes code from the following MIT-licensed projects.
+
+FTLC 0.5.0 (https://github.com/rysana-os/ftlc)
+Copyright (c) 2026 Rysana, Inc.
 
 cpp-httplib 0.72.0 (https://github.com/yhirose/cpp-httplib)
 Copyright (c) 2017 yhirose

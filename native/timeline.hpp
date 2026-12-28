@@ -49,6 +49,11 @@ inline bool matches(const Json& rule,const Json& anchor,const Json* peer) {
         has_layer(*peer,rule.at("layer")) && has_layer(anchor,rule.at("layer"));
 }
 
+inline bool opening_syn(const Json& ack,const Json* syn) {
+    return syn && syn->at("op")=="TCP_SYN" && syn->at("src")==ack.at("src")
+        && syn->at("dst")==ack.at("dst") && has_layer(*syn,"TCP");
+}
+
 struct Evidence {
     std::set<unsigned> ids,missing;
     bool conflict=false;
@@ -129,7 +134,10 @@ inline Json report(const auto& events, const Json& args, bool list, bool rotated
     const auto& rule=rules.get(anchor);
     const bool paired=rule.contains("matches");
     const auto* peer=find(anchor.at("related"));
-    const bool match=matches(rule,anchor,peer);
+    bool match=matches(rule,anchor,peer);
+    if (match && anchor.at("op")=="TCP_OPEN") {
+        match=opening_syn(anchor,find(peer->at("related")));
+    }
     const auto [evidence,missing,conflict]=collect(anchor,find);
     const Json& finding=!missing.empty()?rules.spec.at("gap"):
         (conflict || (paired && !match))?rules.spec.at("unpaired"):rule;

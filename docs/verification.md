@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-08-beta-1) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-09-beta-1) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -203,3 +203,36 @@ Both readers recovered the same four operations in order. The separate captures 
 See the [aggregate measurements](../sample/delayed-review.json). Repeat with `make native-retention SECONDS_PER_TRIAL=180`. The 34 automated tests and browser checks also covered unpaired responses, expired requests, pipeline ordering, redaction, a held display, separate manual pins, count and byte limits and scope enforcement. The demo's three cases matched across both readers after accounting for independent capture IDs. This run tested one failure followed by unrelated traffic at 4,000 datagrams per second. A burst of qualifying failures can fill the history much sooner. No physical NIC was tested.
 
 The Linux ZIP matched the Debian payload. In a disposable install, capture started disabled. The group permission, denial for another user, live capture, export, replay and removal checks passed. A separate virtual device run decoded all 120,000 steady datagrams and all 8,000 datagrams in each of three burst trials. Windows x64 and macOS arm64 previews were cross-compiled on Linux and checked for the target format. Execution on those systems is unverified.
+
+## Censorate 0.9 beta 1 and FTLC 0.5.0
+
+The [compiler review](decisions/ADR-0012-ftlc-050.md) covers the upgrade from 0.4.24. The custom compiler listed `censorate`, `csv` and `layout`. On Linux x86-64 and WASI the generated layout report showed 184 bytes of inline state per flow, 16 per TCP cursor and 24 for six decoded TCP integers. The Linux executable was static PIE. The negative size test failed compilation as expected. Both snapshot readers accepted the previous pin and rejected an unknown revision.
+
+### Three tries, one receipt
+
+The 0.5.0 recording used the packaged browser viewer and an independent stdio agent on an isolated virtual Ethernet link. The 81-frame PCAP came from the viewer. The agent saw its own frame numbers. Repeat with [the test harness](build.md#reproduce-a-receipt-incident). Numbers and timing change on each run.
+
+| Viewer frames | Observation | Conclusion |
+| --- | --- | --- |
+| 17, 19, 21 → 23 | The split receipt GET received 503 | First failure on flow 4 |
+| 38 and 52 | Two more 503 responses on new connections | Three failed flows over 5.65 seconds |
+| 63 | A GET for `/health` received 200 | The receipt incident stayed open |
+| 71, 73, 75 → 77 | The receipt GET received 200 after 31.31 seconds | One matching retry succeeded |
+
+The independent MCP session linked responses 31, 46 and 60 to the later success at 85. It rejected a citation from the viewer. The lab client checked order 1042 in the response body. The packet analyzer did not infer the order from the status code. Replaying the viewer PCAP reproduced the evidence, relative intervals and grouping in MCP after normalizing the session ID. Reopening the redacted report preserved the retry timeline. No external browser requests were observed.
+
+### Checks and performance
+
+- All 39 Python unit tests passed. Separate provider checks, 6,614 short-frame checks, native streaming, Chromium replay, mobile layouts and all three incident layers passed. Both native FTLC builds, GCC, debug FTLC, WebAssembly and the Linux ARM64 decoder agreed on the recorded events. The old and new native decoders produced identical JSON lines for 48,000 repeated sample frames.
+- The isolated Linux device test decoded all 120,000 steady datagrams at a target of 4,000 per second and all 8,000 in each of three burst trials. libpcap reported zero capture drops. Interface drops were unavailable. These are separate profile runs. The viewer and MCP recovered a four-frame failure after a separate 20,000-datagram load displaced its packets. ZIP and Debian file contents, permission checks, installed capture, export, replay and purge passed.
+- QEMU 10.0.13 ran the ARM64 decoder on Cortex-A53 and Cortex-A72 CPU models. Under Wine the Windows x64 host matched the sample and recorded JSONL, exported equivalent viewer text after newline normalization and returned the same incident counts and retry. The macOS build passed arm64 format checks only. Physical NIC performance and native Windows, Apple and ARM hardware remain unverified.
+
+For a decoder-only comparison, repeat the 48-frame sample 4,000 times after a single PCAP file header. Pin the process to one logical CPU. Run each optimized executable once to warm it, then alternate all six orders of the three builds three times. Include JSON serialization and redirect output to `/dev/null`. No capture, TUI or MCP processing participates.
+
+| Linux x86-64 decoder | Size in bytes | Median frames/s across 18 runs | Wall time range for 192,000 frames |
+| --- | ---: | ---: | ---: |
+| FTLC 0.4.24 | 170,432 | 174,955 | 0.922–2.015 s |
+| FTLC 0.5.0 without PIE | 171,968 | 175,332 | 0.925–1.332 s |
+| FTLC 0.5.0 static PIE | 173,752 | 186,785 | 0.900–1.520 s |
+
+Timing ranges overlapped. An initial 48,000-frame comparison without CPU affinity had the opposite ordering. These measurements do not establish an improvement in speed or a sustainable live capture rate.

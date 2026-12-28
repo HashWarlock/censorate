@@ -4,6 +4,8 @@
 
 At the revision in `plugin/ftlc.rev`, [[technology:FTLC]] registers [[component:Decoder]] with `FTLC_PLUGIN`. The provider validates `wire.censorate` and emits unsigned big-endian readers. Each reader checks the input length before its first field access. The CSV loader type-checks operation labels and confidence in `intents.csv`. Only these reviewed build inputs go to the compiler.
 
+FTLC 0.5.0 runs the layout checker after expansion. The [build decision](decisions/ADR-0012-ftlc-050.md) limits the inline state of each flow and TCP cursor and requires padding-free generated integer records. The compiled decoder remains independent of device access. Linux executables for the decoder use static PIE.
+
 ## Decoder contract
 
 Include `censorate.hpp`. Create one `censorate::Decoder` per ordered capture. Call `frame(bytes, timestamp_us, wire_length, link_type)` once per frame. Bytes are a string view valid for the call. The default link is Ethernet (1). Use a single thread per instance. The returned packet owns its fields. Call `to_json()` for the same record the CLI writes to stdout.
@@ -40,7 +42,7 @@ Linux requests an 8 MiB libpcap buffer and a 25 ms read timeout. The helper drai
 
 A separate diagnostic pipe carries helper delivery counts and sampled driver counters, including during idle periods. The host drains it independently of packet data. The CLI `profile` command pipes PCAP into the native analyzer and counts JSON events and captured bytes without keeping a graph. The MCP live summary and UI carry session counters independently of retention.
 
-The Linux beta ships the same allowlisted runtime in the ZIP and the Debian package. `doctor` checks a selection of runtime files and the helper privilege boundary without starting capture. The [installation decision](decisions/ADR-0009-linux-beta.md) describes the opt-in grant. The host version and decoder version can advance independently. The 0.8 host retains the 0.6.0 decoder and snapshot format.
+The Linux beta ships the same allowlisted runtime in the ZIP and the Debian package. `doctor` checks a selection of runtime files and the helper privilege boundary without starting capture. The [installation decision](decisions/ADR-0009-linux-beta.md) describes the opt-in grant. The host version and decoder version can advance independently. The 0.9 host retains the 0.6.0 decoder and snapshot format.
 
 The host excludes its own loopback port from UI sessions. Its queue retains whole records up to 4 MiB or 8,192 entries. A poll returns at most 1,024 records and ends a batch once it reaches 512 KiB. Host, origin, launch key and session ID protect the local stream. No capture starts on page load.
 
@@ -60,10 +62,16 @@ The [retention decision](decisions/ADR-0010-automatic-failures.md) limits [[data
 
 A focused case carries a random 128-bit capture ID and its original response number. A new capture has a new ID. The native process copies only the requested serialized case while holding the lock. The snapshot loader validates it in an independent window before constructing the timeline. No imported file feeds the retention path. Ordinary queries still expire with their window.
 
+## Correlation across flows
+
+The [incident decision](decisions/ADR-0011-incident-correlation.md) groups complete exchanges for one decoder session. Both the viewer and native index derive temporary equality tags from the observed request before projection. They preserve relative intervals and one successful retry in the same serialized budget. The first failed response sets a fixed deadline. A clock discontinuity ends matching for prior groups. The memory index is bounded by the number of retained failures. The window clock is local and never exported.
+
+Each incident links to its retained cases by citation. The [read-only tools](mcp.md#follow-an-incident-across-flows) accept an exact session ID and return structured evidence. The viewer validates an imported report against the same exchange rules, including the opening SYN for a completed handshake. It cannot rederive an endpoint match from peer aliases. Imported reports remain separate from live observations.
+
 ## Snapshot boundary
 
 The [v1 schema](snapshot-v1.json) is distributed with the viewer and native host. The browser projects an explicit set of observations from the current frame and its earlier evidence. It retains a bounded pin independently of the live queue. Snapshot views index by original ID because IDs can be sparse. No input control or tool request can start a capture from a snapshot.
 
-The MCP launcher opens one regular file in snapshot mode and never starts the analyzer or helper for that source. Both readers validate the schema version, compiler pin, operation and layer names, numeric limits, body shapes, byte totals and graph closure. They walk IDs in ascending order to propagate missing evidence and descending order to reject unrelated frames. The stored record is reported metadata with limited confidence. See [the contract and disclosure rules](snapshots.md).
+The MCP launcher opens one regular file in snapshot mode and never starts the analyzer or helper for that source. Both readers validate the schema version, reviewed compiler revisions, operation and layer names, numeric limits, body shapes, byte totals and graph closure. They walk IDs in ascending order to propagate missing evidence and descending order to reject unrelated frames. The stored record is reported metadata with limited confidence. See [the contract and disclosure rules](snapshots.md).
 
 See [[rule:ftlc]], [[rule:evidence]] and [[rule:mcp-contract]].
