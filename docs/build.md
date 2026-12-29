@@ -102,6 +102,10 @@ Run `make nac-test` after the native and WebAssembly builds. This checks sender 
 
 `make nac-test` runs the [admission lab](admission.md) through Chromium and checks the downloaded audits in the native process. `make test` also checks the sample, invalid reports and the isolated MCP contract. Run `make admission-wire LWIP_DIR=/absolute/path/to/lwip` after obtaining the lwIP revision below. The target compiles a C++ driver for the shared exercise, rebuilds the disposable host library and drives four in-process virtual Ethernet endpoints. It needs no network privileges. Its UDP responders stand in for the print and finance services. Compare `build/admission-wire/services.json` with `build/admission-wire/services.pcap`. Each explicit deny identifies the ingress frame. A successful request also cites the reply. These checks are independent of the role label in the packet viewer.
 
+## Test controller profiles
+
+`make controller-plan` builds the offline C++ profile planner. `make controller-lab` adds real FreeRADIUS exchanges, a test NAS and a private userspace Open vSwitch datapath to the lwIP checks. Follow the [cloud lab guide](controllers.md) for the pinned dependency helper and packet replay. These development tools stay outside the shipped viewer and native package.
+
 ## Portable comparison
 
 ```sh

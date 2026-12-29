@@ -8,9 +8,13 @@
 | Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | In-memory role assignment, separate readback, verified rollback, a fresh-join policy, withdrawal and a bounded audit. Virtual Ethernet service checks cover the printer, guest and an independent control. | Prove the complete sequence against one supported controller on an isolated site port. |
 
+### 0.12 development · Vendor-neutral controller lab
+
+The development checkout now tests a standard RADIUS filter, an Aruba role and an example vendor attribute on independent Open vSwitch instances. The 120 service requests across ten stages per profile included a lost acknowledgment, rejection of rollback, verified recovery and an obsolete session request. FreeRADIUS made login decisions and a simulated NAS handled active-session changes. The software switch forwarded and dropped actual lab frames.
+
 ### 0.12 follow-up · Controller pilot
 
-Select one wired access system. Confirm the model and software version, its supported API for changing a single active session, how it returns the assigned role during authentication and how to read effective state independently. Obtain lab approval, a dedicated test port, an adjacent control, preconfigured Onboarding and Print only roles, a rollback owner and the site's outage policy. Keep credentials outside the viewer, agent, capture helper and repository.
+Start with HPE Aruba Networking CX 6200 as the proposed wired pilot. The 10.13 profile is a candidate based on documentation. Confirm the exact installed model and software build, its supported API for changing a single active session, how it returns the assigned role during authentication and how to read effective state independently. Obtain lab approval, a dedicated test port, an adjacent control, preconfigured Onboarding and Print only roles, a rollback owner and the site's outage policy. Keep credentials outside the viewer, agent, capture helper and repository.
 
 1. Validate the signed source read-only. Perform a supervised role change and restore it using the site’s existing administrative tools. Compare session, port, start time, enrolled certificate, reported role and a fresh packet. Reconcile any disagreement.
 2. Introduce a separate controller adapter limited to that site, port and role pair. Require a named operator, explicit approval, expiry, durable intent before the write and independently verified readback. Refuse a changed session or stale policy. Investigate ambiguous responses before retrying.

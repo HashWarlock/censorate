@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T02:08:49.128Z",
+    "lastGenerated": "2026-12-29T03:05:15.509Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:26f612c3f62f38874567c414c003848f5263373872e01708a582592ecdba6912"
+    "digest": "sha256:233cbc513e97c8cb289ff4918cbb64547f30b145a04a4aebd1c29e67c9e03828"
   },
   "identity": {
     "name": "Censorate",
@@ -118,6 +118,17 @@
       "lastPush": null,
       "archived": false,
       "matchedBy": "source tree"
+    },
+    {
+      "name": "Controller planner",
+      "kind": "Offline profile compiler for the isolated controller lab",
+      "language": "C++23",
+      "description": "Check device capabilities, target and revision. Translate one logical role to a typed RADIUS operation without opening a network connection.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
     }
   ],
   "documents": {
@@ -137,6 +148,7 @@
       "docs/nac.md",
       "docs/identity.md",
       "docs/admission.md",
+      "docs/controllers.md",
       "docs/roadmap.md"
     ]
   },
@@ -165,7 +177,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 17,
+    "count": 18,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

@@ -68,6 +68,12 @@ The [admission decision](decisions/ADR-0017-admission-lab.md) isolates [[compone
 
 The command `mcp --admission FILE` loads only the packaged training PCAP and the selected report. It offers one read-only tool after rebuilding the report and matching every field. The [lab guide](admission.md) describes the unsigned audit. Live signed role deltas are computed in the Linux verifier using successive eligible exports, gated by current packet and identity checks and shown separately. No deployment authority crosses either path.
 
+## Controller development boundary
+
+[[component:Controller planner]] accepts a declarative profile and exact inventory arguments. The planner validates a supported subtype, capability set, role encoding and software identity. It emits an offline operation plan. The [profile decision](decisions/ADR-0018-controller-profiles.md) limits the initial adapter to a single RADIUS string role and a fixed session selector set.
+
+The [controller lab](controllers.md) runs its own FreeRADIUS, emulated NAS and Open vSwitch processes. Its test harness takes an approved lab scenario from the native exercise, writes an intent record, checks readback and links each rule counter to an actual test frame. A separate fixture defines the installed roles. The lab has no site connection. No agent input, captured packet, saved report or viewer action can start it.
+
 ## Flow interpretation
 
 [[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.

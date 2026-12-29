@@ -1,0 +1,9 @@
+# Map capabilities to session operations in versioned device profiles
+
+A role name, a VLAN reassignment and a port bounce have different effects. Two switches in the same product family can also support different session selectors and failure behavior. A device subtype is a useful way to find candidates. The exact model, software contract, supported operations and independently observed outcome determine whether a profile is usable.
+
+Start with wired access and RADIUS. FreeRADIUS handles join authorization in the development environment. A separate virtual access switch processes session changes and programs one rule on a private Open vSwitch instance. The [AOS-CX 10.13 Security Guide](https://arubanetworking.hpe.com/techdocs/AOS-CX/10.13/PDF/security_6200-6300-6400.pdf) documents the first hardware candidate. Its role attribute takes precedence over other session authorization attributes. Use one preconfigured role per operation.
+
+[[component:Controller planner]] translates a small, versioned data file into typed fields. It accepts no commands, endpoints, credentials, expressions or packet data. Keep transport, session identification, authorization, readback, failure handling and restoration in reviewed implementations. Additional equipment with the same string-role behavior can use another profile. Different protocols, reliable readback methods or disruptive change semantics require separate driver work and explicit validation.
+
+The [controller lab](../controllers.md) accepts only test fixtures. The lab writes intent before each exchange and compares RADIUS outcomes to OpenFlow state and service probes. Lost replies and failed restoration suspend changes pending reconciliation. This test does not issue production authority, survive restarts as a site journal or attest to a vendor implementation. Preserve the [admission exercise](ADR-0017-admission-lab.md) and signed session viewer as separate read-only boundaries.

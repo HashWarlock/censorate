@@ -1,0 +1,23 @@
+{
+  "schema": "censorate.controller.v1",
+  "id": "filter-id",
+  "revision": 1,
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "Censorate",
+    "model": "Virtual NAS",
+    "software": "1.0"
+  },
+  "driver": "radius-role.v1",
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": "Filter-Id",
+  "roles": {
+    "Onboarding": "onboarding-filter",
+    "Print only": "printer-filter"
+  }
+}

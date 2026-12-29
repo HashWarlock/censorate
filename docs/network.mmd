@@ -28,6 +28,15 @@ flowchart LR
     drill -->|Lab readback| ui
     drill -->|Explicit export| audit[Training audit]
     audit -->|Reconstruct and compare| tools
+    subgraph Development_only
+        profile[Versioned device profile] --> plan[Offline controller planner]
+        plan --> radius[FreeRADIUS and session test driver]
+        radius -->|Access response or CoA| nas[Emulated access switch]
+        nas -->|Scoped rule| ovs[Private Open vSwitch]
+        hosts[lwIP test clients] <-->|Ethernet| ovs
+        ovs -->|Readback and counters| check[Lab results and packet replay]
+        hosts -->|Service packets via FTLC| check
+    end
     ui -->|Operator edits| registry
     ui -->|Redacted export| decision[Reported simulation]
     decision -->|Review only| tools

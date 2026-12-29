@@ -1,0 +1,148 @@
+<style>
+#runs{width:min(1120px,96vw);max-height:94dvh;border-color:#39515a;background:#0c1419;overflow:auto}
+#runs::backdrop{background:#040a0df5}
+#runs .r-top,#runs .r-bar,#runs .r-counts,#runs .r-line,#runs .r-bottom{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#runs .r-top,#runs .r-bottom{justify-content:space-between;padding:12px 22px;border-bottom:1px solid var(--line)}
+#runs .r-top{background:#101e23;color:var(--green);font-weight:bold;letter-spacing:1px}
+#runs .r-top button{color:var(--text);font-weight:normal;border:1px solid var(--line)}
+#runs .r-head{padding:20px 22px 18px}
+#runs .r-bar{justify-content:space-between}
+#runs h1,#runs h2{margin:0;font-size:23px;color:#fff;letter-spacing:-.65px}
+#runs h2{font-size:21px}
+#runs p{line-height:1.55;color:#b3c6cc;margin:9px 0;max-width:78ch}
+#runs .r-counts{font-size:13px;color:var(--mute);gap:20px}
+#runs .r-counts b{color:var(--text);font-size:17px}
+#runs button:hover,#runsBtn:hover{background:#1d3037}
+#runsBtn{color:var(--green);border:1px solid #406f61}
+#profiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+#profiles button{font-size:13px;color:#bcd0d5;border:1px solid #384e58}
+#profiles [aria-pressed=true]{background:#15302c;color:var(--green);border-color:#478f78}
+#runs .r-body{border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:260px minmax(0,1fr)}
+#phases{padding:10px;border-right:1px solid var(--line)}
+#phases button{display:block;width:100%;font-size:14px;text-align:left;height:36px;color:#bbced3}
+#phases small{color:#759099;font-size:12px;margin-right:12px}
+#phases [aria-pressed=true]{color:var(--green);background:#16342f;box-shadow:inset 3px 0 var(--green)}
+#runs .r-detail{padding:23px 27px 16px;min-width:0}
+#runs .r-line{color:var(--mute);font-size:13px;gap:10px;margin-bottom:14px}
+#runs .r-line b{color:var(--green)}
+#runs .r-copy{min-height:49px}
+#runs .r-table{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.25fr;align-items:center;margin:15px 0 6px}
+#runs .r-table>div{padding:6px 0;border-bottom:1px solid #22353a;min-height:39px;display:flex;align-items:center;gap:4px}
+#runs .r-table .r-th{font-size:11px;letter-spacing:1.1px;color:var(--mute);min-height:28px;border-color:#48606a}
+#runs .r-table button{color:#a8d6ff;padding:0 4px;height:26px;border-bottom:1px dotted #6695ad;font-weight:bold}
+#runs .r-table .r-reply{color:var(--green)}
+#runs .r-table .r-drop{color:var(--gold)}
+#runs .r-footer{font-size:12px;color:var(--mute);margin-top:12px;overflow-wrap:anywhere}
+#runs .r-bottom{border:0;color:#a1b7bf;font-size:12px}
+#runs .r-bottom span{max-width:68ch;line-height:1.5}
+#runs .r-bottom button{font-size:14px;color:var(--green)}
+#runs #rNext{background:var(--green);color:#09221b;font-weight:bold;padding:0 15px}
+#runs button:disabled{opacity:.42}
+#runs button:focus-visible{outline:2px solid #a8d6ff;outline-offset:-2px}
+@media(max-width:1000px){
+#runs .r-body{grid-template-columns:215px minmax(0,1fr)}#phases button{padding:0 6px;font-size:13px}
+#runs .r-detail{padding:18px 14px}#runs .r-table{font-size:13px}#runs .r-counts{gap:12px}
+header .local{display:none}header .actions{gap:6px}}
+@media(max-width:800px){
+#runs .r-body{display:block}
+#phases{display:flex;overflow:auto;border:0;border-bottom:1px solid var(--line);padding:5px}
+#phases button{white-space:nowrap;flex:0 0 auto;width:auto;padding:0 10px}
+#runs .r-head,#runs .r-top,#runs .r-bottom{padding:12px}#runs .r-line{gap:7px;margin-bottom:10px}
+#runs .r-top{font-size:12px;gap:4px}#runs .r-top button{padding:0 5px}
+#runs .r-detail{padding:12px}#runs h1,#runs h2{font-size:18px}
+#runs .r-bar,#runs .r-bottom{gap:8px}#runs .r-head p{display:none}
+#runs .r-counts{font-size:12px;gap:8px}#runs .r-counts b{font-size:14px}
+#runs .r-table{grid-template-columns:1.35fr .85fr .92fr 1.15fr;font-size:12px}
+#runs .r-table .r-th{font-size:10px;letter-spacing:0}
+#runs .r-table button{padding:0 1px}#runs .r-table>div{gap:2px}
+#runs p{font-size:13px}#profiles{margin-top:11px;gap:5px}#profiles button{padding:0 7px;height:30px;font-size:12px}
+#runsBtn{padding:0 5px}header .actions{flex-wrap:wrap}}
+@media(max-width:500px){#runs .r-table{grid-template-columns:1.55fr .85fr 1.15fr}#runs .r-table .r-counter{display:none}
+#runs .r-bottom span{font-size:11px}#runs .r-bottom{justify-content:flex-end}
+#runs .r-top{letter-spacing:0}#runs .r-head{padding-bottom:9px}#runs .r-counts{font-size:11px}
+#runs .r-footer{font-size:11px}}
+</style>
+<dialog id="runs" aria-labelledby="runTitle">
+<div class="r-top">CENSORATE / VIRTUAL LAB <button id="toFrames">Packet view ↗</button></div>
+<div class="r-head"><div class="r-bar">
+<h1 id="runTitle">One printer, ten access stages</h1>
+<div class="r-counts" id="totals"></div></div>
+<p>Compare the same policy across three RADIUS profiles. Select a frame to inspect the captured packet. Use <b>Lab results</b> to return.</p>
+<div id="profiles" role="group" aria-label="Recorded profile"></div></div>
+<div class="r-body">
+<div id="phases" role="group" aria-label="Select a stage"></div>
+<div class="r-detail" aria-live="polite" id="rDetail"></div>
+</div>
+<div class="r-bottom"><span>Open vSwitch · Emulated session control · UDP test services · No hardware</span>
+<div><button id="rBack">← Back</button> <button id="rNext">Next stage →</button></div></div>
+</dialog>
+<script>
+(()=>{
+  const runs=/* RUNS */;
+  const phases=[
+    ['Onboarding','The printer starts with limited access','FreeRADIUS accepts PR-01 on port 8 and rejects a guest claiming the printer identity. Both are blocked from printing. The control client can reach finance.'],
+    ['Approve access','Only the printer gains print access','The switch acknowledges the session change. Rule 101 now forwards print traffic. The printer receives a reply, and the guest stays blocked.'],
+    ['Restore access','The first rollback succeeds','The adapter restores the role it read before the change. The switch counts a fresh drop on the print rule. Finance still replies to the control client.'],
+    ['Lost reply','The change took effect despite the timeout','The lab discards the acknowledgment. The adapter pauses further changes and reads the switch. The print rule and the reply both confirm access.'],
+    ['Rollback rejected','Print access is still active','The virtual switch rejects the restore request. The adapter raises a rollback alert and checks the current role before permitting a retry.'],
+    ['Retry restore','The retry removes print access','After the simulated operator retries, a fresh switch read and a counted drop confirm the original role. The control client still gets a reply.'],
+    ['New session','Approval follows the enrolled printer','A separate lab approval covers one new connection. After authentication, the switch selects Print only before the new client sends data from .52.'],
+    ['Stale request','The old session cannot change the new one','The lab sends a rollback for LAB-01. The emulated switch rejects it because LAB-02 is active, even though the port and printer MAC match.'],
+    ['Withdraw policy','The active session keeps its role','Policy version 2 removes the next-join grant. The already connected printer retains access until it reconnects. Immediate removal requires a separate session change.'],
+    ['Reconnect','The next connection returns to Onboarding','The printer reconnects from .53 without an active grant. It cannot reach either service. The guest stays blocked and the finance control still receives a reply.']
+  ];
+  const names=['Printer → print','Printer → finance','Guest → print','Control → finance'];
+  const dialog=$('runs'), entry=document.createElement('button');
+  entry.id='runsBtn';entry.textContent='Lab results';entry.setAttribute('aria-haspopup','dialog');
+  $('devices').before(entry);
+  const all=runs.flatMap(r=>r.phases.flatMap(s=>s.checks)), replies=all.filter(t=>t.ackFrame).length;
+  $('totals').innerHTML='<span><b>'+all.length+'</b> probes</span><span><b>'+replies+'</b> replies</span><span><b>'+(all.length-replies)+'</b> drops</span>';
+  let index=runs.findIndex(r=>r.plan.profile==='aruba-cx-6200'), stage=0;
+  if(index<0)index=0;
+  const traces=runs.map((run,i)=>i?{name:run.plan.profile+'.pcap',format:'LAB',rows:run.rows}:demo);
+  function buttons(id,values,selected,fn) {
+    const root=$(id);root.replaceChildren();
+    values.forEach((value,i)=>{
+      const b=document.createElement('button');
+      if(id==='phases'){
+        const n=document.createElement('small');n.textContent=String(i+1).padStart(2,'0');b.append(n);
+      }
+      b.append(value);b.setAttribute('aria-pressed',String(i===selected));
+      b.onclick=()=>{fn(i);render();root.children[i].focus({preventScroll:true})};root.append(b);
+    });
+    if(id==='phases')root.children[selected].scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function render(){
+    const run=runs[index], item=run.phases[stage], plan=run.plan;
+    buttons('profiles',runs.map(r=>r.label),index,i=>index=i);
+    buttons('phases',phases.map(p=>p[0]),stage,i=>stage=i);
+    const link=n=>'<button data-frame="'+n+'" aria-label="Inspect frame '+n+'">'+pad(n)+'</button>';
+    const cells=item.checks.map((t,i)=>'<div>'+names[i]+'</div><div class="'+(t.ackFrame?'r-reply':'r-drop')+'">'+(t.ackFrame?'REPLY':'DROP')+'</div>'+
+      '<div class="r-counter">'+t.switch.before+' → '+t.switch.after+'</div><div>'+link(t.frame)+(t.ackFrame?' '+link(t.ackFrame):'')+'</div>').join('');
+    const wire=plan.mappings[item.role];
+    const outcome=item.response==='unknown'?'TIMEOUT':item.response;
+    const outcomeColor=['TIMEOUT','CoA-NAK'].includes(outcome)?'var(--gold)':'var(--text)';
+    $('rDetail').innerHTML='<div class="r-line">'+esc(item.session)+' / PORT 8 &nbsp; <span style="color:'+outcomeColor+'">'+esc(outcome)+'</span> → <b>'+esc(item.role)+'</b></div>'+
+      '<h2>'+phases[stage][1]+'</h2><p class="r-copy">'+phases[stage][2]+'</p>'+
+      '<div class="r-table"><div class="r-th">SERVICE PATH</div><div class="r-th">RESULT</div><div class="r-th r-counter">COUNTER</div><div class="r-th">FRAMES</div>'+cells+'</div>'+
+      '<div class="r-footer">'+esc(plan.target.model)+' · '+esc(plan.target.software)+' &nbsp; / &nbsp; '+esc(run.label)+' = '+esc(wire.value)+' &nbsp; / &nbsp; rev '+plan.revision+'</div>';
+    $('rBack').disabled=stage===0;
+    $('rNext').textContent=stage===9?'Start again ↺':'Next stage →';
+  }
+  function inspect(frame){
+    dialog.close();dismiss();
+    if(capture!==traces[index])loadCapture(traces[index]);
+    $('filter').value='';filter('all',frame);
+    $('filename').textContent=runs[index].plan.profile+'.pcap';
+    $('mark').textContent='[LAB]';
+    $('reset').hidden=true;
+    window.scrollTo(0,0);
+  }
+  $('rDetail').onclick=e=>{const b=e.target.closest('[data-frame]');if(b)inspect(+b.dataset.frame)};
+  $('rBack').onclick=()=>{stage=Math.max(0,stage-1);render()};
+  $('rNext').onclick=()=>{stage=(stage+1)%phases.length;render()};
+  $('toFrames').onclick=()=>inspect(runs[index].phases[stage].checks[0].frame);
+  entry.onclick=()=>{stop();dialog.showModal();render()};
+  entry.click();
+})();
+</script>

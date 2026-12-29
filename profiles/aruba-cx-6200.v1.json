@@ -1,0 +1,23 @@
+{
+  "schema": "censorate.controller.v1",
+  "id": "aruba-cx-6200",
+  "revision": 1,
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "HPE Aruba Networking",
+    "model": "CX 6200",
+    "software": "10.13"
+  },
+  "driver": "radius-role.v1",
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": {"enterprise": 14823, "type": 1},
+  "roles": {
+    "Onboarding": "lab-onboarding",
+    "Print only": "lab-print-only"
+  }
+}

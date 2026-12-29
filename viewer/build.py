@@ -8,7 +8,7 @@ import sys
 base = Path(__file__).resolve().parent
 
 
-def render(pcap, events):
+def packet_rows(pcap, events):
     rows = list(map(json.loads, events.read_text(encoding='utf-8').splitlines()))
     data = pcap.read_bytes()
     fmt = '<' if data[0] in (0xd4, 0x4d) else '>'
@@ -19,6 +19,11 @@ def render(pcap, events):
         row['hex'] = data[i+16:i+16+size].hex()
         i += size+16
     assert rows and i == len(data)
+    return rows
+
+
+def render(pcap, events):
+    rows = packet_rows(pcap, events)
     source = (base/'index.html').read_text(encoding='utf-8')
     contract = (base.parent/'docs/snapshot-v1.json').read_text(encoding='utf-8')
     source = source.replace('/* CONTRACT */', contract.replace('<', '\\u003c'))

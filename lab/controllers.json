@@ -1,0 +1,24 @@
+{
+  "filter-id": {
+    "inventory": ["Censorate", "Virtual NAS", "1.0"],
+    "revision": 1,
+    "attribute": "Filter-Id",
+    "provisioned": {"onboarding-filter": "Onboarding", "printer-filter": "Print only"}
+  },
+  "aruba-cx-6200": {
+    "inventory": ["HPE Aruba Networking", "CX 6200", "10.13"],
+    "revision": 1,
+    "attribute": "Aruba-User-Role",
+    "enterprise": 14823,
+    "type": 1,
+    "provisioned": {"lab-onboarding": "Onboarding", "lab-print-only": "Print only"}
+  },
+  "example-32473": {
+    "inventory": ["Example", "Virtual Edge", "2.0"],
+    "revision": 1,
+    "attribute": "Example-Device-Role",
+    "enterprise": 32473,
+    "type": 7,
+    "provisioned": {"restricted": "Onboarding", "print-group": "Print only"}
+  }
+}

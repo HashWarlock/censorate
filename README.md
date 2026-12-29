@@ -4,6 +4,8 @@ Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23
 
 **New in 0.12** — Choose **Devices → Admission lab**. Approve one printer session, check the role on the lab controller, restore it, then try a fresh join and withdraw the policy. The [walkthrough](docs/admission.md) includes failure and recovery cases and a read-only MCP audit. The [roadmap](docs/roadmap.md) lists the remaining controller tests.
 
+**Controller development** — The [cloud lab](docs/controllers.md) runs the same policy through versioned RADIUS profiles, FreeRADIUS and a private Open vSwitch instance. Compare the recorded sessions and open their packet evidence with `make controller-lab`. The [CX 6200 profile](profiles/aruba-cx-6200.v1.json) is a candidate for hardware testing.
+
 On Linux, [signed session review](docs/identity.md) now shows a reported role change on the same binding. [Printer, guest and quarantine exercises](docs/nac.md) use isolated training data. Censorate makes no changes to your network.
 
 ![Censorate showing the HTTP 404 response to GET /missing and the original request in the same flow](docs/censorate.png)

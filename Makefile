@@ -27,7 +27,7 @@ build/portable: $(SOURCES) build/intents.inc build/wire.inc
 	$(CXX) $(FLAGS) -DCENSORATE_PORTABLE analyzer.cpp -o $@
 demo: build/analyze
 	python3 lab/run.py
-test: build/analyze build/portable build/censorate
+test: build/analyze build/portable build/censorate build/censorate-plan
 	python3 lab/test.py
 	python3 tests/plugin.py
 	python3 -m unittest discover -s tests
@@ -60,7 +60,7 @@ build/censorate-capture: native/capture.cpp native/device.hpp native/pcap_api.hp
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lpcap -o $@
 build/capture-fixture: native/capture.cpp native/device.hpp native/pcap_api.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -DCENSORATE_CAPTURE_TEST $< -lpcap -o $@
-native-test: native build/capture-fixture
+native-test: native build/capture-fixture build/censorate-plan
 	python3 -m unittest discover -s tests
 	python3 tests/native.py
 nac-test: viewer build/capture-fixture
@@ -110,7 +110,13 @@ dist-windows: cross-windows
 dist-macos: cross-macos
 	sh native/package.sh a64-macos
 
-.PHONY: admission-wire
+.PHONY: controller-plan controller-lab admission-wire
+controller-plan: build/censorate-plan
+build/censorate-plan: controller/plan.cpp | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+controller-lab: build/analyze build/admission-driver build/censorate-plan
+	sh lab/build.sh "$(LWIP_DIR)"
+	sh lab/controller.sh
 LWIP_DIR ?= ../lwip
 build/admission-driver: lab/admission_driver.cpp native/admission.hpp native/review.hpp native/nac.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@

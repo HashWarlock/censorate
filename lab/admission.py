@@ -1,4 +1,6 @@
-"""Traffic check for the fixed 0.12 lab. No host socket or host interface.
+"""Traffic check for the fixed 0.12 lab. No host network interface.
+The default test stays in memory. The controller test supplies a private
+Open vSwitch datapath over Unix sockets.
 
 The switch sees the ingress attachment and a fixed service port. It cannot
 read a capture file, issue a controller command or target another network.
@@ -18,7 +20,11 @@ import time
 if not __debug__:
     raise RuntimeError('Enable Python assertions to run the service checks.')
 ROOT=Path('build/admission-wire')
-ROOT.mkdir(parents=True,exist_ok=True)
+datapath=None
+states={}
+listeners={}
+server=None
+tmp=None
 SERVER,PRINTER,GUEST,CONTROL=20,17,34,35
 PRINT,FINANCE=9010,9020
 WIRE=queue.Queue()
@@ -53,6 +59,15 @@ def packet(src,data):
     if endpoints[ingress]!=src:return
     stamp=time.time_ns()//1000
     frames.append(struct.pack('<IIII',stamp//1000000,stamp%1000000,len(data),len(data))+data)
+    if datapath is not None:
+        actual,counter=datapath.transmit(ingress,data)
+        for target,frame in actual.items():
+            assert endpoints[target].deliver(frame,len(frame))==0
+        if counter:
+            records.append(dict(frame=len(frames),attachment=ingress,role=roles[ingress],
+                                service=int.from_bytes(data[36:38],'big'),switch=counter,
+                                decision='forward' if SERVER in actual else 'drop'))
+        return
     if data[12:14]==b'\x08\x06':
         for dest in endpoints.values():
             if src!=dest:assert dest.deliver(data,len(data))==0
@@ -124,6 +139,8 @@ def phase(name,print_ok,fresh=None):
     # connection. The fixed allow table is independent of the test driver.
     event=states[name]
     assert event['guest']==roles[GUEST] and event['observed'] in ('Onboarding','Print only')
+    if datapath is not None:
+        assert datapath.read(name)==event['observed']
     roles[PRINTER]=event['observed']
     if fresh:
         connect(tmp,PRINTER,fresh)
@@ -133,46 +150,67 @@ def phase(name,print_ok,fresh=None):
     probe(name,CONTROL,FINANCE,True)
 
 
-decoded=subprocess.check_output(['build/analyze','sample/admission.pcap'])
-run=json.loads(subprocess.check_output(['build/admission-driver'],input=decoded))
-assert run==json.loads(Path('sample/admission-example.json').read_text())
-states={event['stage']:event for event in run['events']}
-with tempfile.TemporaryDirectory(dir='build') as tmp:
+def fixture():
+    decoded=subprocess.check_output(['build/analyze','sample/admission.pcap'])
+    run=json.loads(subprocess.check_output(['build/admission-driver'],input=decoded))
+    assert run==json.loads(Path('sample/admission-example.json').read_text())
+    states.update({event['stage']:event for event in run['events']})
+    return run
+
+
+def start(directory,switch=None):
+    global datapath,server,tmp
+    tmp=directory
+    datapath=switch
     for attachment,ip in [(SERVER,20),(PRINTER,41),(GUEST,10),(CONTROL,35)]:
         connect(tmp,attachment,ip)
-    listeners={}
     server=endpoints[SERVER]
     for port in (PRINT,FINANCE):
         fd=server.open_fd(1)
         assert fd>=0 and server.address_fd(fd,port,1)==0 and server.nonblocking(fd)==0
         listeners[port]=fd
-    phase('review',False)
-    phase('active',True)
-    phase('restored',False)
-    phase('joined',True,fresh=52)
-    phase('complete',False,fresh=53)
+
+
+def stop():
     for fd in listeners.values():server.lwip_close(fd)
 
-pcap=ROOT/'services.pcap'
-pcap.write_bytes(struct.pack('<IHHIIII',0xa1b2c3d4,2,4,0,0,65535,1)+b''.join(frames))
-decoder=subprocess.check_output(['build/analyze',pcap])
-events=list(map(json.loads,decoder.splitlines()))
-assert len(events)==len(frames)
-for row in records:
-    event=events[row['frame']-1]
-    assert event['op']=='UDP_DATA' and event['dst']=='192.0.2.20:'+str(row['service'])
-    assert event['observation']['mac']==f'02:00:00:00:00:{row["attachment"]:02x}'
-    expected=states[row['phase']]
-    if row['attachment']==PRINTER:
-        assert expected['observed']==row['role']
-        last={'review':41,'active':41,'restored':41,'joined':52,'complete':53}[row['phase']]
-        assert event['src'].startswith(f'192.0.2.{last}:')
-    if row['attachment']==GUEST:assert expected['guest']==row['role']
-    if row['decision']=='forward':
-        reply=events[row['ackFrame']-1]
-        assert reply['op']=='UDP_DATA' and reply['dst']==event['src'] and reply['src']==event['dst']
-assert len(records)==20 and sum(r['decision']=='forward' for r in records)==7
-(ROOT/'services.json').write_text(json.dumps(dict(mode='isolated-lwip',enforcedOnSite=False,
-    services={'9010':'Print fixture','9020':'Finance fixture'},trials=records),indent=2)+'\n')
-print(f'PASS  {len(events)} frames. 20 virtual service checks with 7 round trips and 13 explicit switch drops.')
-print('Printer, guest and independent finance control checked across five role states.')
+
+def verify(root):
+    pcap=root/'services.pcap'
+    pcap.write_bytes(struct.pack('<IHHIIII',0xa1b2c3d4,2,4,0,0,65535,1)+b''.join(frames))
+    decoder=subprocess.check_output(['build/analyze',pcap])
+    events=list(map(json.loads,decoder.splitlines()))
+    assert len(events)==len(frames)
+    for row in records:
+        event=events[row['frame']-1]
+        assert event['op']=='UDP_DATA' and event['dst']=='192.0.2.20:'+str(row['service'])
+        assert event['observation']['mac']==f'02:00:00:00:00:{row["attachment"]:02x}'
+        expected=states[row['phase']]
+        if row['attachment']==PRINTER:
+            assert expected['observed']==row['role']
+            last={'LAB-01':41,'LAB-02':52,'LAB-03':53}[row['session']]
+            assert event['src'].startswith(f'192.0.2.{last}:')
+        if row['attachment']==GUEST:assert expected['guest']==row['role']
+        if row['decision']=='forward':
+            reply=events[row['ackFrame']-1]
+            assert reply['op']=='UDP_DATA' and reply['dst']==event['src'] and reply['src']==event['dst']
+    return events
+
+
+if __name__=='__main__':
+    ROOT.mkdir(parents=True,exist_ok=True)
+    fixture()
+    with tempfile.TemporaryDirectory(dir='build') as tmp:
+        start(tmp)
+        phase('review',False)
+        phase('active',True)
+        phase('restored',False)
+        phase('joined',True,fresh=52)
+        phase('complete',False,fresh=53)
+        stop()
+    events=verify(ROOT)
+    assert len(records)==20 and sum(r['decision']=='forward' for r in records)==7
+    (ROOT/'services.json').write_text(json.dumps(dict(mode='isolated-lwip',enforcedOnSite=False,
+        services={'9010':'Print fixture','9020':'Finance fixture'},trials=records),indent=2)+'\n')
+    print(f'PASS  {len(events)} frames. 20 virtual service checks with 7 round trips and 13 explicit switch drops.')
+    print('Printer, guest and independent finance control checked across five role states.')

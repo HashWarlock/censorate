@@ -2,6 +2,8 @@
 
 An operator needs to know what a packet shows, which asset might be connected and what access policy would apply. The viewer and a read-only agent can follow original evidence and inspect a hypothetical role.
 
+- The [controller development lab](controllers.md) checks one versioned mapping per virtual device. [[component:Controller planner]] generates typed RADIUS fields. Independent Open vSwitch counters and private test clients verify which services the virtual endpoints can actually reach. This path stays outside the installed product.
+
 - The [admission exercise](admission.md) keeps a virtual printer session and a guest on separate ports. [[component:Admission lab]] evaluates active-session and fresh-join approvals in training. The read-only agent can independently reconstruct the [[data:Admission audit]]. See [the deployment gates](roadmap.md).
 
 - The Linux [[component:Session review]] reads [[data:Signed sessions]] from the site’s RADIUS exporter. A reviewer can compare reported and proposed roles with the observed sender, inspect a DNS alert and plan a response. [Identity review](identity.md) describes the trust boundary and limits.

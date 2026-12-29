@@ -1,0 +1,23 @@
+{
+  "schema": "censorate.controller.v1",
+  "id": "example-32473",
+  "revision": 1,
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "Example",
+    "model": "Virtual Edge",
+    "software": "2.0"
+  },
+  "driver": "radius-role.v1",
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": {"enterprise": 32473, "type": 7},
+  "roles": {
+    "Onboarding": "restricted",
+    "Print only": "print-group"
+  }
+}
