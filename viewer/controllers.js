@@ -150,3 +150,71 @@ const openController=(()=>{
   if(location.hash==='#controllers')open();
   return open;
 })();
+
+// An operator can inspect a journal locally. Replaying a document only
+// recomputes its state. It never connects to a session or a lab process.
+;(()=>{
+  const dialog=$('journal'),status=$('journalStatus'),body=$('journalResult');
+  const file=$('journalFile'),save=$('journalSave');
+  let generation=0,review=null;
+  function reset(){
+    review=null;save.disabled=true;body.replaceChildren();dialog.scrollTop=0;
+    status.textContent='Select transaction.json from a recovery run, or a saved lab journal.';
+    return ++generation;
+  }
+  const pretty=s=>s.replaceAll('_',' ');
+  function render(r){
+    const a=r.approval,b=a.binding;
+    const latest=r.events.filter(e=>e.evidence).at(-1)?.evidence;
+    const checks=r.events.filter(e=>e.kind==='verify');
+    const names=['Printer → print','Printer → finance','Guest → print','Control → finance','Printer → remediation'];
+    const detail=(k,v)=>'<p><small>'+esc(k)+'</small>'+esc(v)+'</p>';
+    status.textContent='Recorded outcome · '+pretty(r.state).toUpperCase()+'  /  '+pretty(r.reason)+'\n'+r.action;
+    const trail=r.events.map((e,i)=>{
+      let info=e.result||e.operation||e.evidence?.role;
+      if(e.kind==='verify')info+=' · '+e.evidence.probes.length+'/5 paths reported';
+      return '<div class="ctrlIssue '+(e.kind==='verify'?'good':'')+'"><b>'+String(i+1).padStart(2,'0')+
+        '   '+esc(e.kind)+'</b>   '+esc(pretty(info))+'<small>Test clock '+e.at+'</small></div>';
+    }).join('');
+    const paths=latest&&latest.probes.length?names.map((name,i)=>{
+      const p=latest.probes[i];
+      const valid=p && p.cookie===101+i && p.after===p.before+1 &&
+        (p.reply?p.action==='output:20':p.action==='drop');
+      return detail(name,valid?(p.reply?'Reply · #'+p.frame+' → #'+p.reply:'Drop · #'+p.frame):'Unverified');
+    }).join(''):'<small>No complete service check at this step.</small>';
+    body.innerHTML='<div class="ctrlGrid"><div class="ctrlBox"><h3>01 / '+esc(b.device)+' · '+esc(a.id)+'</h3>'+
+      detail('Approved session',b.site+' / '+b.nas+' / Port '+b.port+' / '+b.session)+
+      detail('Role change',a.previous+' → '+a.requested)+
+      detail('Approval',a.actor+' · Policy v'+b.version+' · Expires at '+a.until)+
+      detail('Latest reported session',latest?latest.binding.session+' · '+latest.role:'No observations')+
+      '<details><summary>Reviewed file digests</summary>'+detail('Profile',b.sha256)+detail('Target',b.targetSha256)+
+      detail('Journal',r.sha256)+'</details></div><div class="ctrlBox"><h3>02 / LATEST SERVICE EVIDENCE</h3>'+paths+
+      '</div></div><div class="ctrlBox"><h3>03 / EVENT HISTORY · '+r.intents+' INTENTS · '+checks.length+' VERIFICATIONS</h3>'+
+      (trail||'<small>Approval only. No recorded intent.</small>')+'</div>';
+    review=r;save.disabled=false;
+  }
+  file.onchange=async()=>{
+    const source=file.files[0];file.value='';if(!source)return;
+    const ticket=reset();
+    status.textContent='Validating the journal and replaying recorded evidence…';
+    try{
+      if(!source.size||source.size>262144)throw Error();
+      const raw=new TextDecoder('utf-8',{fatal:true}).decode(await source.arrayBuffer());
+      if(ticket!==generation)return;
+      const r=await nacWorker(JSON.stringify({recovery:raw})+'\n');
+      if(ticket===generation)render(r);
+    }catch(e){
+      if(ticket===generation)status.textContent='Cannot validate this journal. Choose an intact recovery journal from the lab.';
+    }
+  };
+  save.onclick=()=>{
+    if(!review)return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(review,null,2)+'\n'],{type:'application/json'}));
+    a.download='recovery-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('journalOpen').onclick=()=>file.click();
+  $('journalLaunch').onclick=()=>{reset();dialog.showModal()};
+  $('journalClose').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{if(!dialog.open)reset()});
+})();

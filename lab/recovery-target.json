@@ -1,0 +1,28 @@
+{
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "Censorate",
+    "model": "Recovery NAS",
+    "software": "1.0"
+  },
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": "Filter-Id",
+  "roles": {
+    "Onboarding": "deny",
+    "Print only": "printer-filter",
+    "Quarantine": "remediate-only"
+  },
+  "schema": "censorate.target.v1",
+  "profile": {
+    "id": "recovery-switch",
+    "revision": 1,
+    "sha256": "2f997ea854bbca8bb380acf6c0c19f37a5fb2c53b26be92851213a41bf0cb845"
+  },
+  "priorRole": "Print only",
+  "requestedRole": "Quarantine"
+}

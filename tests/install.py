@@ -51,6 +51,11 @@ def check_package(work,with_device):
     target.rename(work/'target')
     assert 'controller profile' in ' '.join(doctor(1)['offlineIssues'])
     (work/'target').rename(target)
+    for name,code,state in [('rejected',2,'retry_required'),('restored',0,'restored')]:
+        r=sp.run([app,'controllers','recovery',base/f'sample/recovery-{name}.json'],
+                 capture_output=True,env=env,timeout=5)
+        assert r.returncode==code and json.loads(r.stdout)['state']==state
+    assert not (base/'bin/recovery-worker').exists()
     bad=base/'viewer/analyze.wasm'
     bad.rename(work/'missing')
     assert 'viewer/analyze.wasm' in ' '.join(doctor(1)['offlineIssues'])

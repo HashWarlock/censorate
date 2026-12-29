@@ -17,5 +17,8 @@ for binary in ovs-vswitchd ovsdb-server ovs-vsctl ovs-ofctl ovsdb-tool freeradiu
 done
 ovs-vswitchd --version
 freeradius -v 2>&1 | head -n 1
+if [ "${1:-}" = recovery ]; then
+    exec python3 lab/recovery.py
+fi
 python3 lab/controller.py
 python3 -m lab.report

@@ -1,12 +1,12 @@
 # Censorate network access roadmap
 
-## Where 0.12.1 stands
+## Where 0.12.2 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
 | Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. The development lab logs explicit switch decisions alongside a fresh PCAP. | Validate sensor coverage and loss reporting at the pilot site. |
 | Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
-| Device and endpoint control | In-memory role assignment, separate readback, verified rollback, a fresh-join policy, withdrawal and a bounded audit. Virtual Ethernet service checks cover the printer, guest and an independent control. | Prove the complete sequence against one supported controller on an isolated site port. |
+| Device and endpoint control | A durable lab journal, independent service checks and a recovery queue cover quarantine, restart and restoration. The admission exercise covers fresh join and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
 
 ### 0.12.1 · Vendor-neutral profile checks and cloud lab
 
@@ -16,13 +16,13 @@ The development checkout tests a standard RADIUS filter, an Aruba role and an ex
 
 ### 0.12.2 · Recover a controller operation after restart
 
-Keep this milestone inside the private cloud lab. Bind one approval to the session, site, port, policy version, profile and target digests, previous role and expiry. Persist intent before the exchange. After a restart, read the effective session and check the service path before allowing another change. Carry uncertain and failed restorations into a visible operator queue.
+The [recovery lab](recovery.md) killed and restarted a native controller worker in 15 independent scenarios. It checked the current session, exact profile and target digests, policy, expiry and five service paths. The worker recorded intent before dispatch. A new process never replayed a write on startup. Five cases verified restoration. One preserved quarantine after a duplicate request. Nine recorded a specific follow-up, including missing evidence and a rejected restore. The TUI and read-only agent review the saved journal.
 
-Exercise crashes before send, after send, after readback and during rollback. Also test stale sessions, profile drift, expiry and duplicate requests. Pass when the runner can reconcile each recorded intent without a blind retry, protect the adjacent client and either verify recovery or identify a specific action for the operator.
+These runs preserve the emulated NAS and private switch across worker restarts. A supervised hardware pilot still needs to test controller reboot, host power failure, issuer trust, identity revocation and operator authorization.
 
 ### 0.13 · Service segmentation
 
-The 0.12 development check uses UDP echo fixtures for print and finance, with an explicit virtual switch decision for every request. It provides a repeatable baseline. Next, use the actual lab print and finance services, verify an independent permitted client, check permitted and restricted paths before and after reversal, and show the supporting controller event and packet pair in the TUI. Missing evidence stays inconclusive. Extend quarantine only once remediation access and return to service are tested.
+Replace the UDP echo fixtures with isolated application services for printing, finance and remediation. Verify that a quarantined endpoint can complete remediation, cannot print or reach finance, and regains only its prior access after approval. Show the service result, controller event and packet pair together. Keep a permitted client and guest active throughout. Missing evidence must remain inconclusive.
 
 ### 0.14 · Supervised controller pilot
 

@@ -19,6 +19,12 @@ Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build f
 
 The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. Older source configurations that invoke `censorate_mcp.py` forward to the native server once built.
 
+## Review quarantine recovery
+
+Use `["mcp","--recovery","/absolute/sample/recovery-rejected.json"]`. This stdio session advertises only `recovery_get` with `{}`. It validates the operator-selected journal at startup and recomputes the state from recorded events. A damaged journal stops startup. No tool accepts a file, network address, command or approval.
+
+Ask which service was blocked after restart, whether the original session was still bound and which action requires approval. Cite the recorded session, service frames and state. Compare with a separate launch using `sample/recovery-restored.json`. A frame belongs to the corresponding service PCAP, not the default packet demo. The [recovery guide](recovery.md) describes the evidence limits.
+
 ## Check a controller mapping
 
 Use `["mcp","--controller","/absolute/profiles/aruba-cx-6200.v1.json","--target","/absolute/profiles/targets/aruba-cx-6200.json"]`. The process validates both documents once at launch. Call `controller_get` with `{}`. It is the only tool in this mode. The client cannot replace a path, select a session, apply a role or initiate a lab run.

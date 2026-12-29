@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-0121) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-0122) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -292,3 +292,11 @@ See the [admission exercise](admission.md) and [pilot criteria](roadmap.md) befo
 - The [private lab](controllers.md) tested Filter-Id, the candidate Aruba VSA and the example VSA through FreeRADIUS 3.2.7 and Open vSwitch 3.5.0. Across three runs, 120 probes produced 48 replies and 72 counted drops. Each run checked 10 phases, including a lost acknowledgment, rejected restore, verified retry, stale session and reconnect. The TUI linked all 30 recorded states to packet evidence and each profile to its checked input pair.
 - The Linux ZIP matched the Debian payload. Installation, missing target detection and removal passed in a private dpkg root. The Windows preview under Wine matched the three native reports, five decoder replays and offline viewer. ARM64 Linux decoder replay passed under QEMU. The macOS ARM64 build was cross-compiled only.
 - This exercise used private virtual interfaces, an emulated NAS and UDP service fixtures. It establishes no physical switch capability, site authorization, crash recovery guarantee or throughput rating.
+
+## Censorate 0.12.2 · Worker restart and quarantine
+
+- On Linux x86-64, `make test` passed 82 unit tests, including 13 [transaction checks](../tests/test_recovery.py), plus FTLC provider, Scapy and 6,614 short-frame checks. Native host, fresh traffic, admission, identity, NAC and offline browser tests passed. The existing controller lab repeated all three profiles, 120 service probes and 30 recorded states.
+- The [recovery experiment](recovery.md) killed and restarted a native worker in 15 independent cases. The two runs produced matching totals of 225 UDP probes, 90 replies and 135 counted drops each. The final run recorded 468 frames and 21 Change-of-Authorization dispatches. Five cases verified the previous role, one remained quarantined after a duplicate ID, and nine required operator follow-up. No case replayed a previous dispatch on restart.
+- In `rejected` the replacement verified print denial at frame 32 and remediation access at 37–38. In `retry`, after explicit lab operator approval, print replied at 46–47 and the remediation rule dropped 52. The continued finance control and guest denial were checked at each full checkpoint. When the supervisor withheld remediation evidence, the reviewer flagged the case.
+- The [offline browser suite](../tests/recovery_browser.py) exercised recovery links, five viewport widths, invalid imports and parity between native, WASI and read-only MCP reports. Each exported journal was reviewed against its own recording. The original compressed and Debian Linux packages had identical installed payloads. The Windows preview under Wine matched both recovery reports, the five packet replays, viewer, admission audit and controller reports. Linux ARM64 decoder checks passed under QEMU. The macOS preview was cross-built only.
+- The native worker used owner-only local files, directory locking and atomic replacement. Only the worker was killed. The synthetic operator, emulated NAS, private Open vSwitch and service fixtures survived. These checks provide no evidence about a site controller reboot, host power loss, physical device performance or real application access. FTLC remains at 0.5.3 and the packet snapshot decoder remains 0.12.0.

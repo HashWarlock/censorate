@@ -39,7 +39,14 @@ flowchart LR
         hosts[lwIP test clients] <-->|Ethernet| ovs
         ovs -->|Readback and counters| check[Lab results and packet replay]
         hosts -->|Service packets via FTLC| check
+        worker[Native recovery worker] -->|Persist before dispatch| journal[Private recovery journal]
+        journal -->|Replay on restart| worker
+        worker -->|New intent only| radius
+        check -->|Role and five service checks| worker
     end
+    journal -->|Operator selected copy| offline[Read-only recovery review]
+    offline --> tools
+    offline --> ui
     ui -->|Operator edits| registry
     ui -->|Redacted export| decision[Reported simulation]
     decision -->|Review only| tools

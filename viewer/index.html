@@ -321,7 +321,7 @@ dialog::backdrop{background:#03080cbd}
   #nac .admMain .decision strong{font-size:16px}.admMain,.admGrid aside{padding:10px}
   #nac .admMain .decision{padding:10px 12px}.admMain .decision p{font-size:13px}
 }
-#controllers{width:min(96vw,1010px);max-width:96vw;max-height:95dvh;overflow:auto;border-color:#507a7b;font:13px/1.55 var(--mono)}
+#controllers,#journal{width:min(96vw,1010px);max-width:96vw;max-height:95dvh;overflow:auto;border-color:#507a7b;font:13px/1.55 var(--mono)}
 .ctrlBody{padding:18px 22px}
 .ctrlRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ctrlRight{margin-left:auto}
@@ -349,6 +349,15 @@ dialog::backdrop{background:#03080cbd}
 .ctrlHint{font-size:12px}
 @media(max-width:820px){.ctrlGrid{grid-template-columns:1fr}.ctrlRight{margin-left:0}.ctrlStatus{display:block}.ctrlBody label:nth-of-type(2){margin-left:0}#ctrlState{display:block}}
 @media(max-width:570px){.ctrlBody{padding:12px}.ctrlBody>.ctrlRow:first-child{display:grid;grid-template-columns:66px minmax(0,1fr)}.ctrlBody>.ctrlRow:first-child .ctrlRight{grid-column:1/-1}.ctrlBody select{width:100%}.ctrlBox{padding:10px 8px}.ctrlBox dl{font-size:12px}.ctrlBody button{padding:4px 7px}.ctrlRow{gap:6px}}
+#journalStatus{margin:17px 0;color:var(--gold);white-space:pre-line}
+#journalResult .ctrlBox{margin-bottom:14px}
+#journalResult .ctrlIssue{margin:6px 0}
+#journalResult .ctrlIssue.good{border-color:var(--green);background:#10251f}
+#journalResult .ctrlIssue.good b{color:var(--green)}
+#journalResult .ctrlBox p{margin:6px 0}
+#journalResult .ctrlBox h3{overflow-wrap:anywhere}
+#journalResult summary{color:var(--text)}
+#journalLaunch{color:var(--green)}
 </style></head>
 <body>
 <header>
@@ -413,9 +422,18 @@ dialog::backdrop{background:#03080cbd}
     <div class="ctrlHint">Checks declared capabilities locally. No hardware verification or network changes. Loading a profile clears the target.</div>
   </div>
 </dialog>
+<dialog id="journal" aria-labelledby="journalTitle">
+  <div class="nacTop"><div><strong id="journalTitle">RECOVERY JOURNAL</strong> <span class="nacBadge">LAB · READ ONLY</span></div><button id="journalClose">Close [Esc]</button></div>
+  <div class="ctrlBody">
+    <div class="ctrlRow"><button id="journalOpen">Open journal</button><button id="journalSave" disabled>Save review ↓</button>
+      <input id="journalFile" type="file" accept=".json" hidden><span class="ctrlHint">Local JSON · up to 256 KiB</span></div>
+    <div id="journalStatus" role="status"></div><div id="journalResult"></div>
+    <div class="ctrlHint">Recorded lab evidence only. No device connection, fresh readback or changes. Frame numbers refer to the run’s service PCAP.</div>
+  </div>
+</dialog>
 <dialog id="nac" aria-labelledby="nacTitle">
   <div class="nacTop"><div><strong id="nacTitle">NETWORK ACCESS</strong> <span class="nacBadge" id="nacMode">SIMULATION ONLY</span></div>
-    <div class="nacLine"><button id="controllerOpen" aria-haspopup="dialog">Controller profiles</button><button id="closeNac">Close [Esc]</button></div></div>
+    <div class="nacLine"><button id="journalLaunch" aria-haspopup="dialog">Recovery journal</button><button id="controllerOpen" aria-haspopup="dialog">Controller profiles</button><button id="closeNac">Close [Esc]</button></div></div>
   <div class="nacBar">
     <div id="nacTabs"><button data-pane="observed">Devices</button><button data-pane="assets">Registry</button><button data-pane="rules">Policies</button><button data-pane="sessions">Sessions</button></div>
     <div class="nacLine"><span id="nacStorage"></span><button id="admissionLab">Admission lab</button><button id="quarantineLab">Quarantine lab</button><button id="nacLab">Try printer lab →</button></div>

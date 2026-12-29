@@ -2,6 +2,7 @@
 // address, credential, command, capture, MCP argument or controller URL.
 #include "registry.hpp"
 #include "../controller/profile.hpp"
+#include "../controller/recovery.hpp"
 #include <iostream>
 #ifdef _WIN32
 #include <bcrypt.h>
@@ -75,9 +76,16 @@ Json controller_examples() {
     return result;
 }
 
+Json recovery_check(const string& path) {
+    try { return recovery::review(ConfigFile(path).bytes(),digest); }
+    catch(const std::exception&) {throw Error("Invalid or unreadable recovery journal.");}
+}
+
 int controllers(int argc,char** argv) {
     Json result;
-    if (argc==3 && string_view(argv[2])=="list") {
+    if(argc==4 && string_view(argv[2])=="recovery" && *argv[3]) {
+        result=recovery_check(argv[3]);
+    } else if (argc==3 && string_view(argv[2])=="list") {
         result=Json::array();
         for(const auto& pair:controller_examples()) {
             const auto profile=controller::document(pair.at("raw"),false);
@@ -90,9 +98,9 @@ int controllers(int argc,char** argv) {
     } else if (argc==5 && string_view(argv[2])=="check" && *argv[3] && *argv[4]) {
         result=controller_check(argv[3],argv[4]);
     } else {
-        throw Error("Use controllers list, controllers inspect PROFILE or controllers check PROFILE TARGET.");
+        throw Error("Use controllers list, controllers inspect PROFILE, controllers check PROFILE TARGET or controllers recovery FILE.");
     }
     std::cout<<result.dump(2)<<'\n';
-    return result.is_object() && result.at("status")=="blocked" ? 2 : 0;
+    return result.is_object() && (result.value("status","")=="blocked" || result.value("attention",false)) ? 2 : 0;
 }
 } // namespace app

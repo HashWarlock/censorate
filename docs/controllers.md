@@ -18,7 +18,7 @@ An approved operation targets one authenticated session. The profile translates 
 
 The wire identifier for Aruba is enterprise 14823, type 1. The driver derives a local dictionary alias from the numbers. Independent virtual NAS fixtures decode them with their own attribute names. Enterprise 32473 is [reserved for examples](https://www.rfc-editor.org/rfc/rfc5612). It demonstrates a new single-string role attribute with the same adapter. No physical product uses the example profile in this lab.
 
-## Check a profile in 0.12.1
+## Check a profile in 0.12.2
 
 In **Devices → Controller profiles**, choose a mapping and try **Matching target**, **Firmware drift**, **No session readback**, **Rollback role missing** and **Edited profile**. Only the match should produce a plan. Expand **SHA-256** to compare the reviewed pin with the current file. **Save profile** and **Save target** preserve the original bytes. **Save report** includes both inputs as parsed JSON and both digests. Treat exports as inventory data.
 
@@ -93,6 +93,10 @@ The 3-profile run produced 216 service-trace frames, 120 requests, 48 replies an
 | Reconnect | Onboarding resumes without the grant |
 
 Each profile directory contains `compatibility.json`, `plan.json`, `journal.jsonl`, `rules.json`, `results.json`, `services.pcap` and `events.jsonl`. The replay builder matches the profile and inventory digests against the recorded plan and journal. The journal flushes intent to disk before the exchange. A switch rule counter must advance exactly once for each request. The harness checks the egress frame, application response and FTLC packet references. For a drop it checks the matching drop rule, absence of egress and an empty receiving socket. The service PCAP omits AAA traffic and secrets. The journal records selected outcomes only.
+
+## Quarantine after restart
+
+The [separate recovery lab](recovery.md) uses a fixed three-role fixture, a disposable approval and a Linux worker that persists each operation. Its private controller exercises probe remediation as well as the print and finance paths. The original ten-stage controller lab remains the comparison for three different RADIUS encodings.
 
 ## Before enabling a site adapter
 

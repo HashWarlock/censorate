@@ -14,8 +14,8 @@ with ZipFile('Censorate-PoC.zip','w',compression=ZIP_DEFLATED) as z:
             if file.is_file() and file.suffix in {'.py','.md','.c','.h','.js','.sh','.css','.cpp','.hpp'}:
                 z.write(file, 'Censorate/'+file.as_posix())
     for name in [
-        'docs/controller-v1.json', 'lab/report.html', 'lab/controller-debs.sha256', 'lab/controllers.json', 'profiles/aruba-cx-6200.v1.json', 'profiles/catalog.json', 'profiles/example-32473.v1.json', 'profiles/filter-id.v1.json', 'profiles/targets/aruba-cx-6200.json', 'profiles/targets/example-32473.json', 'profiles/targets/filter-id.json',
-        'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','docs/snapshot-v1.json','docs/flow-rules.json','viewer/analyze.wasm','viewer/nac.wasm','sample/printer.pcap','sample/quarantine.pcap','sample/admission.pcap','sample/admission-example.json','sample/printer.nac.json','viewer/index.html','local/controls.html','docs/censorate.png',
+        'docs/controller-v1.json', 'lab/report.html', 'lab/recovery.html', 'lab/recovery-switch.v1.json', 'lab/recovery-target.json', 'lab/controller-debs.sha256', 'lab/controllers.json', 'profiles/aruba-cx-6200.v1.json', 'profiles/catalog.json', 'profiles/example-32473.v1.json', 'profiles/filter-id.v1.json', 'profiles/targets/aruba-cx-6200.json', 'profiles/targets/example-32473.json', 'profiles/targets/filter-id.json',
+        'native/NOTICE','plugin/ftlc.rev','plugin/ftlc_plugins.inc','docs/mcp-tools.json','docs/snapshot-v1.json','docs/flow-rules.json','viewer/analyze.wasm','viewer/nac.wasm','sample/printer.pcap','sample/quarantine.pcap','sample/admission.pcap','sample/admission-example.json','sample/recovery-rejected.json','sample/recovery-restored.json','sample/printer.nac.json','viewer/index.html','local/controls.html','docs/censorate.png',
         'live/lwIP-LICENSE.txt','live/index.html','sample/traffic.pcap','sample/streams.pcap','sample/native-profile.json','sample/events.jsonl',
         'sample/clients.log','sample/benchmark.json','sample/run.json',
         'live-demo/Censorate-Live.mp4','live-demo/live-run.pcap','live-demo/events.jsonl',

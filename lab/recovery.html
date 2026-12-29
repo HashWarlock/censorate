@@ -1,0 +1,184 @@
+<style>
+#recoveries{width:min(1190px,96vw);max-width:96vw;max-height:95dvh;overflow:auto;color:#e0ecec;background:#0c1419;border-color:#51747a;font:13px/1.45 var(--mono)}
+#recoveries::backdrop{background:#03090df2}
+#recoveries button{font-size:13px;border:1px solid #354e58;background:#101e24}
+#recoveries button:hover,#recoveries button:focus-visible{color:var(--green);background:#172d2e}
+#recoveries .rcRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#recoveries .rcTop{padding:12px 20px;justify-content:space-between;background:#112229;color:var(--green);letter-spacing:1.1px}
+#recoveries .rcTop button{color:var(--text)}
+#recoveries .rcTitle{padding:17px 22px;border-block:1px solid var(--line);justify-content:space-between}
+#recoveries h1,#recoveries h2{margin:0;font-size:21px;color:#eff6f7;line-height:1.25;letter-spacing:-.45px}
+#recoveries .rcSub,#recoveries small,#recoveries .rcMeta{font-size:12px;color:var(--mute)}
+#recoveries .rcSub{margin-top:5px}
+#recoveries .rcCounts{display:flex;gap:22px;color:var(--mute)}
+#recoveries .rcCounts b{color:var(--text);font-size:18px;margin-right:5px}
+#recoveries .rcCounts span:first-child b,.rcWarn{color:var(--gold)}
+#recoveries .rcBody{display:grid;grid-template-columns:275px minmax(0,1fr)}
+#recoveries .rcLeft{border-right:1px solid var(--line);padding:13px 11px;min-width:0}
+#recoveries .rcTabs{display:flex;gap:5px;padding-bottom:12px}
+#recoveries .rcTabs button{flex:1;font-size:12px;padding:0 7px}
+#recoveries [aria-pressed=true],#recoveries button[aria-pressed=true]{color:var(--green);background:#15322f;border-color:#37695e}
+#recoveries #rcList{display:grid;gap:2px;max-height:428px;overflow:auto}
+#recoveries #rcList button{display:flex;align-items:center;text-align:left;gap:10px;height:47px;padding:3px 10px;white-space:normal;border:0;background-color:transparent}
+#recoveries #rcList button[aria-pressed=true]{box-shadow:inset 3px 0 var(--green);background:#122e2b}
+#recoveries #rcList button:hover{background:#183236}
+#recoveries #rcList small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.1px}
+#recoveries #rcList .rcFlag{color:var(--gold);font-size:15px}
+#recoveries #rcList .rcDone,.rcGood,#recoveryBack{color:var(--green)}
+#recoveries .rcPane{padding:19px 24px 15px;min-width:0;overflow-wrap:anywhere}
+#recoveries .rcMeta{justify-content:space-between;margin-bottom:10px}
+#recoveries .rcWhat{margin:7px 0 13px;color:#b1c7ce;max-width:84ch}
+#recoveries #rcTimeline{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#recoveries #rcTimeline button{font-size:12px;padding:0 8px;height:31px}
+#recoveries #rcTimeline span{opacity:.65}
+#recoveries .rcReview{padding:10px 14px;background:#191c19;border-left:2px solid var(--gold);margin:10px 0 14px}
+#recoveries .rcReview.good{background:#10241f;border-color:var(--green)}
+#recoveries .rcReview strong{display:block;letter-spacing:1px;color:var(--gold);margin-bottom:3px}
+#recoveries .good strong{color:var(--green)}
+#recoveries .rcTable{display:grid;grid-template-columns:1.55fr .93fr 1fr 1fr;align-items:stretch;margin:8px 0}
+#recoveries .rcTable div{display:flex;align-items:center;gap:4px;border-bottom:1px solid #203139;min-height:32px;padding:4px 0}
+#recoveries .rcTable .rcHead{font-size:11px;letter-spacing:1.1px;color:#8caab4;border-color:var(--line);min-height:25px}
+#recoveries .rcTable button{font-size:12px;color:#a8d6ff;border:0;background:none;padding:2px;height:auto;border-bottom:1px dotted #366583}
+#recoveries .rcEnd{border-top:1px solid var(--line);padding:11px 20px;justify-content:space-between}
+#recoveries .rcEnd small{max-width:66ch}
+#recoveries #rcNext{background:var(--green);color:#10201e;font-weight:bold}
+#recoveries summary{cursor:pointer;color:var(--mute)}
+#recoveries details{margin-top:10px;font-size:12px}
+#recoveries details p{margin:5px 0}
+#recoveryBack{border:1px solid #427869}
+@media(max-width:890px){
+#recoveries .rcBody{display:block}
+#recoveries .rcLeft{border:0;border-bottom:1px solid var(--line);padding:9px 13px}
+#recoveries .rcTabs{padding-bottom:7px}
+#recoveries #rcList{display:flex;overflow:auto}
+#recoveries #rcList button{flex-shrink:0}
+#recoveries .rcPane{padding:12px 15px}
+header .actions{flex-wrap:wrap}
+#recoveryBack{font-size:12px;padding:0 5px}}
+@media(max-width:620px){
+#recoveries .rcTitle,#recoveries .rcEnd,#recoveries .rcTop{padding:11px 12px}
+#recoveries .rcCounts{font-size:11px;gap:11px;flex-wrap:wrap}
+#recoveries .rcCounts b{font-size:14px}
+#recoveries .rcTable{grid-template-columns:1.6fr .8fr 1.05fr;font-size:11px}
+#recoveries .rcTable .rcCounter{display:none}
+#recoveries h1,#recoveries h2{font-size:18px}
+#recoveries .rcMeta{font-size:11px}
+#recoveries .rcEnd .rcRow{gap:5px}
+#recoveries .rcEnd button{font-size:12px;padding:0 6px}
+#recoveries .rcPane{padding:12px}
+#recoveries #rcTimeline{gap:4px}
+#recoveries #rcTimeline button{font-size:11px;padding:0 5px}
+#recoveries .rcTable button{font-size:11px;padding:1px}
+#recoveries .rcRow{gap:7px}}
+</style>
+<dialog id="recoveries" aria-labelledby="rcTitle">
+  <div class="rcRow rcTop"><strong>CENSORATE / RECOVERY</strong><div class="rcRow"><span class="nacBadge">RECORDED LAB</span><button id="rcClose">Packet view ↗</button></div></div>
+  <div class="rcRow rcTitle"><div><h1 id="rcTitle">Quarantine after a restart</h1><div class="rcSub">Operator queue · independent test runs · simulated approvals</div></div><div id="rcCounts" class="rcCounts"></div></div>
+  <div class="rcBody">
+    <div class="rcLeft"><div class="rcTabs"><button id="rcFlagged">Needs review</button><button id="rcAll">All cases</button></div><div id="rcList" aria-label="Recorded cases"></div></div>
+    <div class="rcPane">
+      <div class="rcRow rcMeta" id="rcMeta"></div>
+      <h2 id="rcHeading"></h2><div class="rcWhat" id="rcWhat"></div>
+      <div id="rcTimeline" aria-label="Evidence checkpoints"></div>
+      <div id="rcDecision" class="rcReview" role="status"></div>
+      <div id="rcProof"></div>
+      <details><summary>Approval, journal and restart details</summary><div id="rcInfo"></div></details>
+    </div>
+  </div>
+  <div class="rcRow rcEnd"><small>Private software switch · UDP service checks · No site access.<br>Each journal records one run. Reviewing it cannot send a change.</small><div class="rcRow"><button id="rcSave">Save journal ↓</button><button id="rcNext">Next case →</button></div></div>
+</dialog>
+<script>
+;(()=>{
+  const cases=/* RECORDINGS */;
+  const labels={
+    rejected:['Rollback rejected','Quarantine is still active','The switch rejected the restore. After the crash, readback and service checks confirmed that printing was still blocked. A retry needs separate approval.'],
+    retry:['Approved retry','The prior role is back','The first restore failed. After restart the worker verified quarantine, then a lab operator authorized one new restore request.'],
+    'before-send':['Before dispatch','The change never reached the switch','The worker died after saving the intent. The switch still reported the previous role. No request was replayed.'],
+    'after-send':['After dispatch','Readback found the applied restriction','The worker died before recording the reply. A replacement checked the switch and the service paths before the operator approved restoration.'],
+    'after-readback':['After readback','A saved role was insufficient','The worker died before it could check service access. The replacement repeated the read and checked all five paths.'],
+    rollback:['During rollback','The restore already took effect','The restore reached the switch before the crash. The replacement verified the prior role and avoided a duplicate restore.'],
+    timeout:['Lost reply','The switch changed despite a timeout','The NAS applied quarantine and withheld the reply. After restart the worker read the role, checked the traffic and awaited an approved restore.'],
+    duplicate:['Duplicate request','The request ID was already used','A second request reused the original approval ID. The worker refused it. Quarantine remained active.'],
+    'profile-drift':['Profile changed','The reviewed mapping changed','The profile bytes changed during the restart. Even with quarantine visible, the worker withheld further changes.'],
+    'target-drift':['Inventory changed','The target record changed','The target digest differs from the approved inventory. The worker blocked changes pending an independent review.'],
+    expired:['Approval expired','The approval window closed','The lab clock reached the approval deadline. The worker could inspect the session but could no longer change it.'],
+    'policy-drift':['Policy changed','A different policy is in effect','The policy version advanced during the outage. The old approval cannot authorize a change under the new policy.'],
+    outage:['Controller offline','Service probes alone cannot prove identity','The lab withheld controller readback. Even with service replies, the worker cannot confirm the current role.'],
+    'missing-proof':['Incomplete evidence','One service check is missing','The supervisor withheld the remediation probe from the worker. Its absence cannot establish whether the service was blocked.'],
+    replaced:['New session','The port now has a different session','A fresh RADIUS login reused the port and MAC. The previous approval could not change the replacement session.']
+  };
+  const names=['Printer → print','Printer → finance','Guest → print','Control → finance','Printer → remediation'];
+  const traces=cases.map((c,i)=>i?{name:c.name+'.pcap',rows:c.packets,format:'LAB'}:demo);
+  const dialog=$('recoveries'),back=document.createElement('button');
+  back.id='recoveryBack';back.textContent='Recovery';back.setAttribute('aria-haspopup','dialog');
+  $('devices').before(back);
+  const flagged=cases.filter(c=>c.review.attention);
+  $('rcCounts').innerHTML=[[flagged.length,'flagged'],[cases.length,'restarts'],[cases.reduce((n,c)=>n+c.probes,0),'probes']].map(([v,k])=>'<span><b>'+v+'</b> '+k+'</span>').join('');
+  let selection=0,only=false,at=-1;
+  const visible=()=>cases.map((c,i)=>i).filter(i=>!only||cases[i].review.attention);
+  const pretty=s=>s.replaceAll('_',' ').replaceAll('-',' ');
+  function choose(i){
+    selection=i;at=-1;render();
+    $('rcList').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function render(){
+    const c=cases[selection],r=c.review,b=r.approval.binding;
+    $('rcFlagged').setAttribute('aria-pressed',only);
+    $('rcAll').setAttribute('aria-pressed',!only);
+    $('rcList').replaceChildren(...visible().map(i=>{
+      const run=cases[i],item=document.createElement('button');
+      item.dataset.case=run.name;item.setAttribute('aria-pressed',i===selection);
+      item.innerHTML=(run.review.attention?'<span class="rcFlag">!</span>':'<span class="rcDone">✓</span>')+'<span>'+esc(labels[run.name][0])+'<small>'+esc(pretty(run.review.state))+'</small></span>';
+      item.onclick=()=>choose(i);return item;
+    }));
+    $('rcMeta').innerHTML='<span>'+esc(b.device)+' · '+esc(b.nas)+' / PORT '+b.port+'</span><span>'+esc(c.dispatches.length)+' CoA sent · '+c.probes+' probes</span>';
+    $('rcHeading').textContent=labels[c.name][1];
+    $('rcWhat').textContent=labels[c.name][2];
+    const points=r.events.map((e,i)=>({e,i})).filter(({e})=>e.kind==='verify'||e.kind==='intent');
+    if(at<0)at=points.length-1;
+    $('rcTimeline').replaceChildren(...points.map(({e,i},j)=>{
+      const t=document.createElement('button');
+      const text=e.kind==='intent'?({quarantine:'Before change',restore:'Before restore',retry_restore:'Before retry'})[e.operation]:
+          i===c.cut?'After restart':e.evidence.role==='Quarantine'?'Quarantined':'Restored';
+      t.innerHTML='<span>'+String(j+1).padStart(2,'0')+'</span> '+esc(text);
+      t.setAttribute('aria-pressed',j===at);t.onclick=()=>{at=j;render()};return t;
+    }));
+    const {e,i}=points[at],proof=e.evidence;
+    const summary=$('rcDecision');
+    const final=at===points.length-1;
+    summary.classList.toggle('good',final?!r.attention:proof.probes.length===5&&proof.role!=='unavailable');
+    summary.innerHTML='<strong>'+esc((final?pretty(r.state):'Checkpoint').toUpperCase())+' · '+esc(proof.binding.session)+' · '+esc(proof.role)+'</strong>'+
+        esc(final?r.action:(e.kind==='intent'?'Precondition check recorded before dispatch.':'Independent readback and service probes recorded.'));
+    $('rcProof').innerHTML='<div class="rcTable"><div class="rcHead">SERVICE PATH</div><div class="rcHead">RESULT</div><div class="rcHead rcCounter">COUNTER</div><div class="rcHead">FRAMES</div>'+
+      names.map((name,j)=>{
+        const p=proof.probes[j],link=n=>'<button data-frame="'+n+'">#'+String(n).padStart(3,'0')+'</button>';
+        if(!p)return '<div>'+name+'</div><div class="rcWarn">UNKNOWN</div><div class="rcCounter">—</div><div>—</div>';
+        return '<div>'+name+'</div><div class="'+(p.reply?'rcGood':'rcWarn')+'">'+(p.reply?'REPLY':'DROP')+'</div><div class="rcCounter">'+p.before+' → '+p.after+'</div><div>'+link(p.frame)+(p.reply?link(p.reply):'')+'</div>';
+      }).join('')+'</div>';
+    const detail=['Crash point · '+pretty(c.point)+' / SIGKILL','Recorded exchanges · '+(c.dispatches.map(d=>d.result).join(' → ')||'None'),
+      'Approval · '+r.approval.id+' / '+r.approval.actor+' / test clock '+r.approval.issued+'–'+r.approval.until,
+      'Binding · '+b.session+' → '+proof.binding.session+' / policy '+b.version+' → '+proof.binding.version+' / test clock '+e.at,
+      'Profile SHA-256 · '+b.sha256,'Target SHA-256 · '+b.targetSha256,'Journal SHA-256 · '+r.sha256];
+    if(proof.binding.sha256!==b.sha256)detail.push('Observed profile · '+proof.binding.sha256);
+    if(proof.binding.targetSha256!==b.targetSha256)detail.push('Observed target · '+proof.binding.targetSha256);
+    $('rcInfo').innerHTML=detail.map(x=>'<p>'+esc(x)+'</p>').join('');
+  }
+  $('rcProof').onclick=event=>{
+    const b=event.target.closest('[data-frame]');if(!b)return;
+    dialog.close();dismiss();loadCapture(traces[selection]);
+    $('filter').value='';filter('all',Number(b.dataset.frame));
+    $('filename').textContent=cases[selection].name+'.pcap';$('mark').textContent='[LAB]';
+  };
+  $('rcClose').onclick=()=>$('rcProof').querySelector('button').click();
+  $('rcAll').onclick=()=>{only=false;choose(selection)};
+  $('rcFlagged').onclick=()=>{only=true;choose(visible()[0])};
+  $('rcNext').onclick=()=>{const v=visible();choose(v[(v.indexOf(selection)+1)%v.length])};
+  $('rcSave').onclick=()=>{
+    const c=cases[selection],a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([c.raw],{type:'application/json'}));
+    a.download=c.name+'.recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  back.onclick=()=>{stop();dialog.showModal();render()};
+  back.click();
+})();
+</script>

@@ -1,0 +1,24 @@
+{
+  "schema": "censorate.controller.v1",
+  "id": "recovery-switch",
+  "revision": 1,
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "Censorate",
+    "model": "Recovery NAS",
+    "software": "1.0"
+  },
+  "driver": "radius-role.v1",
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": "Filter-Id",
+  "roles": {
+    "Onboarding": "deny",
+    "Print only": "printer-filter",
+    "Quarantine": "remediate-only"
+  }
+}

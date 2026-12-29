@@ -81,6 +81,7 @@ void admission_review(const string& report);
 int controllers(int argc,char** argv);
 Json controller_examples();
 Json controller_check(const string& profile,const string& target);
-void controller_review(Json report);
+Json recovery_check(const string& path);
+void controller_review(Json report,bool recovery=false);
 string token();
 }

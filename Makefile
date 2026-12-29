@@ -27,7 +27,7 @@ build/portable: $(SOURCES) build/intents.inc build/wire.inc
 	$(CXX) $(FLAGS) -DCENSORATE_PORTABLE analyzer.cpp -o $@
 demo: build/analyze
 	python3 lab/run.py
-test: build/analyze build/portable build/censorate build/censorate-plan
+test: build/analyze build/portable build/censorate build/censorate-plan build/recovery-worker
 	python3 lab/test.py
 	python3 tests/plugin.py
 	python3 -m unittest discover -s tests
@@ -54,7 +54,7 @@ build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
 build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
-build/controllers.o: native/controllers.cpp controller/profile.hpp $(HOST_FILES) | build
+build/controllers.o: native/controllers.cpp controller/profile.hpp controller/recovery.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o build/controllers.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@ $(if $(filter Linux,$(shell uname -s)),-lcrypto)
@@ -62,7 +62,7 @@ build/censorate-capture: native/capture.cpp native/device.hpp native/pcap_api.hp
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lpcap -o $@
 build/capture-fixture: native/capture.cpp native/device.hpp native/pcap_api.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -DCENSORATE_CAPTURE_TEST $< -lpcap -o $@
-native-test: native build/capture-fixture build/censorate-plan
+native-test: native build/capture-fixture build/censorate-plan build/recovery-worker
 	python3 -m unittest discover -s tests
 	python3 tests/native.py
 nac-test: viewer build/capture-fixture
@@ -113,7 +113,14 @@ dist-windows: cross-windows
 dist-macos: cross-macos
 	sh native/package.sh a64-macos
 
-.PHONY: controller-plan controller-test controller-lab admission-wire
+.PHONY: controller-plan controller-test controller-lab admission-wire recovery-lab recovery-test
+build/recovery-worker: lab/recovery_worker.cpp controller/recovery.hpp native/nac.hpp | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+recovery-test: build/recovery-worker build/censorate
+	python3 -m unittest discover -s tests -p test_recovery.py
+recovery-lab: build/recovery-worker build/censorate build/analyze
+	sh lab/build.sh "$(LWIP_DIR)"
+	sh lab/controller.sh recovery
 controller-test: viewer build/censorate-plan
 	python3 -m unittest discover -s tests -p test_controller.py
 	python3 tests/profile_browser.py

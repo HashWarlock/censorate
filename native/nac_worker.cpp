@@ -1,6 +1,7 @@
 // One bounded request per isolated WASI invocation. No file or network APIs.
 #include "admission.hpp"
 #include "../controller/profile.hpp"
+#include "../controller/recovery.hpp"
 #include <ftl/sha256.h>
 #include <cstdio>
 
@@ -15,6 +16,17 @@ int main() {
             if(input.back()=='\n') break;
         }
         auto request=Json::parse(input,[](int depth,Json::parse_event_t,Json&){require(depth<10);return true;});
+        if(request.contains("recovery")) {
+            shape(request,{"recovery"});
+            try {
+                const auto review=recovery::review(request.at("recovery").get<string>(),
+                    [](const string& bytes) -> string {return ftl::sha256_hex(bytes);});
+                std::puts(review.dump().c_str());
+            } catch(const std::exception&) {
+                std::puts(R"({"error":"Invalid recovery journal."})");
+            }
+            return 0;
+        }
         if(request.contains("controller")) {
             shape(request,{"controller","target"});
             const string raw=request.at("controller");

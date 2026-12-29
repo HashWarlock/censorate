@@ -11,7 +11,7 @@ import struct
 import subprocess
 import time
 
-from admission import SERVER, PRINTER, GUEST, CONTROL, PRINT, FINANCE
+from admission import SERVER, PRINTER, GUEST, CONTROL, PRINT, FINANCE, REMEDIATION
 
 PORT = {PRINTER: 8, GUEST: 9, SERVER: 20, CONTROL: 10}
 CHECKS = {(PRINTER, PRINT): 101, (PRINTER, FINANCE): 102,
@@ -19,6 +19,7 @@ CHECKS = {(PRINTER, PRINT): 101, (PRINTER, FINANCE): 102,
 ALLOW = 'output:20'
 FALLBACK = 'Onboarding'
 GRANT = 'Print only'
+QUARANTINE = 'Quarantine'
 
 
 def match(station, service):
@@ -47,7 +48,10 @@ def receive(sock):
 
 
 class Switch:
-    def __init__(self, directory):
+    def __init__(self, directory, *, remediation=False):
+        self.checks = dict(CHECKS)
+        if remediation:
+            self.checks[PRINTER, REMEDIATION] = 105
         self.root = directory
         self.env = dict(os.environ, OVS_RUNDIR=str(directory), OVS_DBDIR=str(directory),
                         OVS_LOGDIR=str(directory), OVS_SYSCONFDIR=str(directory))
@@ -102,7 +106,7 @@ class Switch:
             for station in (PRINTER, GUEST, CONTROL):
                 self._of('add-flow', f'priority=200,udp,in_port=20,dl_dst=02:00:00:00:00:{station:02x},'
                          f'actions=output:{PORT[station]}')
-            for (station, service), cookie in CHECKS.items():
+            for (station, service), cookie in self.checks.items():
                 action = ALLOW if station == CONTROL else 'drop'
                 self._of('add-flow', f'cookie={cookie},' + match(station, service) + ',actions=' + action)
             self.initial = self.read('initial')
@@ -118,8 +122,8 @@ class Switch:
                 if cookie:
                     assert cookie not in results
                     results[cookie] = (int(row[2]), row[3], row[4])
-        assert set(results) == set(CHECKS.values()), 'Missing or unexpected rule'
-        for key, cookie in CHECKS.items():
+        assert set(results) == set(self.checks.values()), 'Missing or unexpected rule'
+        for key, cookie in self.checks.items():
             assert results[cookie][1] == match(*key), results
         return results
 
@@ -127,13 +131,24 @@ class Switch:
         rules = self.rules()
         actions = {cookie: rule[2] for cookie, rule in rules.items()}
         assert (actions[102], actions[103], actions[104]) == ('drop', 'drop', ALLOW)
-        role = {'drop': FALLBACK, ALLOW: GRANT}[actions[101]]
+        # Read the effective pair of rules, independent of the RADIUS response.
+        role = {('drop','drop'): FALLBACK, (ALLOW,'drop'): GRANT,
+                ('drop',ALLOW): QUARANTINE}[actions[101],actions.get(105,'drop')]
         self.history.append(dict(phase=phase, role=role, actions=actions))
         return role
 
     def write_printer(self, role):
-        action = {FALLBACK: 'drop', GRANT: ALLOW}[role]
-        self._of('mod-flows', 'cookie=101/-1,' + match(PRINTER, PRINT) + ',actions=' + action)
+        if (PRINTER, REMEDIATION) in self.checks:
+            assert role in (GRANT, FALLBACK, QUARANTINE)
+            # Close the old path first. An interruption can deny both, never open both.
+            for service in ([REMEDIATION, PRINT] if role == GRANT else [PRINT, REMEDIATION]):
+                cookie = self.checks[PRINTER, service]
+                permit = (role,service) in ((GRANT,PRINT),(QUARANTINE,REMEDIATION))
+                self._of('mod-flows', f'cookie={cookie}/-1,' + match(PRINTER,service) +
+                         ',actions=' + (ALLOW if permit else 'drop'))
+        else:
+            action = {FALLBACK: 'drop', GRANT: ALLOW}[role]
+            self._of('mod-flows', 'cookie=101/-1,' + match(PRINTER, PRINT) + ',actions=' + action)
 
     def transmit(self, station, data):
         """Read the actual egress frames. A denial requires a switch counter
@@ -145,7 +160,7 @@ class Switch:
         elif station == SERVER:
             expected = {data[5]}
         else:
-            check = CHECKS[station, int.from_bytes(data[36:38], 'big')]
+            check = self.checks[station, int.from_bytes(data[36:38], 'big')]
             before, _, action = self.rules()[check]
             assert action in ('drop', ALLOW)
             expected = {SERVER} if action == ALLOW else set()

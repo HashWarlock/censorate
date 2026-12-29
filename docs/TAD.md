@@ -74,6 +74,12 @@ The command `mcp --admission FILE` loads only the packaged training PCAP and the
 
 The [controller lab](controllers.md) runs its own FreeRADIUS, emulated NAS and Open vSwitch processes. Its test harness takes an approved lab scenario from the native exercise, writes an intent record, checks readback and links each rule counter to an actual test frame. A separate fixture defines the installed roles. The lab has no site connection. No agent input, captured packet, saved report or viewer action can start it.
 
+## Durable quarantine recovery
+
+The Linux [[component:Recovery worker]] owns one private directory per synthetic approval. It commits a bounded [[data:Recovery journal]] before authorizing an exchange through its parent pipe. Only a newly persisted intent can return a dispatch instruction. A resumed worker can only report the saved state and request independent verification of an outstanding operation. Each new intent carries a unique ID, a named lab actor, fresh binding, role readback and five path checks.
+
+The worker and offline reviewers share `controller/recovery.hpp`. The CLI, stdio reviewer and WASI importer validate the event sequence and recompute the state. The separate Python test supervisor supplies loopback RADIUS, switch readback and service probes, kills and replaces the C++ process and links the recovered evidence to FTLC frames. See the [storage decision](decisions/ADR-0020-recovery-journal.md) and [operator guide](recovery.md). No journal import starts the supervisor or connects to an enforcement interface.
+
 ## Flow interpretation
 
 [[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.

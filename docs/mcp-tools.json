@@ -393,6 +393,21 @@
         "destructiveHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "recovery_get",
+      "description": "Review the operator-selected lab recovery journal. Shows recorded intent, session checks, service evidence and required follow-up. No current device readback or network changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }

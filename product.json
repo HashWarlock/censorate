@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T04:29:20.390Z",
+    "lastGenerated": "2026-12-29T05:06:24.422Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:231fcc861805369161a1e7bdbcd81d28c0f65a493b606b3091536aeb724c40ae"
+    "digest": "sha256:c0b2b45caaefdd46d9784cf5e5bf36f5a9cae53174b75f35e6dc5bb785153684"
   },
   "identity": {
     "name": "Censorate",
@@ -129,6 +129,17 @@
       "lastPush": null,
       "archived": false,
       "matchedBy": "source tree"
+    },
+    {
+      "name": "Recovery worker",
+      "kind": "Private lab transaction and offline recovery review",
+      "language": "C++23",
+      "description": "Persist a bounded journal of approved quarantine and restore operations. Reconcile independent role and service evidence after a restart.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
     }
   ],
   "documents": {
@@ -150,7 +161,8 @@
       "docs/admission.md",
       "docs/controllers.md",
       "docs/controller-v1.json",
-      "docs/roadmap.md"
+      "docs/roadmap.md",
+      "docs/recovery.md"
     ]
   },
   "apis": {
@@ -170,7 +182,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Read packet and device evidence, role comparisons, controller compatibility and reported admission exercises. No network write tools."
+        "description": "Review packet evidence, reported identity, policy, admission, profile compatibility and recorded recovery state without network write tools."
       }
     ],
     "consumes": []
@@ -178,7 +190,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 19,
+    "count": 20,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -275,6 +287,12 @@
       "description": "Fixed training labels, role readbacks, approval scope, lab times, frame references and reported steps. No production identities or credentials.",
       "classification": "Synthetic training metadata",
       "retention": "One initial observation and up to 24 steps per exercise. Explicit downloads remain with the operator."
+    },
+    {
+      "name": "Recovery journal",
+      "description": "Synthetic session binding, role pair, actor, reviewed profile and inventory digests, events and service packet references.",
+      "classification": "Synthetic training metadata",
+      "retention": "One private directory per run and case. Up to 48 events or 256 KiB per journal. Operator controls retention of lab outputs and downloads."
     }
   ],
   "quality": {

@@ -13,7 +13,9 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.12.1\n"
+    "Censorate 0.12.2\n"
+    "  censorate controllers recovery FILE          Review a lab recovery journal offline\n"
+    "  censorate mcp --recovery FILE                Read-only lab recovery review\n"
     "  censorate controllers list                   Show packaged controller examples\n"
     "  censorate controllers inspect PROFILE        Inspect one mapping offline\n"
     "  censorate controllers check PROFILE TARGET   Compare with independent target facts\n"
@@ -172,6 +174,10 @@ int main(int argc,char** argv) {
         if (mode=="doctor" && argc==2) return doctor();
 #endif
         if(mode=="controllers") return controllers(argc,argv);
+        if(mode=="mcp" && argc==4 && string_view(argv[2])=="--recovery" && *argv[3]) {
+            controller_review(recovery_check(argv[3]),true);
+            return 0;
+        }
         if(mode=="mcp" && argc==6 && string_view(argv[2])=="--controller" && *argv[3] &&
            string_view(argv[4])=="--target" && *argv[5]) {
             controller_review(controller_check(argv[3],argv[5]));

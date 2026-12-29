@@ -4,6 +4,8 @@ An operator needs to know what a packet shows, which asset might be connected an
 
 - The local [[component:Controller planner]] compares a versioned mapping with a separate target inventory. The CLI, viewer and read-only agent can inspect both role values or the reasons a plan was withheld. Only the [development lab](controllers.md) exercises the mapping against virtual devices. Open vSwitch counters and private test clients verify which services each endpoint can reach.
 
+- The private [recovery lab](recovery.md) interrupts a [[component:Recovery worker]] during quarantine or restoration. The replacement process verifies the session and service paths before further changes. The browser and the read-only agent reconstruct the recorded outcome from a [[data:Recovery journal]]. They have no path to the lab driver.
+
 - The [admission exercise](admission.md) keeps a virtual printer session and a guest on separate ports. [[component:Admission lab]] evaluates active-session and fresh-join approvals in training. The read-only agent can independently reconstruct the [[data:Admission audit]]. See [the deployment gates](roadmap.md).
 
 - The Linux [[component:Session review]] reads [[data:Signed sessions]] from the site’s RADIUS exporter. A reviewer can compare reported and proposed roles with the observed sender, inspect a DNS alert and plan a response. [Identity review](identity.md) describes the trust boundary and limits.

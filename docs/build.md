@@ -106,6 +106,10 @@ Run `make nac-test` after the native and WebAssembly builds. This checks sender 
 
 `make native` builds the offline CLI and read-only MCP reviewer. Regenerate `viewer/nac.wasm` with `make wasm` after changes to `controller/profile.hpp`. `make controller-test` checks the native and browser results, file import and export, and the legacy development planner. `make controller-lab` adds FreeRADIUS, a test NAS and private userspace Open vSwitch to the lwIP checks. Follow the [cloud lab guide](controllers.md) for dependencies, profile formats and packet replay. Only the local checker and examples ship in native packages.
 
+## Test quarantine recovery
+
+`make recovery-test` exercises the Linux C++23 worker, storage rules, malformed inputs, native review and restricted MCP interface. Regenerate the NAC worker with `make wasm` after changing `controller/recovery.hpp`. Run `make recovery-lab LWIP_DIR=../lwip` with the [controller prerequisites](controllers.md). The supervisor prints the unique evidence directory. Run `python3 tests/recovery_browser.py DIRECTORY` against that run for replay, mobile layout, malformed input and WASI comparisons. [Recovery guide](recovery.md) describes the outcomes and service fixtures. Native packages include two recorded journals and the read-only reviewer. The write-capable test harness stays in the source checkout.
+
 ## Portable comparison
 
 ```sh
@@ -189,7 +193,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.12.1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.12.2_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

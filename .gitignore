@@ -32,6 +32,8 @@
 !/sample/quarantine.pcap
 !/sample/admission.pcap
 *.admission.json
+*.recovery.json
+*.recovery-review.json
 *.radius
 *.radius.json
 !/sample/printer.nac.json

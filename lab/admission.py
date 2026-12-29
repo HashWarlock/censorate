@@ -26,7 +26,7 @@ listeners={}
 server=None
 tmp=None
 SERVER,PRINTER,GUEST,CONTROL=20,17,34,35
-PRINT,FINANCE=9010,9020
+PRINT,FINANCE,REMEDIATION=9010,9020,9030
 WIRE=queue.Queue()
 TX=c.CFUNCTYPE(None,c.c_void_p,c.c_int)
 callbacks=[]
@@ -158,14 +158,14 @@ def fixture():
     return run
 
 
-def start(directory,switch=None):
+def start(directory,switch=None,*,remediation=False):
     global datapath,server,tmp
     tmp=directory
     datapath=switch
     for attachment,ip in [(SERVER,20),(PRINTER,41),(GUEST,10),(CONTROL,35)]:
         connect(tmp,attachment,ip)
     server=endpoints[SERVER]
-    for port in (PRINT,FINANCE):
+    for port in ((PRINT,FINANCE,REMEDIATION) if remediation else (PRINT,FINANCE)):
         fd=server.open_fd(1)
         assert fd>=0 and server.address_fd(fd,port,1)==0 and server.nonblocking(fd)==0
         listeners[port]=fd
