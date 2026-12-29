@@ -13,3 +13,6 @@
 #define DEFAULT_TCP_RECVMBOX_SIZE 16
 #define DEFAULT_UDP_RECVMBOX_SIZE 16
 #define DEFAULT_ACCEPTMBOX_SIZE 16
+#define LWIP_SO_LINGER 1
+/* Three listeners, two isolated peers and a fresh service connection. */
+#define MEMP_NUM_NETCONN 8

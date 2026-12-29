@@ -1,10 +1,10 @@
 # Censorate network access roadmap
 
-## Where 0.12.2 stands
+## Where 0.13.0 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
-| Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. The development lab logs explicit switch decisions alongside a fresh PCAP. | Validate sensor coverage and loss reporting at the pilot site. |
+| Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
 | Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | A durable lab journal, independent service checks and a recovery queue cover quarantine, restart and restoration. The admission exercise covers fresh join and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
 
@@ -22,9 +22,9 @@ These runs preserve the emulated NAS and private switch across worker restarts. 
 
 ### 0.13 · Service segmentation
 
-The [first development run](segmentation.md) uses three isolated HTTP services and the existing RADIUS controller lab. The printer queues one job, loses print access, completes remediation, retrieves its receipt and regains only print access after a simulated approval. A permitted finance client and a denied guest stay attached. The TUI pairs the application outcome with the controller event, switch counter and packets. The earlier UDP suites continue to test controller mappings and crash recovery.
+The [service lab](segmentation.md) now covers verified restoration, a service outage, late and missing replies, a rejected restore and interruption after switch readback. Continuous five-path rounds sample both rule updates. Each transition also tests a connection established under the old role. The worker requires an independent observation of the same binding and a verified repair receipt before a separately authorized restore.
 
-Before a 0.13 release, exercise application outages, late or missing replies and a failed restore on the wire. Preserve a reviewable inconclusive result for interrupted runs. Test existing connections across a role change and probe continuously for transient access. Correlate the report and capture in a read-only agent review. Keep all dispatch inside the isolated lab.
+Operators and agents can review the same recorded run offline. The native reviewer checks the journal, re-decodes the capture and links application results, switch counters and packet references. The lab is the only component that can dispatch changes. The [validation record](verification.md) describes the remaining limits of software evidence.
 
 ### 0.14 · Supervised controller pilot
 

@@ -82,6 +82,9 @@ int controllers(int argc,char** argv);
 Json controller_examples();
 Json controller_check(const string& profile,const string& target);
 Json recovery_check(const string& path);
+struct Segmentation { Json report, recovery, packets; };
+Segmentation segmentation_check(const string& path);
+void segmentation_review(Segmentation session);
 void controller_review(Json report,bool recovery=false);
 string token();
 }

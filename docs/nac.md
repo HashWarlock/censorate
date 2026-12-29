@@ -1,4 +1,4 @@
-# Network access preview · 0.12.2
+# Network access preview · 0.13.0
 
 Censorate discovers senders from observed packets, connects them to operator registrations and previews a role. Registration is a candidate match. The policy simulator uses hypothetical proof. **Sessions** also supports [read-only review of a signed RADIUS export](identity.md) on Linux. Censorate never changes network access.
 

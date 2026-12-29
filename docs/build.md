@@ -8,7 +8,7 @@ On Linux the host uses OpenSSL 3 libcrypto to verify signed accounting exports. 
 
 ## Switch to the native commands
 
-The 0.13 development branch retires the Python and dumpcap launcher and the duplicate viewer builder. Run the native tools as a normal user. Keep capture privileges confined to the separate capture helper. From the source root use these commands after `make native`. For a native ZIP substitute `bin/` for `build/`.
+Censorate 0.13 retires the Python and dumpcap launcher and the duplicate viewer builder. Run the native tools as a normal user. Keep capture privileges confined to the separate capture helper. From the source root use these commands after `make native`. For a native ZIP substitute `bin/` for `build/`.
 
 | Previous workflow | Current command |
 | --- | --- |
@@ -37,7 +37,7 @@ mise run segmentation
 - `mise run sources` prepares FTLC and lwIP if absent. It checks the revisions in `plugin/ftlc.rev` and `lab/lwip.rev`. It never switches an existing checkout. Override `FTLC_DIR` and `LWIP_DIR` to use other locations. Use clean trees.
 - `mise run dev` includes the source check. It creates a dedicated Python 3.12.14 environment in `build/checks` and syncs the [hash-locked test packages](../lab/checks.lock) using uv. It verifies and unpacks the [Debian lab packages](../lab/controller-debs.sha256), including PyRAD, under `build/cloud-deps`. It does not install system services. The first setup needs network access or populated caches. After changing `lab/checks.in`, regenerate the lock with the command in its header and review the diff.
 - `mise run build` runs `make native viewer`. `mise run check` runs `make smoke`, which compares the FTLC and portable decoders against the 48-frame public fixture. `make services-test` runs the C++23 service and evidence tests. None of those Make targets needs Python. For a minimal native installation skip mise and follow the FTLC instructions below.
-- `mise run test` adds independent checks including Scapy. `mise run segmentation` includes the fresh TCP service lab and browser tests. The test-only harness still uses Python for PyRAD, virtual Ethernet callbacks, automation and test oracles. For other development tasks prepend `$PWD/build/checks/bin` to `PATH`. Set `HASHSTACK` to the installed CLI for `mise run catalog`.
+- `mise run test` adds independent checks including Scapy. `mise run segmentation` includes the fresh TCP service lab and browser tests. The test-only harness still uses Python for PyRAD, the switch relay, older UDP fixtures, browser automation and independent test oracles. For other development tasks prepend `$PWD/build/checks/bin` to `PATH`. Set `HASHSTACK` to the installed CLI for `mise run catalog`.
 
 ## Build the FTLC plugin
 
@@ -145,7 +145,7 @@ Run `make nac-test` after the native and WebAssembly builds. This checks sender 
 
 ## Test application access
 
-See the [segmentation guide](segmentation.md) for the four-stage lab. `make segmentation-lab` generates a private recording. `make segmentation-test` also checks the offline replay. `make services-test` covers the native application fixtures and their evidence rules without any network access.
+See the [segmentation guide](segmentation.md) for the six-case lab. `make segmentation-lab` generates a private recording. `make segmentation-test` also checks the offline replay, CLI and MCP results, altered evidence and argument restrictions. The integration tests use the same Node runtime as Hashstack. The C++23 fixture owns four virtual stacks, TCP clients, transition monitoring, packet recording, application verification and offline replay generation. `make services-test` covers the native application fixtures and their evidence rules without any network access.
 
 ## Portable comparison
 
@@ -230,7 +230,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.12.2_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.13.0_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `make dist-demo` from a Git checkout with FFprobe, ZIP and unzip. The archive includes committed sources from `HEAD` and the named demo inputs. Review all recordings before sharing.

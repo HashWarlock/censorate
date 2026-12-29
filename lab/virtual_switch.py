@@ -58,6 +58,7 @@ class Switch:
                         OVS_LOGDIR=str(directory), OVS_SYSCONFDIR=str(directory))
         self.ports = {}
         self.history = []
+        self.observer = None
 
     def _run(self, *args):
         return subprocess.check_output(args, env=self.env, text=True, timeout=6).strip()
@@ -141,12 +142,16 @@ class Switch:
     def write_printer(self, role):
         if (PRINTER, REMEDIATION) in self.checks:
             assert role in (GRANT, FALLBACK, QUARANTINE)
+            if self.observer:
+                self.observer('start', role)
             # Close the old path first. An interruption can deny both, never open both.
             for service in ([REMEDIATION, PRINT] if role == GRANT else [PRINT, REMEDIATION]):
                 cookie = self.checks[PRINTER, service]
                 permit = (role,service) in ((GRANT,PRINT),(QUARANTINE,REMEDIATION))
                 self._of('mod-flows', f'cookie={cookie}/-1,' + match(PRINTER,service, self.protocol) +
                          ',actions=' + (ALLOW if permit else 'drop'))
+                if self.observer:
+                    self.observer('opened' if permit else 'closed', role)
         else:
             action = {FALLBACK: 'drop', GRANT: ALLOW}[role]
             self._of('mod-flows', 'cookie=101/-1,' + match(PRINTER, PRINT, self.protocol) + ',actions=' + action)

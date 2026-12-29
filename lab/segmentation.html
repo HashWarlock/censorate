@@ -41,6 +41,21 @@
 #seg .sgPackets span{color:#7592a0}
 #seg .sgHint{margin-top:12px;color:#9fb7c1;font-size:12px}
 #segEntry{color:var(--green)}
+#sgCase{color:#dbedfa;background:#0b1820;border:1px solid #395463;padding:6px 9px;font:13px var(--mono);max-width:100%}
+#seg .sgBody{padding-block:14px}
+#seg .sgTrial{min-height:56px;padding-block:9px}
+#seg .sgRead{margin-bottom:12px}
+#seg #sgChange{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:12px;color:#a7bdc6}
+#seg #sgChange b{font-weight:500;color:var(--gold)}
+#seg #sgChange:empty{display:none}
+#seg #sgPhases{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+#seg #sgPhases button{height:40px}
+#seg .sgBar{gap:6px}
+#seg .sgHint{margin-top:8px}
+#seg #sgStory{margin-bottom:10px}
+#seg #sgChange button{border-color:#41606e;color:#a5d6ff}
+#seg .sgFoot{padding-block:9px}
+#seg #sgPhases button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green);background:#102a29}
 @media(max-width:1080px){header .local{display:none}header .actions{gap:5px;flex-wrap:wrap}#seg .sgBody{padding:15px}#seg .sgRead>div{padding:0 10px}#seg .sgTrial,#seg .sgCols{grid-template-columns:.96fr 1.2fr .98fr 1.7fr 1.52fr;gap:7px}#seg .sgTrial{font-size:13px}}
 @media(max-width:850px){#seg .sgRead{display:grid;grid-template-columns:1fr 1fr;gap:10px}#seg .sgRead>div{padding:0;border:none}
 #seg .sgCols{display:none}#seg .sgTrial{grid-template-columns:1fr 1fr 1fr;gap:8px}#seg .sgOutcome{grid-column:1/3}#seg .sgFoot{gap:10px}#seg .sgFoot div{margin-left:auto}
@@ -54,7 +69,7 @@
 #segEntry{padding:0 4px}}
 </style>
 <dialog id="seg" aria-labelledby="sgTitle">
-<div class="sgBar">CENSORATE / ACCESS LAB <small id="sgTotal"></small><button id="sgOpen">Packets ↗</button></div>
+<div class="sgBar">CENSORATE / ACCESS LAB <select id="sgCase" aria-label="Recorded scenario"></select><small id="sgTotal"></small><button id="sgOpen">Packets ↗</button></div>
 <div id="sgPhases" role="group" aria-label="Recorded stage"></div>
 <div class="sgBody" aria-live="polite">
 <h1 id="sgTitle"></h1>
@@ -62,28 +77,55 @@
 <div class="sgRead" id="sgRead"></div>
 <div class="sgCols"><div>ENDPOINT</div><div>SERVICE</div><div>RULE HITS</div><div>APPLICATION RESULT</div><div>PACKETS</div></div>
 <div id="sgTrials"></div>
-<div class="sgHint">Open a request and its reply, or inspect a dropped SYN. Each counter shows the switch rule immediately before and after the SYN.</div>
+<div id="sgChange"></div>
+<div class="sgHint" id="sgHint"></div>
 </div>
 <div class="sgFoot"><span>Private Open vSwitch · Simulated NAS and operator · No site changes</span>
 <div><button id="sgBack">← Back</button><button id="sgNext">Next stage →</button></div></div>
 </dialog>
 <script>
 (()=>{
-  const {report,rows:packets}=/* SESSION */;
-  const trace={name:'services.pcap',format:'LAB',rows:packets};
-  const {binding}=report.approval, dialog=$('seg');
+  const sessions=/* SESSION */;
+  const dialog=$('seg');
+  let report,trace,binding,stages,index=0;
   const entry=document.createElement('button');
   entry.textContent='Access lab';entry.id='segEntry';entry.setAttribute('aria-haspopup','dialog');
   $('devices').before(entry);
-  const stages=[
+  const normal=[
     ['Baseline','PR-01 can print a test page','The first job enters the queue. Finance replies to the control client only. The guest cannot print.'],
     ['Quarantine','PR-01 can reach only remediation','PR-01 completes the repair. The switch blocks print and finance. The control client can still read the invoice.'],
     ['Approval','The same session returns the repair receipt','The lab operator approves one restore. A fresh request verifies the receipt while print access is still blocked.'],
     ['Restored','PR-01 regains print-only access','The second job enters the queue. The printer can no longer reach remediation and still cannot read finance data.']
   ];
-  const all=report.phases.flatMap(p=>p.rows);
-  $('sgTotal').textContent=report.frames+' FRAMES  /  '+all.filter(r=>r.reply).length+' EXCHANGES  /  '+all.filter(r=>!r.reply).length+' DROPS';
-  let index=0;
+  const scenarios={
+    restored:['Restore verified'],
+    outage:['Service outage','Repair service returned 503','The switch forwarded the request. The service was unavailable. Keep quarantine in place and check service health.'],
+    missing:['Missing reply','The repair request went unanswered','The request reached the service. No reply arrived within 1.5 seconds. Keep quarantine in place and investigate the missing reply.'],
+    late:['Late reply','The repair receipt arrived too late','The 201 reply missed the 1.5 second deadline. Verify the repair again before approving a restore.'],
+    rejected:['Restore rejected','The controller refused the restore','Readback still shows Quarantine. The printer can retrieve the receipt but cannot print. Investigate before authorizing another attempt.'],
+    interrupted:['Interrupted run','The worker stopped after readback','The switch reported Quarantine. Verification never ran. Recheck the session and all five paths before another change.']
+  };
+  function select(n){
+    const session=sessions[n];
+    report=session.report;binding=report.binding;
+    trace={name:'services.pcap',format:'LAB',rows:session.rows};
+    stages=normal.slice(0,report.phases.length);
+    const outcome=scenarios[report.scenario];
+    if(outcome.length>1){
+      if(report.scenario==='interrupted')stages.push(['Inconclusive',...outcome.slice(1)]);
+      else stages[stages.length-1]=[report.scenario==='rejected'?'Still isolated':'On hold',...outcome.slice(1)];
+    }
+    const all=report.phases.flatMap(p=>p.rows);
+    $('sgTotal').textContent=report.frames+' FRAMES  /  '+all.filter(r=>r.reply).length+' EXCHANGES  /  '+all.filter(r=>r.result==='drop').length+' DROPS';
+    $('sgPhases').replaceChildren();
+    stages.forEach(([name],i)=>{
+      const b=document.createElement('button');
+      b.innerHTML='<b>0'+(i+1)+'</b>'+name;
+      b.onclick=()=>show(i);$('sgPhases').append(b);
+    });
+    loadCapture(trace);
+    show(n?stages.length-1:0);
+  }
   function show(i){
     index=i;
     const phase=report.phases[i], event=[report.join,report.dispatches[0],report.approval,report.dispatches[1]][i];
@@ -91,43 +133,48 @@
     const read=[['SESSION',binding.session+' · PORT '+binding.port],
       [i===2?'SIMULATED APPROVAL':'RADIUS',status],
       [i===2?'RECEIPT':event.attribute.toUpperCase(),i===2?event.receipt.split('/').pop():event.value],
-      ['SWITCH READBACK',phase.role]];
+      ['SWITCH READBACK',phase?.role||report.observed]];
     $('sgRead').innerHTML=read.map(([a,b])=>'<div><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('');
     $('sgTitle').textContent=stages[i][1];$('sgStory').textContent=stages[i][2];
     const link=(id,label)=>'<button data-frame="'+id+'" aria-label="'+label+' frame '+id+'">'+(label==='SYN'?'SYN ':'')+pad(id)+'</button>';
     const ports={'PR-01':binding.port,Guest:9,Control:10};
-    $('sgTrials').innerHTML=[0,1,4,2,3].map(n=>{
+    const transition=report.transitions.find(t=>t.operation===(i===1?'quarantine':i===3?'restore':''));
+    $('sgChange').innerHTML=transition?
+      '<b>Existing '+esc(transition.service)+' connection blocked</b><span>Rule '+transition.counter.cookie+' · '+transition.counter.before+' → '+transition.counter.after+'</span><span class="sgPackets">'+
+      link(transition.syn,'SYN')+' → '+link(transition.request,'Blocked request')+'</span><span>'+
+      transition.probes+' probes · '+transition.closedRounds+' rounds with both paths closed</span>':'';
+    $('sgHint').textContent=phase?'Select a packet to inspect the flow. Rule hits show the counter before and after each SYN.':'Inconclusive · No application results at this stage. The recorded transition and baseline are available for review.';
+    dialog.querySelector('.sgCols').style.display=phase?'':'none';
+    $('sgTrials').innerHTML=!phase?'':[0,1,4,2,3].map(n=>{
       const t=phase.rows[n],c=t.counter;
-      const result=t.reply?esc(t.status.slice(9)):'SYN dropped';
-      const detail=t.reply?esc(t.result):'No HTTP request';
-      const frames=t.reply?link(t.request,'Request')+'<span>→</span>'+link(t.reply,'Reply'):link(t.syn,'SYN');
+      const missing=t.result==='missing', late=t.result==='late';
+      const result=missing?'No reply':t.reply?esc(t.status.slice(9)):'SYN dropped';
+      const detail=missing?'Open for '+(t.waitUs/1e6).toFixed(2)+' s':late?'Late · '+(t.elapsedUs/1e6).toFixed(2)+' s':t.reply?esc(t.result):'No HTTP request';
+      const frames=t.request?link(t.request,'Request')+(t.reply?'<span>→</span>'+link(t.reply,'Reply'):''):link(t.syn,'SYN');
       return '<div class="sgTrial'+(t.client==='PR-01'?'':' control')+'">'+
         '<div class="sgClient"><b>'+esc(t.client)+'</b><small>Port '+ports[t.client]+'</small></div>'+
         '<div>'+esc(t.service)+'<small>TCP '+t.port+'</small></div>'+
         '<div class="sgCounter">'+c.before+' → '+c.after+'<small>Rule '+c.cookie+'</small></div>'+
-        '<div class="sgOutcome'+(t.reply?'':' sgBlocked')+'">'+result+'<small>'+detail+'</small></div>'+
+        '<div class="sgOutcome'+(t.reply&&!late&&!t.status.includes('503')?'':' sgBlocked')+'">'+result+'<small>'+detail+'</small></div>'+
         '<div class="sgPackets">'+frames+'</div></div>';
     }).join('');
     [...$('sgPhases').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
     $('sgBack').disabled=i===0;
-    $('sgNext').textContent=i===3?'Start again ↺':'Next stage →';
+    $('sgNext').textContent=i===stages.length-1?'Start again ↺':'Next stage →';
     dialog.scrollTop=0;
   }
-  stages.forEach(([name],i)=>{
-    const b=document.createElement('button');
-    b.innerHTML='<b>0'+(i+1)+'</b>'+name;
-    b.onclick=()=>show(i);$('sgPhases').append(b);
-  });
+  sessions.forEach(({report:r},i)=>$('sgCase').add(new Option(scenarios[r.scenario][0],i)));
+  $('sgCase').onchange=e=>select(+e.target.value);
   function inspect(id){
     dialog.close();dismiss();
     if(capture!==trace)loadCapture(trace);
     $('filter').value='';filter('all',id);window.scrollTo(0,0);
   }
-  $('sgTrials').onclick=e=>{const b=e.target.closest('button[data-frame]');if(b)inspect(+b.dataset.frame)};
-  $('sgOpen').onclick=()=>inspect(report.phases[index].rows[0].syn);
+  $('sgChange').onclick=$('sgTrials').onclick=e=>{const b=e.target.closest('button[data-frame]');if(b)inspect(+b.dataset.frame)};
+  $('sgOpen').onclick=()=>inspect(report.phases[index]?.rows[0].syn||report.transitions[0].request);
   $('sgNext').onclick=()=>show((index+1)%stages.length);
   $('sgBack').onclick=()=>show(Math.max(0,index-1));
   entry.onclick=()=>{stop();dialog.showModal();show(index)};
-  loadCapture(trace);entry.click();
+  select(0);entry.click();
 })();
 </script>

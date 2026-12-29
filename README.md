@@ -2,11 +2,11 @@
 
 Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23 packet analyzer with a terminal-style browser viewer and a read-only MCP server. Inspect live traffic or replay a PCAP. Select a packet to see its endpoints, protocol layers, byte ranges and place in the exchange. The explanation describes what the packet did and which bytes support that reading.
 
-**0.13 in development** — Run `mise run dev` and `mise run segmentation` after [setup](docs/build.md#optional-development-setup-with-mise), or use `make segmentation-lab` with existing lab tools. The [service replay](docs/segmentation.md) follows a printer through quarantine, a repair receipt and a simulated approval. Inspect a counted drop or the HTTP request and reply that prove access. The installed product remains at 0.12.2.
+**New in 0.13.0** — Follow a printer through six [service segmentation scenarios](docs/segmentation.md). Compare a blocked SYN with an HTTP 503, a missing reply or a receipt that arrived too late. Open the recorded packets in the TUI or use `censorate mcp --segmentation DIR` to review the application, controller and packet evidence together. Run `mise run dev` and `mise run segmentation` after [setup](docs/build.md#optional-development-setup-with-mise) to make a fresh recording on Linux. Enforcement stays inside the private lab.
 
-**New in 0.12.2** — Choose **Devices → Recovery journal**. Open `sample/recovery-rejected.json` and compare it with `sample/recovery-restored.json`. Follow a printer through quarantine, a controller crash and a separately approved restore. The [recovery guide](docs/recovery.md) explains the evidence, operator queue and private lab.
+**Quarantine recovery** — Choose **Devices → Recovery journal**. Open `sample/recovery-rejected.json` and compare it with `sample/recovery-restored.json`. Follow a printer through quarantine, a controller crash and a separately approved restore. The [recovery guide](docs/recovery.md) explains the evidence, operator queue and private lab.
 
-**Controller profiles** — Open **Devices → Controller profiles**. Select the Aruba CX 6200 example. Compare **Matching target** with **Rollback role missing**. The second case blocks planning before any session can change. Bring your own versioned profile and independent inventory to the [offline checker](docs/controllers.md#check-a-profile-in-0122) or use `censorate controllers check PROFILE TARGET`. A read-only agent can review the same result. A match describes the files and carries no hardware approval.
+**Controller profiles** — Open **Devices → Controller profiles**. Select the Aruba CX 6200 example. Compare **Matching target** with **Rollback role missing**. The second case blocks planning before any session can change. Bring your own versioned profile and independent inventory to the [offline checker](docs/controllers.md#check-a-profile) or use `censorate controllers check PROFILE TARGET`. A read-only agent can review the same result. A match describes the files and carries no hardware approval.
 
 **Admission lab** — Choose **Devices → Admission lab**. Approve one printer session, check the role on the lab controller, restore it, then try a fresh join and withdraw the policy. The [walkthrough](docs/admission.md) includes failure and recovery cases and a read-only MCP audit. The [roadmap](docs/roadmap.md) lists the remaining controller tests.
 
@@ -18,7 +18,7 @@ On Linux, [signed session review](docs/identity.md) now shows a reported role ch
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.12.2
+## Run Censorate 0.13.0
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 

@@ -86,3 +86,14 @@ int receive_data(int fd, void *buf, int len) {
 int reply_dns(int fd, const void *buf, int len) {
     return lwip_sendto(fd, buf, len, 0, (struct sockaddr *)&peer, sizeof peer);
 }
+/* Tear down the interrupted virtual stream without retrying its payload
+ * when a later policy change reopens the old path. */
+int abort_on_close(int fd) {
+    const struct linger now = {1, 0};
+    return lwip_setsockopt(fd, SOL_SOCKET, SO_LINGER, &now, sizeof now);
+}
+/* Typed ABI for the C++ service fixture. Keep lwIP-specific declarations
+ * inside this library, including its own socket address and length types. */
+int accept_fd(int fd) { return lwip_accept(fd, NULL, NULL); }
+int send_data(int fd, const char *data, int len) { return (int)lwip_send(fd, data, len, 0); }
+int read_data(int fd, char *data, int len) { return (int)lwip_recv(fd, data, len, 0); }

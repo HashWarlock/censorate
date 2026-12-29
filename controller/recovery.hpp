@@ -41,24 +41,28 @@ inline void validateApproval(const Json& a) {
 
 // A reply must cite a subsequent frame. A denial must cite one hit on a
 // specific drop rule. Missing evidence is never equivalent to a denial.
+inline bool probe(const Json& p,unsigned index,bool allow,bool expectReply,
+                  unsigned& lastFrame,unsigned (&counters)[5]) {
+    shape(p,{"cookie","before","after","action","frame","reply"});
+    for(auto key:{"cookie","before","after","frame","reply"})number(p.at(key));
+    require(p.at("action")=="drop" || p.at("action")=="output:20");
+    auto frame=p.at("frame").get<unsigned>(),reply=p.at("reply").get<unsigned>();
+    require(frame>lastFrame && (!reply || reply>frame),"Repeated or invalid packet evidence.");
+    lastFrame=reply?reply:frame;
+    unsigned cookie=101+index;
+    bool advanced=p.at("before").get<unsigned>()>=counters[index];
+    counters[index]=std::max(counters[index],p.at("after").get<unsigned>());
+    return advanced && p.at("cookie")==cookie && p.at("before").get<uint64_t>()+1==p.at("after").get<uint64_t>() &&
+           p.at("action")== (allow?"output:20":"drop") && bool(reply)==expectReply;
+}
 inline bool serviceProof(const Json& probes,const string& role,unsigned& lastFrame,unsigned (&counters)[5]) {
     require(probes.is_array() && probes.size()<=5);
     bool valid=probes.size()==5;
     unsigned index=0;
     for(const auto& p:probes) {
-        shape(p,{"cookie","before","after","action","frame","reply"});
-        for(auto key:{"cookie","before","after","frame","reply"})number(p.at(key));
-        require(p.at("action")=="drop" || p.at("action")=="output:20");
-        auto frame=p.at("frame").get<unsigned>(),reply=p.at("reply").get<unsigned>();
-        require(frame>lastFrame && (!reply || reply>frame),"Repeated or invalid packet evidence.");
-        lastFrame=reply?reply:frame;
-        unsigned cookie=101+index;
-        if(p.at("before").get<unsigned>()<counters[index])valid=false;
-        counters[index]=std::max(counters[index],p.at("after").get<unsigned>());
+        bool allow=index==3 || (index==0 && role==prior) || (index==4 && role==restricted);
+        if(!probe(p,index,allow,allow,lastFrame,counters))valid=false;
         ++index;
-        bool allow=cookie==104 || (cookie==101 && role==prior) || (cookie==105 && role==restricted);
-        if(p.at("cookie")!=cookie || p.at("before").get<uint64_t>()+1!=p.at("after").get<uint64_t>() ||
-           p.at("action")!=(allow?"output:20":"drop") || bool(reply)!=allow)valid=false;
     }
     return valid;
 }

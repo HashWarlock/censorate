@@ -1,4 +1,4 @@
-# Censorate 0.12.2 · native runtime
+# Censorate 0.13.0 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows open `Start.cmd` or use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -7,6 +7,8 @@ Extract the entire ZIP into a new folder. Keep the sibling folders together. Fro
 ```
 
 Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
+
+**Service segmentation** — Start with a recorded case directory from the [service lab](docs/segmentation.md). Use `./bin/censorate controllers segmentation DIR` to check the capture and application outcomes against the journal. Use `./bin/censorate mcp --segmentation DIR` for packet and controller queries in one read-only session. The installed runtime has no service lab dispatcher.
 
 **Quarantine recovery** — In **Devices → Recovery journal** open `sample/recovery-rejected.json`, then `sample/recovery-restored.json`. These files come from separate isolated lab runs. The first review needs operator attention. The second shows verified restoration. [Recovery guide](docs/recovery.md) covers status codes, crash evidence and limitations.
 
@@ -34,7 +36,7 @@ File analysis, the offline viewer and the MCP server on saved files work without
 | Target | Verification and requirements |
 | --- | --- |
 | Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. 0.12 tested with an isolated lwIP fixture stream and offline captures. |
-| Windows x64 preview | Targets Windows 10/11. The 0.12.2 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
+| Windows x64 preview | Targets Windows 10/11. The 0.13.0 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.

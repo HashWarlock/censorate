@@ -18,7 +18,7 @@ An approved operation targets one authenticated session. The profile translates 
 
 The wire identifier for Aruba is enterprise 14823, type 1. The driver derives a local dictionary alias from the numbers. Independent virtual NAS fixtures decode them with their own attribute names. Enterprise 32473 is [reserved for examples](https://www.rfc-editor.org/rfc/rfc5612). It demonstrates a new single-string role attribute with the same adapter. No physical product uses the example profile in this lab.
 
-## Check a profile in 0.12.2
+## Check a profile
 
 In **Devices → Controller profiles**, choose a mapping and try **Matching target**, **Firmware drift**, **No session readback**, **Rollback role missing** and **Edited profile**. Only the match should produce a plan. Expand **SHA-256** to compare the reviewed pin with the current file. **Save profile** and **Save target** preserve the original bytes. **Save report** includes both inputs as parsed JSON and both digests. Treat exports as inventory data.
 

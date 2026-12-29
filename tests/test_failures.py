@@ -24,7 +24,7 @@ def session(*args):
             return request('tools/call',name=name,arguments=kwargs)
 
         try:
-            assert request('initialize',protocolVersion='2025-11-25')['result']['serverInfo']['version'].startswith('0.12.')
+            assert request('initialize',protocolVersion='2025-11-25')['result']['serverInfo']['version'] == '0.13.0'
             proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
             yield call
         finally:

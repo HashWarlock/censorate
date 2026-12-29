@@ -19,6 +19,17 @@ Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build f
 
 The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. For old `censorate_mcp.py` configurations, set the executable to the absolute path to `build/censorate` and put `mcp` before the existing arguments.
 
+## Review applications and packets together
+
+Start with `["mcp","--segmentation","/absolute/run-directory/late"]` or another case directory from the [service lab](segmentation.md). The native host requires `result.json`, `services.pcap` and `transaction.json` in that one directory. It verifies the recorded digests, decodes the selected PCAP through the adjacent FTLC analyzer and recomputes the report before initialization. A mismatch stops startup. A verified record may still require attention. The session reads no operator-selected network source and cannot dispatch a change.
+
+1. Call `segmentation_get` with `{}`. Check `scenario`, `state`, `reason`, `action` and `binding`. The capture SHA-256 identifies the recording. Frame IDs are local to that capture.
+2. Locate PR-01's Remediation row in `phases[1].rows`. A missing phase means the worker stopped before verification. Check `counter.action`, `request`, `reply`, `elapsedUs` or `waitUs` where present. A late HTTP 201 cannot authorize a restore. A forwarded request with no reply is different from an observed SYN drop.
+3. Pass an actual frame number from the report to `segmentation_get`, for example `{"frame":7}` when frame 7 belongs to a service trial. The response includes the packet metadata and matching row or role transition. Use the row's `flowId` with `flow_timeline` and its `packets` IDs with `memory_get` or `memory_neighbors`. `memory_search`, `capture_summary` and `diagnose_flow` also use the same captured frames.
+4. Call `recovery_get` with `{}`. Match the one-based phase `event` to the journal. Compare intent, response, independent readback and verification. On interruption the recovery state remains `unresolved` and the overall result is `inconclusive`. A rejected restore requires separate authorization to retry.
+
+Only these eight tools are advertised. Arguments cannot supply another path, interface, role, command or approval. The report contains synthetic application values and metadata. Raw bytes stay local. A fresh capture requires a new process.
+
 ## Review quarantine recovery
 
 Use `["mcp","--recovery","/absolute/sample/recovery-rejected.json"]`. This stdio session advertises only `recovery_get` with `{}`. It validates the operator-selected journal at startup and recomputes the state from recorded events. A damaged journal stops startup. No tool accepts a file, network address, command or approval.

@@ -1,5 +1,5 @@
 // Native fixture and evidence tests. No Python, sockets or controller needed.
-#include "../lab/services.hpp"
+#include "../controller/services.hpp"
 #include <fstream>
 #include <iostream>
 using namespace services;
@@ -19,7 +19,7 @@ Json packet(unsigned id, unsigned flow, string op, string src, string dst, const
     string bytes;
     for(unsigned char c:data) {bytes+=hex[c>>4];bytes+=hex[c&15];}
     return {{"id",id},{"flow",flow},{"op",op},{"src",src},{"dst",dst},{"hex",bytes},
-            {"evidence",data.substr(0,data.find("\r\n"))},
+            {"us",uint64_t(id)*500},{"evidence",data.substr(0,data.find("\r\n"))},
             {"layers",Json::array({{{"name","HTTP"},{"n",data.size()}}})}};
 }
 Json stage(unsigned phase,const Json& binding) {
@@ -99,5 +99,40 @@ int main() {
         rejected([&]{auto copy=run;copy.check(original);});
     }
     check(run.verified && run.completed);
+    for(string scenario:{"missing","late","outage"}){
+        Applications fault;
+        fault.scenario=scenario;
+        Exercise denied(scenario);
+        denied.check(stage(0,binding));
+        auto app=stage(1,binding);
+        auto& test=app["trials"][4];
+        auto& http=test["http"];
+        const auto time=http[0].at("us").get<uint64_t>();
+        auto reply=fault.serve(fix,request(fix));
+        if(scenario=="missing"){
+            check(reply.empty());
+            http.erase(1);
+            test["received"]="";
+            test["endUs"]=time+deadlineUs-1;
+            rejected([&]{auto copy=denied;copy.check(app);});
+            test["endUs"]=time+deadlineUs;
+        }else if(scenario=="late"){
+            check(reply==expected(1,fix));
+            http[1]["us"]=time+deadlineUs;
+            rejected([&]{auto copy=denied;copy.check(app);});
+            http[1]["us"]=time+deadlineUs+1;
+        }else{
+            check(reply==unavailable());
+            rejected([&]{auto copy=denied;copy.check(app);});
+            auto& r=http[1];
+            auto id=r.at("id");
+            r=packet(id.get<unsigned>(),r.at("flow").get<unsigned>(),"HTTP_5XX",r.at("src"),r.at("dst"),reply);
+            r["related"]=http[0].at("id");
+            test["received"]=reply;
+        }
+        auto result=denied.check(app);
+        check(!denied.completed && !denied.verified && result.at("probes").size()==4);
+        rejected([&]{denied.check(stage(2,binding));});
+    }
     std::cout<<"PASS  "<<checks<<" native application and evidence checks\n";
 }

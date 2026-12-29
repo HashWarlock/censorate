@@ -4,7 +4,7 @@ An operator needs to know what a packet shows, which asset might be connected an
 
 - The local [[component:Controller planner]] compares a versioned mapping with a separate target inventory. The CLI, viewer and read-only agent can inspect both role values or the reasons a plan was withheld. Only the [development lab](controllers.md) exercises the mapping against virtual devices. Open vSwitch counters and private test clients verify which services each endpoint can reach.
 
-- The [service segmentation lab](segmentation.md) runs [[component:Service fixtures]] on an isolated network. A simulated restore requires both fresh proof of remediation and approval for the same binding. An operator can inspect the HTTP pair or counted switch drop for each service.
+- The [service segmentation lab](segmentation.md) runs [[component:Service fixtures]] on an isolated network. A simulated restore requires both fresh proof of remediation and approval for the same binding. Operators and agents can inspect the application outcome, switch counters and cited packets in the same recording. An interrupted verification preserves an inconclusive checkpoint.
 
 - The private [recovery lab](recovery.md) interrupts a [[component:Recovery worker]] during quarantine or restoration. The replacement process verifies the session and service paths before further changes. The browser and the read-only agent reconstruct the recorded outcome from a [[data:Recovery journal]]. They have no path to the lab driver.
 

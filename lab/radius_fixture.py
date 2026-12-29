@@ -71,7 +71,7 @@ class LabRadius:
     def client(self, port, mode):
         # Allow for a busy CI host during login. Keep single-shot CoA and
         # its intentional lost-ACK timeout unchanged.
-        timeout = '3' if mode == 'auth' else '1'
+        timeout = '3' if mode == 'auth' else ('15' if self.switch.observer else '1')
         return ['radclient', *self.config, '-S', self.secret_file, '-r', '1', '-t', timeout,
                 '-x', *(['-b'] if mode == 'auth' else []), f'{LOOPBACK}:{port}', mode]
 

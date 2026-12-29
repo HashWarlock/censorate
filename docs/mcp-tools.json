@@ -395,6 +395,27 @@
       }
     },
     {
+      "name": "segmentation_get",
+      "description": "Review the verified lab application checks, switch counters, transitions and packet and flow references. Supply a frame to return its matching evidence and packet. Read-only offline review.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "recovery_get",
       "description": "Review the operator-selected lab recovery journal. Shows recorded intent, session checks, service evidence and required follow-up. No current device readback or network changes.",
       "inputSchema": {

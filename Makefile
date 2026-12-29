@@ -54,7 +54,7 @@ build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
 build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
-build/controllers.o: native/controllers.cpp controller/profile.hpp controller/recovery.hpp $(HOST_FILES) | build
+build/controllers.o: native/controllers.cpp controller/profile.hpp controller/recovery.hpp controller/services.hpp native/segmentation.hpp native/digest.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o build/controllers.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@ $(if $(filter Linux,$(shell uname -s)),-lcrypto)
@@ -168,13 +168,13 @@ native-incidents: dist-native build/net-peer build/ui-poll
 	python3 tests/incidents.py --record
 
 .PHONY: segmentation-lab segmentation-test services-test
-SERVICE_HEADERS = lab/services.hpp controller/recovery.hpp native/nac.hpp
+SERVICE_HEADERS = controller/services.hpp controller/recovery.hpp native/nac.hpp
 build/services-test: tests/services.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
 services-test: build/services-test
 	build/services-test
-build/services: lab/services.cpp $(SERVICE_HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+build/services: lab/services.cpp lab/transition.hpp lab/ethernet.hpp native/segmentation.hpp native/digest.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -ldl -lcrypto -o $@
 segmentation-lab segmentation-test: build/services build/recovery-worker build/censorate build/analyze
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh segmentation $(if $(filter segmentation-test,$@),--test)

@@ -1,6 +1,6 @@
 # Quarantine after a controller restart
 
-Censorate 0.12.2 records what a lab operator authorized, what the controller attempted and which paths worked after restart. The private lab kills a native transaction worker and starts a new one against the same journal, emulated NAS and Open vSwitch instance. The installed viewer, CLI and agent can inspect results offline. Only the source lab can run the experiment.
+Censorate 0.13.0 records what a lab operator authorized, what the controller attempted and which paths worked after restart. The private lab kills a native transaction worker and starts a new one against the same journal, emulated NAS and Open vSwitch instance. The installed viewer, CLI and agent can inspect results offline. Only the source lab can run the experiment.
 
 ## Review a recorded case
 

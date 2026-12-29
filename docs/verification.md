@@ -307,3 +307,22 @@ See the [admission exercise](admission.md) and [pilot criteria](roadmap.md) befo
 - The native service tests exercised 69 checks including missing replies, unexpected access, changed sessions, receipt mismatches and missing restore approval. The disconnected browser followed all 28 evidence links and checked five viewport widths. The read-only MCP journal response matched the native review. In a separate PCAP session MCP linked the remediation response to its request.
 - The Python-free comparison matched all 48 public fixture events in FTLC and GCC. The 82 unit tests, 6,614 short frames, Scapy comparison, NAC, live fixture, controller and recovery replay checks passed. One concurrent run stopped on an unconfirmed guest rejection. After allowing three seconds for login replies and keeping the one-shot change timeout, the sequential rerun passed all 15 recovery cases and all 120 existing controller probes. The first failure's cause was not established.
 - The native Linux ZIP and Debian payloads matched in an isolated installation and purge test. Windows x64 was cross-compiled and its native launcher was verified in the ZIP. No Windows execution, physical NIC, hardware controller, real site policy or production approval was tested.
+
+## Censorate 0.13.0 · Application and packet evidence
+
+The [six-case lab](segmentation.md) ran on cloud Linux x86-64 with FTLC 0.5.3, four lwIP 2.2.1 instances per case, FreeRADIUS 3.2.7, a simulated NAS and private Open vSwitch 3.5.0 dummy ports. The final recording contained 1,304 frames. All 75 application trials were accounted for. There were 45 counted SYN drops, 29 linked HTTP replies and one forwarded request without a reply. The 15 guest probes were denied. The independent control returned its invoice at all 15 completed checkpoints.
+
+| Recording | Frames | Transition probes | Observation |
+| --- | ---: | ---: | --- |
+| Restored | 350 | 245 | The old print and remediation streams were blocked at frames 140 and 327. A fresh print job succeeded after approval. |
+| Outage | 193 | 135 | Request 188 received HTTP 503 at 189. No restore was sent. |
+| Missing | 213 | 155 | Request 208 had no reply. The first FIN followed 2.079 seconds later. |
+| Late | 188 | 130 | Request 182 received HTTP 201 at 184 after 2.119 seconds. The 1.5 second threshold prevented restoration. |
+| Rejected | 214 | 115 | The NAS returned CoA-NAK. Readback and all five probes confirmed quarantine. |
+| Interrupted | 146 | 110 | The worker received SIGKILL after readback. The persisted result remained inconclusive and the journal remained unresolved. |
+
+The monitor issued 890 SYN probes in 178 five-path rounds across seven role changes. Each included a period with both printer paths closed. No round exposed both services. Each attempted request on a previously open connection hit a counted drop. The fixture then aborted the local socket. This result covers the sampled ingress paths on the software switch. It cannot exclude access between samples or establish server-side session termination, physical NIC capacity or site enforcement. Timing, frame IDs and probe counts vary with scheduling.
+
+The initial tests exposed a timing assumption during command dispatch, delayed switch egress and a four-socket lwIP limit. The monitor now distinguishes command start from confirmed readback, attributes batched egress to the originating round and allows room for idle peers after revocation. The reviewer reconciles the capture, individual counters and journal before exposing packet links. An earlier build returned numeric citations on application rows. The final integration test uses the returned packet IDs directly in MCP.
+
+The 81 native service checks, 82 unit tests, 6,614 short frames, Scapy comparison, viewer, NAC and live fixture checks passed. The earlier profile and recovery suites passed 120 profile tests and 225 probes across 15 worker restarts. The isolated Linux installation matched the ZIP and Debian payloads. The disconnected browser followed all 118 links in the six-case replay and checked five viewport widths. Both source and packaged Linux reviewers passed the six-case CLI and MCP tests, including mixed captures, modified evidence, failed initialization and invalid arguments. Windows x64 and macOS arm64 previews were cross-built only.
