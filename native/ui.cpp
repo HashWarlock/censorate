@@ -90,11 +90,12 @@ string viewer(bool live) {
     }
     insert("/* CONTRACT */", snapshot_schema().dump(-1,' ',true));
     insert("/* FLOW_RULES */", Json::parse(asset("docs/flow-rules.json")).dump(-1,' ',true));
-    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js") + "\n" + asset("viewer/nac.js"));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js") + "\n" + asset("viewer/nac.js") + "\n" + asset("viewer/admission.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* NAC_WASM */", httplib::detail::base64_encode(asset("viewer/nac.wasm")));
     insert("/* QUARANTINE_LAB */", httplib::detail::base64_encode(asset("sample/quarantine.pcap")));
+    insert("/* ADMISSION_LAB */", httplib::detail::base64_encode(asset("sample/admission.pcap")));
     insert("/* NAC_LAB */", httplib::detail::base64_encode(asset("sample/printer.pcap")));
     insert("/* DATA */", sample());
     return page;
@@ -269,10 +270,15 @@ void ui(const string& registry,const string& radius,const string& issuer) {
             std::lock_guard guard(mutex);
             if(registry.empty()) {reply(res,200,nullptr);return;}
             try {
-                if(req.body.empty()) workspace=configuration(registry,false,true);
+                if(req.body.empty()) {
+                    auto latest=configuration(registry,false,true);
+                    if(workspace!=latest)sessions.forget();
+                    workspace=std::move(latest);
+                }
                 else {
                     auto next=Json::parse(req.body,[](int depth,Json::parse_event_t,Json&){nac::require(depth<10);return true;});
                     write_registry(registry,next,&workspace);
+                    sessions.forget();
                     workspace=std::move(next);
                 }
                 reply(res,200,workspace);
@@ -307,6 +313,7 @@ void ui(const string& registry,const string& radius,const string& issuer) {
                 filter(scope, port);
                 const auto& [name,label] = found->second;
                 active = std::make_shared<Capture>(name, scope, port);
+                sessions.forget();
                 sensor=name;scopeName=scope;
                 reply(res, 200, {{"session",active->session},{"name",label}});
             } else if (!active || !matches(req,"X-Censorate-Session",active->session)) {
@@ -315,8 +322,10 @@ void ui(const string& registry,const string& radius,const string& issuer) {
                 if(req.path=="/sessions") {
 #ifdef __linux__
                     if(sessions.enabled()) {
-                        if(configuration(registry,false,true)!=workspace)
+                        if(configuration(registry,false,true)!=workspace) {
+                            sessions.forget();
                             throw Error("Registry changed. Refresh Devices.");
+                        }
                         auto data=active->review(sessions,workspace,sensor,scopeName);
                         data["version"]=workspace.at("version");
                         reply(res,200,data);

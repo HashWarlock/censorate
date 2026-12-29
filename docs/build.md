@@ -98,6 +98,10 @@ The native compiler builds a WASI cross-compiler carrying the same two plugins. 
 
 Run `make nac-test` after the native and WebAssembly builds. This checks sender limits, time, conflicts, scope, policy decisions, Linux private-file persistence, a second writer, read-only MCP handoff, input validation and the offline printer lab in Chromium. Run `make native-live` to check discovery against fresh traffic on the fixture stream, including a held packet display. The deterministic frames and matching training registry in `sample/printer.*` are checked against `tests/test_nac.py`.
 
+## Test admission and virtual service access
+
+`make nac-test` runs the [admission lab](admission.md) through Chromium and checks the downloaded audits in the native process. `make test` also checks the sample, invalid reports and the isolated MCP contract. Run `make admission-wire LWIP_DIR=/absolute/path/to/lwip` after obtaining the lwIP revision below. The target compiles a C++ driver for the shared exercise, rebuilds the disposable host library and drives four in-process virtual Ethernet endpoints. It needs no network privileges. Its UDP responders stand in for the print and finance services. Compare `build/admission-wire/services.json` with `build/admission-wire/services.pcap`. Each explicit deny identifies the ingress frame. A successful request also cites the reply. These checks are independent of the role label in the packet viewer.
+
 ## Portable comparison
 
 ```sh
@@ -181,7 +185,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.11.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.12.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

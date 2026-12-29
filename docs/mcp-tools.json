@@ -339,7 +339,7 @@
     },
     {
       "name": "identity_review",
-      "description": "Compare signed RADIUS session roles with the current registry and retained live evidence. Linux live source with a pinned issuer only. Review-only, never changes access. No caller-supplied identity or proof.",
+      "description": "Compare signed RADIUS session roles with the current registry and retained live evidence. A roleChange describes two successive signed observations of the same binding. Linux live source with a pinned issuer only. Review-only, never changes access. No caller-supplied identity or proof.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -355,6 +355,21 @@
             "default": 20
           }
         },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "admission_get",
+      "description": "Review the reported lab steps and reconstructed readbacks for the admission audit selected at launch. Training only. No permissions, policy writes or live evidence.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },

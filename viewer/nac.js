@@ -32,7 +32,7 @@ async function nacAction(action){
   if(nacState.busy)return;
   nacState.busy=true;
   nacNotice();
-  $('nacBody').inert=$('nacTabs').inert=$('quarantineLab').disabled=$('nacLab').disabled=$('closeNac').disabled=true;
+  $('nacBody').inert=$('nacTabs').inert=$('admissionLab').disabled=$('quarantineLab').disabled=$('nacLab').disabled=$('closeNac').disabled=true;
   try{await action()}
   catch(error){
     nacNotice(error.message);
@@ -40,7 +40,7 @@ async function nacAction(action){
   }
   finally{
     $('nacBody').inert=$('nacTabs').inert=nacState.busy=false;
-    $('quarantineLab').disabled=$('nacLab').disabled=$('open').disabled;
+    $('admissionLab').disabled=$('quarantineLab').disabled=$('nacLab').disabled=!!capture.stream || $('open').disabled;
     $('closeNac').disabled=false;
     for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport'])$(id).disabled=!nacState.report;
   }
@@ -65,6 +65,9 @@ function nacEvaluate(registry,session={}){
   const {source,observations}=nacState;
   const idleUs=source.live?Math.max(0,Math.round(1000*(performance.now()-source.stamp))):0;
   const payload=JSON.stringify({registry,session,idleUs,feed:nacState.feed})+'\n'+observations;
+  return nacWorker(payload);
+}
+function nacWorker(payload){
   const buffer=new TextEncoder().encode(payload).buffer;
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(new Blob([$('decoder').textContent],{type:'text/javascript'}));
@@ -267,6 +270,7 @@ function nacDevice(row){
 }
 
 async function openDevices(pane="observed"){
+  if(capture.admissionLab)return admissionOpen();
   const s=nacState;
   stop();
   if(!nacDialog.open)nacDialog.showModal();
@@ -290,7 +294,7 @@ async function openDevices(pane="observed"){
     const live=capture.stream,review=s.report.review;
     if(!s.feed || !live || live.id!==s.source.session)nacInvalidate();
     else if(review?.status==='ready'){
-      const deadlines=[review.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90])]
+      const deadlines=[review.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90,r.roleChange?.until])]
         .filter(t=>Number.isFinite(t) && t>review.now);
       s.validUntil=Math.min(...deadlines)*1000;
       s.expiry=setTimeout(nacInvalidate,Math.max(0,s.validUntil-Date.now()));
@@ -318,6 +322,7 @@ $('nacLab').onclick=async()=>{
   await openCapture(printerFile);
 };
 document.addEventListener('captureloaded',()=>{
+  if(capture.admissionLab)return;
   if(capture.printerLab || capture.quarantineLab)nacAction(openDevices);
   else {nacState.lab=null;if(nacDialog.open)nacDialog.close()}
 });
@@ -454,15 +459,18 @@ function nacSession(row){
     (row.comparison==='agree'?'Roles agree':row.comparison==='differ'?'Roles differ':'Review required')+'</strong><p>'+
     esc(reviewReasons[row.reason]||'Review the evidence.')+'</p><div class="sub">'+
     (training?'Synthetic session · no credential verified':'Signed export #'+r.sequence+' · '+age(r.issued))+' · 0 network changes</div></div>'+
+    (row.roleChange?'<div class="alertbar" id="roleChange"><b>Reported role change · exports #'+row.roleChange.previousSequence+
+      ' → #'+r.sequence+'</b><br>'+esc(row.roleChange.from)+' → '+esc(row.roleChange.to)+
+      ' · Same session and port. Service access remains untested.</div>':'')+
     '<div class="sub">As of '+(training?'replay time':new Date(r.now*1000).toISOString())+' · — means unreported</div>'+
-    '<div class="evidence">'+(row.frame?'<button id="sessionPacket">Frame #'+pad(row.frame)+'</button>':'')+
+    '<div class="evidence">'+(row.frame?'<button id="sessionPacket">Frame '+pad(row.frame)+'</button>':'')+
     (d?.alert?'<button class="signal" id="sessionAlert">Inspect DNS alert →</button>':'')+'</div>';
   if(row.frame)$('sessionPacket').onclick=()=>nacJump(row.frame);
   if(d?.alert)$('sessionAlert').onclick=()=>nacAlert(d);
 }
 function nacAlert(row){
   const el=$('nacDetail'),pairs=row.alert.pairs;
-  const links=pairs.map(h=>'<button data-nx="'+h.response+'">#'+pad(h.query)+' → #'+pad(h.response)+'</button>').join('');
+  const links=pairs.map(h=>'<button data-nx="'+h.response+'">'+pad(h.query)+' → '+pad(h.response)+'</button>').join('');
   el.innerHTML='<div class="cap signal">Suspicious activity · investigate</div><h2>'+esc(nacAsset(row)?.name||row.address||row.mac)+'</h2>'+
     '<div class="sub">'+esc(row.mac)+' / VLAN '+esc(row.segment)+' / '+esc(row.address)+'</div>'+
     '<div class="decision"><strong>'+pairs.length+' failed DNS lookups</strong><p>At least 5 matched NXDOMAIN replies in 60 seconds. A broken configuration can also cause this pattern.</p></div>'+

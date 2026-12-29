@@ -30,6 +30,8 @@
 !/sample/traffic.pcap
 !/sample/printer.pcap
 !/sample/quarantine.pcap
+!/sample/admission.pcap
+*.admission.json
 *.radius
 *.radius.json
 !/sample/printer.nac.json

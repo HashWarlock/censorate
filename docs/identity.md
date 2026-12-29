@@ -1,6 +1,6 @@
-# Device identity review · Censorate 0.11 beta 1
+# Device identity review · Censorate 0.12 beta 1
 
-## Start with the two labs
+## Start with the two identity labs
 
 Open **Devices → Try printer lab → Sessions**. PR-01 has a reported Onboarding role. The local rule proposes Print only. The guest on the old IP has no session. Open **Quarantine lab → Inspect burst → Check session** to see an example where the roles agree, yet the endpoint still needs investigation. Both feeds are synthetic and carry the **Training only** label. Both examples work offline.
 
@@ -29,6 +29,12 @@ For an independent agent session, use this launch command. Replace `enp1s0` with
 ```
 
 Call `identity_review` with `{}`. Inspect `status`, `coverage`, `sequence`, `version` and the rows. Each row includes the reported session and role, the proposed role if any, and a reason. Use `memory_get` on a returned `citation` for the retained packet. Pagination accepts `offset` and `limit`. Check the sequence and capture ID across pages. Registry changes require a new MCP process. File and snapshot mode cannot request signed identity. Tools cannot supply a path, pin, session or action.
+
+## Compare reported roles
+
+During a live review the Linux host compares the last two distinct signed exports it has read. Open **Devices → Sessions** and refresh after the access system reports a change. The TUI shows both roles and sequence numbers. The same `identity_review` row includes `roleChange` with `from`, `to`, `previousSequence`, the previous accounting time `updated` and the comparison deadline `until`. Refreshing the same file preserves the same comparison. A newer file with an unchanged role clears the notice.
+
+The site, capture interface, scope, policy version, switch, port, VLAN, enrolled asset, MAC, session ID and start time must match. Both exported rows must be active, unique and recent. The update time must advance. A failed feed read, reported loss or a different scope breaks continuity. Only the current comparison has a packet citation. Role history stays in memory and is never a substitute for a fresh session. Missed updates, service access and the actor behind a change are unknown. Verify the outcome independently. To practise safely use the [admission lab](admission.md).
 
 ## Signed RADIUS export contract
 

@@ -75,9 +75,13 @@ Try the [three-frame printer lab](nac.md). Start `./bin/censorate mcp --pcap sam
 - `policy_simulate` takes the exact `id`, the matching `asset` and optional `proof` and `current` role. The proof can be `none`, `certificate`, `managed`, `expired` or `conflict`. A preview uses an assumed current role of `Onboarding` by default. The result contains one item, `simulationOnly: true` and `enforced: false`. Recheck its `inputs`, `decision.reason`, `proposed` and `rule`. No state changes.
 - `./bin/censorate mcp --decision /absolute/review.decision.json` exposes only `decision_get` with empty arguments. This checks the reported classification against redacted facts and opens no capture. It cannot verify the physical device or the authenticity of an export. It excludes free-form roles, service names, MAC and IP addresses.
 
+## Inspect an admission exercise
+
+Start `./bin/censorate mcp --admission sample/admission-example.json` or select a saved lab audit. Only `admission_get` with `{}` is available in this mode. Compare `report.events`, including the two approvals, readbacks, guest role and open alerts. A reconstructed exercise has no authority over a session. No caller can supply an operation or another file. [Exercise and limits](admission.md#review-the-audit-with-an-agent).
+
 ## Review a live device session
 
-On Linux launch `mcp --live` with an authorized interface, a registry, a signed RADIUS export and the pinned issuer as described in [device identity review](identity.md). Use `device_list` to inspect a sender’s recent DNS name errors. Follow packet citations with `memory_get`. Call `identity_review` with `{}` to compare retained observations and the reported role against local policy. Check freshness, source health, packet loss and conflicts before relying on a match. A matching role says nothing about endpoint health. This tool cannot accept a caller’s proof, change a role or initiate a capture.
+On Linux launch `mcp --live` with an authorized interface, a registry, a signed RADIUS export and the pinned issuer as described in [device identity review](identity.md). Use `device_list` to inspect a sender’s recent DNS name errors. Follow packet citations with `memory_get`. Call `identity_review` with `{}` to compare retained observations and the reported role against local policy. The optional `roleChange` field compares two signed reports for the same binding. Check freshness, source health, packet loss and conflicts before relying on a match. A matching role says nothing about endpoint health. This tool cannot accept a caller’s proof, change a role or initiate a capture.
 
 ## Review a viewer pin
 

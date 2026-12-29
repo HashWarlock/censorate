@@ -1,0 +1,26 @@
+# Censorate network access roadmap
+
+## Where 0.12 beta 1 stands
+
+| Pillar | Implemented | Evidence still needed |
+| --- | --- | --- |
+| Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. The development lab logs explicit switch decisions alongside a fresh PCAP. | Validate sensor coverage and loss reporting at the pilot site. |
+| Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
+| Device and endpoint control | In-memory role assignment, separate readback, verified rollback, a fresh-join policy, withdrawal and a bounded audit. Virtual Ethernet service checks cover the printer, guest and an independent control. | Prove the complete sequence against one supported controller on an isolated site port. |
+
+### 0.12 follow-up · Controller pilot
+
+Select one wired access system. Confirm the model and software version, its supported API for changing a single active session, how it returns the assigned role during authentication and how to read effective state independently. Obtain lab approval, a dedicated test port, an adjacent control, preconfigured Onboarding and Print only roles, a rollback owner and the site's outage policy. Keep credentials outside the viewer, agent, capture helper and repository.
+
+1. Validate the signed source read-only. Perform a supervised role change and restore it using the site’s existing administrative tools. Compare session, port, start time, enrolled certificate, reported role and a fresh packet. Reconcile any disagreement.
+2. Introduce a separate controller adapter limited to that site, port and role pair. Require a named operator, explicit approval, expiry, durable intent before the write and independently verified readback. Refuse a changed session or stale policy. Investigate ambiguous responses before retrying.
+3. Change one active connection and restore it. Test a fresh connection with the approved policy, withdraw the rule and reconnect. Prove admission precedes general connectivity with independent controller and service evidence. Test an unapproved device on the former address. Require zero unintended changes.
+4. Repeat expiry, attachment change, role drift, controller outage and failed rollback. A second operator must reconcile state and recover the lab using the documented fallback. Keep production writes disabled until these checks pass.
+
+### 0.13 · Service segmentation
+
+The 0.12 development check uses UDP echo fixtures for print and finance, with an explicit virtual switch decision for every request. It provides a repeatable baseline. Next, use the actual lab print and finance services, verify an independent permitted client, check permitted and restricted paths before and after reversal, and show the supporting controller event and packet pair in the TUI. Missing evidence stays inconclusive. Extend quarantine only once remediation access and return to service are tested.
+
+### 1.0 · Site pilot
+
+Validate registrar, author, viewer and approver separation, audit retention, recovery, revocation and exception expiry. Measure sensor loss and failure handling on supported equipment. Have a second site operator reproduce the run from the installation guide. Physical throughput work remains on hold until a deployment has a concrete capacity target.

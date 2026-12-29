@@ -62,6 +62,12 @@ The [signed session decision](decisions/ADR-0015-signed-sessions.md) keeps the i
 
 The access simulator groups recent DNS name errors by the initiating sender, using the decoder’s response links and times. Packet citations let the operator check the evidence. The quarantine preview describes a fixed plan. There is no controller connection or enforcement path.
 
+## Admission exercise
+
+The [admission decision](decisions/ADR-0017-admission-lab.md) isolates [[component:Admission lab]] from registry edits, live data and the signed issuer. `native/admission.hpp` consumes seven validated training observations from [[component:Decoder]]. The initial comparison uses the printer and guest observations before the simulated change. The operator exercises a fixed controller in the WASI worker. That worker replays a bounded action sequence from an empty controller on each step. Packet links after readback point to the separate ARP fixture. The synthetic clock advances on operator actions.
+
+The command `mcp --admission FILE` loads only the packaged training PCAP and the selected report. It offers one read-only tool after rebuilding the report and matching every field. The [lab guide](admission.md) describes the unsigned audit. Live signed role deltas are computed in the Linux verifier using successive eligible exports, gated by current packet and identity checks and shown separately. No deployment authority crosses either path.
+
 ## Flow interpretation
 
 [[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.

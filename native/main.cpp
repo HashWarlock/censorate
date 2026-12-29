@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.11 beta 1\n"
+    "Censorate 0.12 beta 1\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
@@ -27,6 +27,7 @@ static constexpr char usage[] =
     "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
     "      [--keep-failures]             Track failures and related retries for PCAP or live\n"
     "      [--registry FILE]             Read-only registration and simulation rules\n"
+    "  censorate mcp --admission FILE    Review an exported admission lab audit only\n"
     "  censorate mcp --decision FILE     Review a redacted simulation result only\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
     "Filters: all, tcp, udp, dns, icmp. Use authorized interfaces only.\n";
@@ -166,6 +167,10 @@ int main(int argc,char** argv) {
 #ifdef __linux__
         if (mode=="doctor" && argc==2) return doctor();
 #endif
+        if(mode=="mcp" && argc==4 && string_view(argv[2])=="--admission" && *argv[3]) {
+            admission_review(argv[3]);
+            return 0;
+        }
         if (mode=="ui" && argc<=2) ui();
 #ifdef __linux__
         else if (mode=="ui") {

@@ -22,6 +22,12 @@ flowchart LR
     verify -->|Session facts| preview
     verify -->|Session facts| sim
     preview -->|Read-only role review| ui
+    lab[Bundled training frames] --> wasm
+    ui -->|Training steps| drill[Isolated admission controller]
+    wasm -->|Lab observations only| drill
+    drill -->|Lab readback| ui
+    drill -->|Explicit export| audit[Training audit]
+    audit -->|Reconstruct and compare| tools
     ui -->|Operator edits| registry
     ui -->|Redacted export| decision[Reported simulation]
     decision -->|Review only| tools

@@ -52,7 +52,7 @@ build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@ $(if $(filter Linux,$(shell uname -s)),-lcrypto)
@@ -67,6 +67,7 @@ nac-test: viewer build/capture-fixture
 	python3 -m unittest discover -s tests -p test_nac.py
 	python3 tests/nac_browser.py
 	python3 tests/radius_live.py
+	python3 tests/admission_browser.py
 native-live: native build/capture-fixture
 	python3 tests/native.py --fresh
 dist-native: native
@@ -108,6 +109,14 @@ dist-windows: cross-windows
 	sh native/package.sh x64-windows
 dist-macos: cross-macos
 	sh native/package.sh a64-macos
+
+.PHONY: admission-wire
+LWIP_DIR ?= ../lwip
+build/admission-driver: lab/admission_driver.cpp native/admission.hpp native/review.hpp native/nac.hpp | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+admission-wire: build/analyze build/admission-driver
+	sh lab/build.sh "$(LWIP_DIR)"
+	python3 lab/admission.py
 
 .PHONY: native-benchmark
 native-benchmark: native build/capture-fixture

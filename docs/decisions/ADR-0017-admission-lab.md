@@ -1,0 +1,9 @@
+# Separate admission exercises, reported role changes and site authority
+
+The existing RADIUS integration provides signed accounting after an access event. It cannot make an admission decision before the network opens. A general-purpose controller client would require a selected product, a site-approved role mapping, access credentials and a tested recovery procedure. None belongs in the packet capture helper or the agent process.
+
+Build one deterministic [[component:Admission lab]] in C++23. The WASI viewer and native validator use the same transition rules and fixed fixture. Separate the simulated controller’s state from its response so a lost acknowledgement has an uncertain outcome until readback. Compare the approved session, attachment, previous role, requested role, policy version, eligibility and expiry immediately before applying. Block another write while state is unknown. Require an independent operator step to confirm reversal. Use a separate one-join approval bound to the printer and port. Select the initial role from a fresh authentication event before using the new packet as supporting evidence.
+
+Expose [[data:Admission audit]] to [[mcp:exposes:Censorate]] only as a report. Recompute the record from its ordered steps and bundled inputs. Bound the action log, reject extra data and keep the actor label explicitly synthetic. This supports reproducible review without implying non-repudiation, a durable control log or production authority.
+
+For operating environments, [[component:Session review]] can compare two signed exporter readings for one unambiguous binding. Current packet evidence must independently qualify for the comparison. A reported transition has no claim about who changed access or whether it worked. Site integration remains a separate gate. See the [lab guide](../admission.md) and [roadmap](../roadmap.md).

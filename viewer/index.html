@@ -271,6 +271,56 @@ dialog::backdrop{background:#03080cbd}
 #nac .fine{border-top:1px solid var(--line);margin-top:15px;padding-top:13px}
 @media(max-width:900px){#nacBody{padding:0 10px}.nacTop,.nacBar{padding:8px 10px}#nac button{padding:6px 8px;font-size:12px}.nacGrid{grid-template-columns:36% 1fr}#nacDetail{padding:13px}.nacSide{padding:12px 9px}#nacSource{margin-left:0}#nac #nacSite{width:98px}}
 @media(max-width:720px){.nacGrid{display:block}.nacSide{border:0;border-bottom:1px solid var(--line)}#nacList{min-height:0;max-height:160px;flex:auto}.nacBadge{margin-left:0}.nacTop strong{display:block;font-size:13px}#nac .fields{grid-template-columns:1fr}#nacTabs,#nacScope,.nacLine{gap:5px}#nac .facts{grid-template-columns:1fr 1fr;gap:8px}#nac .facts b{font-size:12px}#nac .sub{overflow-wrap:anywhere}#nac #nacSource{width:100%;order:4}#devices{font-size:12px;padding:0 6px}}
+#nac.admissionOpen #nacBody,#nac.admissionOpen .nacBar{display:none}
+#admissionPanel{padding:15px 21px 0}
+.admSteps,.admHistory{list-style:none;padding:0;margin:0}
+.admSteps{display:flex;gap:5px;margin:2px 0 17px}
+.admSteps li{flex:1;color:#8cabbc;border-top:3px solid #2a404c;padding:8px 0 0;line-height:1.3}
+.admSteps span{font-size:11px;margin-right:6px}
+.admSteps .current,.admSteps .done{border-color:var(--green);color:var(--green)}
+.admSteps .current{border-color:#ffc378;color:#ffc378}
+.admGrid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(0,1fr);border:1px solid var(--line)}
+.admMain{padding:21px;background:#0e191f}
+.admHead,.admFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#90afc0;font-size:12px}
+.admMain h2{font-size:21px;margin:12px 0 18px;color:#efffff}
+.admMain h2 span{font-size:17px;font-weight:400;color:#b9d1de;margin-left:8px}
+.admEndpoints{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admEndpoints>div{padding:13px 16px;border:1px solid #335760;background:#12262d;overflow-wrap:anywhere}
+.admEndpoints>div+div{border-color:#293f4b;background:#132027}
+.admEndpoints b,.admEndpoints span{display:block}
+.admEndpoints b{font-size:19px;color:#e3f0f5;margin:5px 0}
+.admEndpoints span,.admEndpoints>div>div:last-child{font-size:12px;color:#9ab8c9}
+#nac [data-lab-frame]{min-height:26px;color:#93d6ff;padding:3px 2px;text-decoration:underline;text-underline-offset:3px}
+#nac .decision.alarm{border-color:#ff9778;background:#30211f}
+#nac .decision.alarm strong{color:#ffac90}
+#nac .admMain .decision{padding:12px 16px}
+.admMain .decision .cap{margin-bottom:4px;font-size:11px}
+.admMain .decision p{font:14px/1.45 system-ui,sans-serif}
+.admGrant{color:#f5c57b;margin:10px 0 15px;font-size:12px}
+.admGrid aside{border-left:1px solid var(--line);padding:19px 16px;background:#0c1419;min-width:0}
+.admHistory{overflow:auto;max-height:340px;margin:10px 0 14px}
+.admHistory li{display:grid;grid-template-columns:32px 1fr auto;align-items:start;border-top:1px solid #223641;gap:7px;padding:12px 0}
+.admHistory b{font-size:12px;overflow-wrap:anywhere;color:#cde2ed}
+.admHistory li:first-child b{color:#79ecbe}
+.admHistory time{font-size:11px;color:#90afc0;padding-top:3px}
+#nac .admHistory .sub{font-size:11px}
+#nac #labExport,#nac #labLeave{border:1px solid #46636f;color:#b7dcf0}
+#labExport{width:100%}
+.admFoot{padding:12px 0}
+#nac .admFault{max-width:100%;min-width:0}
+@media(max-width:890px){
+  .admGrid{display:block}.admGrid aside{border:0;border-top:1px solid var(--line)}
+  .admHistory{max-height:170px}.admMain,.admGrid aside{padding:14px}
+  #admissionPanel{padding:12px 10px 0}
+}
+@media(max-width:560px){
+  .admSteps li{font-size:10px}.admSteps li span,.admMain h2 span{display:block}
+  .admMain h2 span{margin:3px 0 0;font-size:14px}
+  .admEndpoints{gap:6px}.admEndpoints>div{padding:8px}.admEndpoints b{font-size:14px}
+  #nac .admEndpoints .cap,.admEndpoints span,.admEndpoints>div>div:last-child{font-size:10px}
+  #nac .admMain .decision strong{font-size:16px}.admMain,.admGrid aside{padding:10px}
+  #nac .admMain .decision{padding:10px 12px}.admMain .decision p{font-size:13px}
+}
 </style></head>
 <body>
 <header>
@@ -318,9 +368,10 @@ dialog::backdrop{background:#03080cbd}
     <button id="closeNac">Close [Esc]</button></div>
   <div class="nacBar">
     <div id="nacTabs"><button data-pane="observed">Devices</button><button data-pane="assets">Registry</button><button data-pane="rules">Policies</button><button data-pane="sessions">Sessions</button></div>
-    <div class="nacLine"><span id="nacStorage"></span><button id="quarantineLab">Quarantine lab</button><button id="nacLab">Try printer lab →</button></div>
+    <div class="nacLine"><span id="nacStorage"></span><button id="admissionLab">Admission lab</button><button id="quarantineLab">Quarantine lab</button><button id="nacLab">Try printer lab →</button></div>
   </div>
   <div id="nacNotice" role="status" hidden></div>
+  <section id="admissionPanel" aria-label="Admission exercise" hidden></section>
   <div id="nacBody">
     <div id="nacScope">
       <label>Site <input id="nacSite" maxlength="48" value="Lab" aria-label="Observation site"></label>
@@ -408,6 +459,6 @@ const flowSpec=/* FLOW_RULES */;
 const snapshotSpec=snapshotRules(/* CONTRACT */);
 const demo=/* DATA */;
 const wasm='/* WASM */';
-const nacWasm='/* NAC_WASM */',printerPcap='/* NAC_LAB */',quarantinePcap='/* QUARANTINE_LAB */';
+const nacWasm='/* NAC_WASM */',printerPcap='/* NAC_LAB */',quarantinePcap='/* QUARANTINE_LAB */',admissionPcap='/* ADMISSION_LAB */';
 /* BUNDLE */
 </script></body></html>

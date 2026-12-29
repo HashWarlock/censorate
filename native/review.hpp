@@ -58,6 +58,7 @@ inline Json compare(const Json& cfg,const Json& inventory,const Json& feed) {
             if(d->at("identity")!="candidate" || d->at("asset")!=s.at("asset")) return "observation_conflict";
             if(feed.at("coverage").at("loss")==true) return "packet_loss";
             row["verified"]=!lab;
+            if(!lab && s.contains("roleChange"))row["roleChange"]=s.at("roleChange");
             const auto& rule=d->at("rule");
             if(rule.is_null()) return d->at("inputs").at("matches")==0?"no_matching_rule":"conflicting_rules";
             row["service"]=rule.at("service");

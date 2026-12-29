@@ -7,6 +7,7 @@
 #include <string.h>
 
 static struct netif nic;
+static unsigned char station;
 static sem_t started;
 static void (*transmit)(const void *, int);
 
@@ -22,7 +23,7 @@ static err_t configure(struct netif *n) {
     n->name[0] = 'l'; n->name[1] = 'b';
     n->hwaddr_len = 6;
     n->hwaddr[0] = 2;
-    n->hwaddr[5] = ip4_addr4(netif_ip4_addr(n));
+    n->hwaddr[5] = station ? station : ip4_addr4(netif_ip4_addr(n));
     n->mtu = 1500;
     n->output = etharp_output;
     n->linkoutput = output;
@@ -47,6 +48,12 @@ void start_host(int last, void (*tx)(const void *, int)) {
     netif_set_link_up(&nic);
     UNLOCK_TCPIP_CORE();
 }
+/* Fixed attachment across address changes in the isolated admission test. */
+void start_station(int last, unsigned char link_id, void (*tx)(const void *, int)) {
+    station = link_id;
+    start_host(last, tx);
+}
+int nonblocking(int fd) { return lwip_fcntl(fd, F_SETFL, O_NONBLOCK); }
 int deliver(const void *data, int len) {
     struct pbuf *p = pbuf_alloc(PBUF_RAW, len, PBUF_RAM);
     if (!p) return -1;

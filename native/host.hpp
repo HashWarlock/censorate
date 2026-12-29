@@ -77,5 +77,6 @@ public:
 void ui(const string& registry={},const string& radius={},const string& issuer={});
 string viewer(bool live);
 void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& radius,const string& issuer);
+void admission_review(const string& report);
 string token();
 }

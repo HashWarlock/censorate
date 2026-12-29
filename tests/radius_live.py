@@ -33,13 +33,14 @@ class Lab:
         self.pin=sp.check_output(['openssl','pkey','-in',self.key,'-pubout','-outform','DER'])[-32:].hex()
         self.file=tmp/'pilot.radius'
         self.seq=0
+        self.start=int(time.time())-160
 
     def session(self,**kw):
         now=int(time.time())
         return {'Acct-Session-Id':'session-1','NAS-Port-Id':'Port 14','Calling-Station-Id':PRINTER,
             'Tunnel-Private-Group-Id':'30','Acct-Status-Type':'Interim-Update','Filter-Id':'Onboarding',
             'EAP-Type':'TLS','Cert-Verified':True,'Cert-SHA256':CERT,'Managed':False,
-            'Start-Time':now-160,'Event-Timestamp':now-3,'Expires-At':now+120,**kw}
+            'Start-Time':self.start,'Event-Timestamp':now-3,'Expires-At':now+120,**kw}
 
     def publish(self,rows=None,**kw):
         self.seq+=1
@@ -107,9 +108,36 @@ def review(lab):
         assert guest['reason']=='no_session' and guest['proposed'] is None
         for key in ['file','path','issuer','proof','current','asset','session','enforce']:
             assert tool(**{key:'x'})['error']['code']==-32602
+        # No change may be inferred from a repeated sequence, an older
+        # update, another attachment or a gap in valid signed evidence.
+        assert 'roleChange' not in first
+        t=int(time.time())
+        def update(role,age,**kw):
+            lab.publish([lab.session(**{'Filter-Id':role,'Event-Timestamp':t-age,**kw})])
+            return check()['items'][0]
+        update('Onboarding',18)
+        seq=lab.seq
+        changed=update('Print only',17)
+        assert changed['roleChange']=={'from':'Onboarding','to':'Print only','previousSequence':seq,
+            'updated':t-18,'until':t-18+90},changed
+        assert check()['items'][0]['roleChange']==changed['roleChange']
+        restored=update('Onboarding',16)
+        assert restored['roleChange']['from']=='Print only' and restored['comparison']=='differ'
+        assert 'roleChange' not in update('Print only',16)
+        assert 'roleChange' not in update('Onboarding',15,**{'NAS-Port-Id':'Port 19'})
+        assert 'roleChange' not in update('Print only',14)
+        assert 'roleChange' not in update('Onboarding',13,**{'Start-Time':lab.start+1})
+        assert 'roleChange' not in update('Print only',12)
+        lab.file.write_bytes(b'bad')
+        assert check()['status']=='invalid_signature'
+        assert 'roleChange' not in update('Onboarding',11)
+        lab.publish([lab.session(**{'Filter-Id':'Print only','Event-Timestamp':t-10})],**{'NAS-Identifier':'Switch-two'})
+        assert 'roleChange' not in check()['items'][0]
+        update('Onboarding',9)
         original=lab.file.read_bytes()
         lab.publish([lab.session(**{'Filter-Id':'Print only','NAS-Port-Id':'Port 24','Acct-Session-Id':'session-2'})])
         moved=check()['items'][0]
+        assert 'roleChange' not in moved
         assert moved['verified'] and moved['asset']==ID and moved['comparison']=='agree' and moved['port']=='Port 24'
         lab.file.write_bytes(original)
         assert check()['status']=='rollback'
@@ -181,14 +209,21 @@ def browser(lab):
             ready(p)
             assert 'Roles differ' in p.inner_text('#nacDetail'),p.inner_text('#nacDetail')
             p.screenshot(path='build/011-signed.png')
-            lab.publish([lab.session(**{'Filter-Id':'Print only'})])
+            lab.publish([lab.session(**{'Filter-Id':'Print only','Event-Timestamp':int(time.time())-1})])
             p.click('#nacRefresh')
             ready(p)
             assert 'Roles agree' in p.inner_text('#nacDetail')
+            assert 'Onboarding → Print only' in p.inner_text('#roleChange')
+            p.screenshot(path='build/admission-reported.png')
+            assert not p.is_visible('#admissionPanel') and p.is_disabled('#admissionLab')
+            p.click('#nacRefresh')
+            ready(p)
+            assert 'Onboarding → Print only' in p.inner_text('#roleChange')
             lab.file.write_bytes(b'bad')
             p.click('#nacRefresh')
             ready(p)
             assert 'could not verify' in p.inner_text('#nacDetail')
+            assert not p.is_visible('#roleChange')
             p.click('#closeNac')
             p.click('#toggle')
             until(p,'!active')

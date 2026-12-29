@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-09-beta-1) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-012-beta-1) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -273,3 +273,14 @@ The native Linux x86-64, WASI, Windows x64, Linux ARM64 and macOS ARM64 compiler
 - The packaged Windows x64 host under Wine matched the four Linux replays, the viewer after newline normalization and all six DNS alert pairs in MCP. QEMU ran the ARM64 decoder on Cortex-A53 and A72 models. The macOS preview was cross-compiled and checked for file format and package contents only. Native Windows, Apple hardware, physical NICs, production RADIUS and enforcement remain untested.
 
 The two videos predate this compiler update. The quarantine exercise and the printer and visitor policies were rechecked with 0.5.3.
+
+## Censorate 0.12 beta 1 · FTLC 0.5.3
+
+The Linux run covered 53 unit tests, 6,614 short-frame checks, the native replay and isolated live suites, browser parity with the native engine, a 48,000-frame replay, and the packaged Debian installation and removal checks. The Debian and Linux ZIP runtime payloads matched. Installation granted no capture rights automatically.
+
+- The offline exercise passed the ordinary assignment, readback, restoration, fresh join and withdrawal sequence plus 14 alternate paths. These include lost responses, failed restoration, changed attachments and expired approvals. The native MCP server reconstructed browser exports and rejected inconsistent evidence.
+- The Linux signed accounting test used a synthetic signer. It checked reported role transitions and reversals on a continuing binding and suppression when that binding or source could no longer be trusted. No site controller participated.
+- `make admission-wire LWIP_DIR=/path/to/lwip` generated 43 Ethernet frames and recorded 20 service checks using isolated lwIP endpoints. Seven requests received replies. The virtual switch explicitly dropped 13 requests, with no delivery at the destination. The printer reached the print fixture only during its two Print only phases. It never reached finance. The guest never reached print. The independent finance control succeeded in all five phases. These were UDP fixtures, with the lab supplying role decisions. Actual application access and physical switch enforcement remain unverified.
+- Under Wine the Windows preview matched five Linux replays, the offline viewer and the DNS alert, and reviewed a lab audit. Linux ARM64 checks ran under QEMU, including an admission replay on the emulated Cortex-A53. The macOS ARM64 preview was cross-compiled only. Physical NIC throughput and native Windows and macOS operation remain untested.
+
+See the [admission exercise](admission.md) and [pilot criteria](roadmap.md) before assessing readiness for a site trial.

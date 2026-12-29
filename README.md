@@ -2,13 +2,15 @@
 
 Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23 packet analyzer with a terminal-style browser viewer and a read-only MCP server. Inspect live traffic or replay a PCAP. Select a packet to see its endpoints, protocol layers, byte ranges and place in the exchange. The explanation describes what the packet did and which bytes support that reading.
 
-**New in 0.11** — Open **Devices → Quarantine lab → Inspect burst** and follow six failed DNS lookups back to the workstation and its session. Preview a restricted role and review release criteria. Try the [printer and guest lab](docs/nac.md) to compare policies. On Linux, [review live sessions](docs/identity.md) from a signed RADIUS export in the viewer or MCP. Both labs use synthetic data. Censorate makes no network changes.
+**New in 0.12** — Choose **Devices → Admission lab**. Approve one printer session, check the role on the lab controller, restore it, then try a fresh join and withdraw the policy. The [walkthrough](docs/admission.md) includes failure and recovery cases and a read-only MCP audit. The [roadmap](docs/roadmap.md) lists the remaining controller tests.
+
+On Linux, [signed session review](docs/identity.md) now shows a reported role change on the same binding. [Printer, guest and quarantine exercises](docs/nac.md) use isolated training data. Censorate makes no changes to your network.
 
 ![Censorate showing the HTTP 404 response to GET /missing and the original request in the same flow](docs/censorate.png)
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.11 beta 1
+## Run Censorate 0.12 beta 1
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 

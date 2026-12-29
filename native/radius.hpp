@@ -11,6 +11,49 @@ namespace app {
 class Radius {
     string path,key,previous;
     uint64_t sequence=0,issued=0,clock=0;
+    // A previous export is context only. The rollback high-water mark above
+    // survives gaps even when this short comparison history is discarded.
+    Json lastRoles,changes;
+    void changesSince(Json& rows,const Json& cfg,const Json& result,uint64_t next,
+                      const string& nas,uint64_t now) {
+        const auto& coverage=result.at("coverage");
+        if(coverage.at("loss")==true) {forget();return;}
+        const auto scope=Json::array({cfg.at("site"),cfg.at("version"),nas,coverage.at("interface"),coverage.at("scope")});
+        if(!lastRoles.is_null() && lastRoles.at("scope")!=scope)forget();
+        if(lastRoles.is_null() || next!=sequence) {
+            Json eligible=Json::object();
+            std::map<string,unsigned> ids,ports,macs;
+            for(const auto& s:rows) {
+                ++ids[s.at("id")];
+                if(s.at("state")=="active" && s.at("expires")>now) {
+                    ++ports[s.at("port")];++macs[s.at("mac")];
+                }
+            }
+            changes=Json::object();
+            for(const auto& s:rows) {
+                const string id=s.at("id");
+                const uint64_t updated=s.at("updated");
+                if(ids[id]!=1 || ports[s.at("port")]!=1 || macs[s.at("mac")]!=1 ||
+                   s.at("binding")!="matched" || s.at("state")!="active" ||
+                   s.at("expires")<=now || now-updated>=90)continue;
+                const auto key=Json::array({s.at("asset"),s.at("mac"),s.at("port"),s.at("segment"),s.at("start")});
+                eligible[id]={{"key",key},{"role",s.at("role")},{"updated",updated},{"expires",s.at("expires")}};
+                if(lastRoles.is_null() || !lastRoles.at("rows").contains(id))continue;
+                const auto& before=lastRoles.at("rows").at(id);
+                const uint64_t at=before.at("updated");
+                if(before.at("key")==key && before.at("role")!=s.at("role") && at<updated &&
+                   now-at<90 && before.at("expires")>now) {
+                    changes[id]={{"from",before.at("role")},{"to",s.at("role")},{"updated",at},
+                                 {"previousSequence",sequence},{"until",std::min(at+90,before.at("expires").get<uint64_t>())}};
+                }
+            }
+            lastRoles={{"scope",scope},{"rows",std::move(eligible)}};
+        }
+        for(auto& s:rows) {
+            const string id=s.at("id");
+            if(changes.contains(id) && changes.at(id).at("until")>now)s["roleChange"]=changes.at(id);
+        }
+    }
 #ifdef __linux__
     static string unhex(const string& hex,size_t n) {
         nac::require(hex.size()==2*n && hex.find_first_not_of("0123456789abcdef")==string::npos);
@@ -73,6 +116,7 @@ class Radius {
     }
 #endif
 public:
+    void forget() {lastRoles=nullptr;changes=nullptr;}
     void configure(const string& file,const string& issuer) {
         if(file.empty() && issuer.empty())return;
 #ifdef __linux__
@@ -94,6 +138,11 @@ public:
         stats["loss"]=loss;
         stats["interface"]=device;
         Json result={{"mode","radius"},{"status","unavailable"},{"now",now},{"coverage",stats}};
+        struct ClearOnFailure {
+            Radius& source;
+            bool complete=false;
+            ~ClearOnFailure(){if(!complete)source.forget();}
+        } guard{*this};
         if(!enabled() || device.empty())return result;
         if(clock>now){ result["status"]="clock_error";return result; }
         clock=now;
@@ -137,7 +186,9 @@ public:
                 const auto& cert=doc.at("sessions").at(i).at("Cert-SHA256");
                 if(!cert.is_null() && fingerprints[cert]>1) rows[i]["binding"]="session_conflict";
             }
+            changesSince(rows,cfg,result,next,doc.at("NAS-Identifier"),now);
             sequence=next;previous=sig;issued=when;
+            guard.complete=true;
             result["sessions"]=std::move(rows);
             result["status"]="ready";
             result["issued"]=when;result["sequence"]=next;
