@@ -1,4 +1,4 @@
-# Read-only controller pilot · 0.14.2
+# Read-only controller pilot · 0.14.3
 
 **Question** · Does the switch report the same role as RADIUS for the endpoint that sent this packet? Does the local rule agree?
 

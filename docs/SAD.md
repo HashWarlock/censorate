@@ -6,6 +6,8 @@ An operator needs to know what a packet shows, which asset might be connected an
 
 - The [service segmentation lab](segmentation.md) runs [[component:Service fixtures]] on an isolated network. A simulated restore requires both fresh proof of remediation and approval for the same binding. Operators and agents can inspect the application outcome, switch counters and cited packets in the same recording. An interrupted verification preserves an inconclusive checkpoint.
 
+- The [supervised lab](approvals.md) exercises one active virtual session. A [[component:Lab adapter]] validates a separate signed approval for each change and reconciles a [[data:Supervised journal]] after restart. The replay links each verified application outcome to the original packet. Only the disposable fixture can deliver a change.
+
 - The private [recovery lab](recovery.md) interrupts a [[component:Recovery worker]] during quarantine or restoration. The replacement process verifies the session and service paths before further changes. The browser and the read-only agent reconstruct the recorded outcome from a [[data:Recovery journal]]. They have no path to the lab driver.
 
 - The [admission exercise](admission.md) keeps a virtual printer session and a guest on separate ports. [[component:Admission lab]] evaluates active-session and fresh-join approvals in training. The read-only agent can independently reconstruct the [[data:Admission audit]]. See [the deployment gates](roadmap.md).

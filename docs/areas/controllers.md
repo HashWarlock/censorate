@@ -6,6 +6,8 @@ For a new vendor using the same driver, start with [controller-v1.json](../contr
 
 For signed controller readback, trace `controller_check` to [native/readback.hpp](../../native/readback.hpp) and the [session comparison](identity.md). Compare the two independently recorded sources in [tests/pilot.mjs](../../tests/pilot.mjs) with `make pilot-lab`.
 
+For supervised lab changes check the [typed dispatch](../../lab/adapter.cpp), [user guide](../approvals.md) and [recovery map](recovery.md). The driver accepts a single pinned fixture. Run `make approval-check` after changing the shared planner.
+
 ## Preserve
 
 Keep mappings declarative. A new transport requires a separate design review. Check exact target and profile, pinned digest, four capabilities, every role and a distinct rollback path. Reject drift before planning. Compatibility gives no authority to change a site. Aruba CX 6200 is a pilot candidate.
@@ -16,4 +18,4 @@ Run `make wasm viewer` for shared changes and `make controller-test` with [tests
 
 ## Graph
 
-[[philosophy:design]] [[adr:0025-controller-readback]] [[document:docs/areas/identity.md]] [[rule:reversible-control]] [[component:Controller planner]] [[rule:architecture]] [[rule:mcp-contract]] [[adr:0018-controller-profiles]] [[adr:0019-controller-compatibility]] [[document:docs/controller-v1.json]] [[document:docs/areas/recovery.md]] [[document:docs/roadmap.md]]
+[[philosophy:design]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0025-controller-readback]] [[document:docs/areas/identity.md]] [[rule:reversible-control]] [[component:Controller planner]] [[rule:architecture]] [[rule:mcp-contract]] [[adr:0018-controller-profiles]] [[adr:0019-controller-compatibility]] [[document:docs/controller-v1.json]] [[document:docs/areas/recovery.md]] [[document:docs/roadmap.md]]

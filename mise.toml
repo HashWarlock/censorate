@@ -33,6 +33,10 @@ run = "PATH=$PWD/build/checks/bin:$PATH make test"
 description = "Run the isolated 0.13 service lab and inspect the offline replay"
 run = "PATH=$PWD/build/checks/bin:$PATH make segmentation-test"
 
+[tasks.approvals]
+description = "Check signed approvals, quarantine, rollback and offline replay in the private switch lab"
+run = "PATH=$PWD/build/checks/bin:$PATH make approval-check"
+
 [tasks.catalog]
 description = "Check the Hashstack catalog"
 run = "make catalog"

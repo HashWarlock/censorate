@@ -189,14 +189,22 @@ server lab {{
             reply.code = packet.CoANAK
             reply['Error-Cause'] = 506  # resources unavailable
         else:
-            self.switch.write_printer(self.provisioned[req[self.attribute][0]])
+            self.role = self.provisioned[req[self.attribute][0]]
+            self.switch.write_printer(self.role)
         return reply.ReplyPacket()
 
-    def change(self, session, target, fault=None):
+    def change(self, session, target, fault=None, *, approved=None):
         mapping = self.plan['mappings'][target]
         values = binding(session)
         values['Event-Timestamp'] = int(time.time())
         values[mapping['attribute']] = mapping['value']
+        if approved is not None:
+            # The adapter supplies every selector and the mapped role. This
+            # independent fixture checks them against its active session.
+            if (approved['attributes'] != {**binding(self.session), self.attribute: mapping['value']}
+                    or self.switch.read('dispatch') != approved['from'] or int(time.time()) >= approved['until']):
+                raise RuntimeError('Stale or inconsistent lab dispatch.')
+            values = dict(approved['attributes'], **{'Event-Timestamp': int(time.time())})
         # One datagram from our own client only. There is no standing listener.
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind((LOOPBACK, 0))
@@ -209,12 +217,13 @@ server lab {{
                 client.stdin = None
                 data, source = sock.recvfrom(4096)
                 assert source[0] == LOOPBACK
-                reply = self._receive(data, fault)
-                if fault != 'lose-ack':
-                    sock.sendto(reply, source)
+                if fault != 'lose-request':
+                    reply = self._receive(data, fault)
+                    if fault != 'lose-ack':
+                        sock.sendto(reply, source)
                 output, err = client.communicate(timeout=4)
                 received = output.partition('Received ')[2]
-                if fault == 'lose-ack':
+                if fault in ('lose-ack', 'lose-request'):
                     assert client.returncode != 0 and not received and 'No reply' in output + err
                     outcome = 'unknown'
                 elif received.startswith('CoA-NAK '):

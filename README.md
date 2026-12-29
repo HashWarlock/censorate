@@ -8,7 +8,7 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 | **Endpoint detection** · Who sent the traffic? | Compare [passive senders and registered assets](docs/nac.md) with [signed RADIUS sessions](docs/identity.md). |
 | **Endpoint control** · Would quarantine work? | Preview a policy, check a [controller profile](docs/controllers.md) and exercise [admission](docs/admission.md) and [rollback](docs/recovery.md) in the private lab. |
 
-**0.14.2** adds [Linux reference exporters and continuous session monitoring](docs/exporters.md). Compare [signed switch readback](docs/pilot.md), RADIUS, packet evidence and local policy in the TUI and MCP. Try the [six service scenarios](docs/segmentation.md) offline. Enforcement runs only in the isolated lab. Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
+**0.14.3** adds [supervised quarantine and rollback](docs/approvals.md) in a private software switch lab. Run `make approval-demo` to approve each step or `make approval-check` to exercise 20 scenarios. The TUI and MCP remain read-only for network control. Compare [signed switch readback](docs/pilot.md) with [continuous session monitoring](docs/exporters.md). Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
 
 ## Run the demo
 
@@ -54,7 +54,7 @@ The [decoder](docs/TAD.md) describes observed operations. Encrypted payloads sta
 Read the [contributor guide](AGENTS.md), [architecture](docs/SAD.md) and [design principles](standards.json). Use Node 24 to find the code, constraints and tests for a change.
 
 ```sh
-node tools/ask.mjs "What changed in 0.14.2?"
+node tools/ask.mjs "What changed in 0.14.3?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
 node tools/review.mjs "Add a vendor profile"
 node tools/review.mjs --changed

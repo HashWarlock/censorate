@@ -29,16 +29,19 @@ struct Lab {
         net.drain();
         send({{"started",true}});
     }
-    void check(Json input) {
+    Json sample(bool lookup) {
         auto trials=Json::array();
         for(auto& p:paths){
-            trials.push_back(net.transfer(p,request(p.port,run.phase>=2),apps));
+            trials.push_back(net.transfer(p,request(p.port,lookup),apps));
             net.drain();
         }
-        input["trials"]=std::move(trials);
+        save(root+"/services.pcap",net.pcap);
+        return trials;
+    }
+    void check(Json input) {
+        input["trials"]=sample(run.phase>=2);
         auto check=seg::checkpoint(run,seg::decode(net.pcap),input);
         phases.push_back({{"rows",check.at("rows")}});
-        save(root+"/services.pcap",net.pcap);
         send({{"probes",check.at("probes")},{"frames",net.frames}});
     }
     void move(bool restore) {
@@ -77,7 +80,9 @@ struct Lab {
         for(;;){
             auto input=next();
             const auto& kind=input.at("kind");
-            if(kind=="check")check(input);
+            if(kind=="sample")send({{"trials",sample(input.at("lookup"))}});
+            else if(kind=="stop")return;
+            else if(kind=="check")check(input);
             else if(kind=="transition")move(input.at("restore"));
             else if(kind=="checkpoint")report(input,true);
             else if(kind=="interrupted"){

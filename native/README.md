@@ -1,4 +1,4 @@
-# Censorate 0.14.2 · native runtime
+# Censorate 0.14.3 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows open `Start.cmd` or use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -37,9 +37,11 @@ File analysis, the offline viewer and the MCP server on saved files work without
 
 | Target | Verification and requirements |
 | --- | --- |
-| Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. 0.14.2 tested with an isolated lwIP fixture stream and offline captures. |
+| Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. 0.14.3 tested with an isolated lwIP fixture stream and offline captures. |
 | Windows x64 preview | Targets Windows 10/11. The 0.13.0 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
+
+The [supervised approval lab](docs/approvals.md) runs from a Linux source checkout. The installed viewer and MCP can inspect captures but cannot dispatch access changes.
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.
 

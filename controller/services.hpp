@@ -92,6 +92,74 @@ inline void origin(const Json& syn,const Path& p) {
             syn.at("observation").at("mac")==string("02:00:00:00:00:")+p.mac &&
             syn.at("dst")=="192.0.2.20:"+to_string(p.port),"Unrelated SYN.");
 }
+// Packet and HTTP verification is shared with the supervised adapter.
+// Each caller independently enforces its state, role and approval checks.
+inline std::pair<Json,Json> observeTrials(const Json& input,unsigned phase,const string& scenario,
+                                          std::set<unsigned>& flows) {
+    require(phase<4);
+    auto& trials=input.at("trials");
+    require(trials.is_array() && trials.size()==paths.size(),"Missing application trial.");
+    Json proofs=Json::array(), rows=Json::array();
+    for(unsigned i=0;i<paths.size();++i) {
+        auto p=paths[i];
+        const auto& trial=trials.at(i);
+        const auto& syn=trial.at("syn");
+        unsigned id=syn.at("id"),flow=syn.at("flow");
+        origin(syn,p);
+        require(flows.insert(flow).second,"Repeated flow.");
+        Json proof=trial.at("counter");
+        proof["frame"]=id;proof["reply"]=0u;
+        Json row={{"client",p.client},{"service",p.service},{"port",p.port},{"syn",id},
+                  {"flow",flow},{"counter",trial.at("counter")}};
+        const auto& http=trial.at("http");
+        require(http.is_array());
+        if(proof.at("action")=="drop"){
+            require(http.empty() && trial.at("received")=="" && trial.at("segments")==1,
+                    "A denial requires a single dropped SYN and no application traffic.");
+            row["result"]="drop";
+        }else{
+            const bool repair=phase==1 && p.port==fix;
+            const bool silent=repair && scenario=="missing";
+            const bool down=repair && scenario=="outage";
+            require(http.size()==(silent?1:2) && trial.at("segments")>=5,"Missing HTTP exchange.");
+            const auto& q=http.at(0);
+            const string sent=request(p.port,phase>=2);
+            require(q.at("id")>id && q.at("flow")==flow && q.at("id").is_number_unsigned() &&
+                    q.at("src")==syn.at("src") && q.at("dst")==syn.at("dst") &&
+                    q.at("op")==(sent.starts_with("GET")?"HTTP_GET":"HTTP_POST"),"Unverified request.");
+            checkPayload(q,sent);
+            row["request"]=q.at("id");
+            row["operation"]=q.at("evidence");
+            if(silent){
+                require(trial.at("received")=="" && trial.at("endUs")>=q.at("us").get<uint64_t>()+deadlineUs,
+                        "Reply window incomplete.");
+                row["result"]="missing";
+                row["waitUs"]=trial.at("endUs").get<uint64_t>()-q.at("us").get<uint64_t>();
+            }else{
+                const auto& r=http.at(1);
+                const auto reply=down?unavailable():expected(phase,p.port);
+                require(r.at("id")>q.at("id") && r.at("related")==q.at("id") &&
+                        r.at("flow")==flow && r.at("id").is_number_unsigned() &&
+                        r.at("src")==syn.at("dst") && r.at("dst")==syn.at("src") &&
+                        r.at("op")==(down?"HTTP_5XX":"HTTP_2XX") && trial.at("received")==reply,
+                        "Unverified HTTP exchange.");
+                checkPayload(r,reply);
+                proof["reply"]=r.at("id");
+                row["reply"]=r.at("id");
+                row["status"]=r.at("evidence");
+                row["result"]=reply.substr(reply.find("\r\n\r\n")+4);
+                if(repair) {
+                    const auto us=q.at("us").get<uint64_t>(),end=r.at("us").get<uint64_t>();
+                    require(end>=us && (end-us>deadlineUs)==(scenario=="late"),"Unexpected reply time.");
+                    row["elapsedUs"]=end-us;
+                    if(scenario=="late")row["result"]="late";
+                }
+            }
+        }
+        proofs.push_back(proof);rows.push_back(row);
+    }
+    return {std::move(proofs),std::move(rows)};
+}
 struct Exercise {
     string scenario;
     explicit Exercise(string name="restored"):scenario(std::move(name)) {
@@ -121,67 +189,7 @@ struct Exercise {
                 identity.at("mac")=="02:00:00:00:00:11" && identity.at("port")==8 &&
                 (!phase || binding==identity),"Session changed.");
         if(!phase)binding=identity;
-        auto& trials=input.at("trials");
-        require(trials.is_array() && trials.size()==paths.size(),"Missing application trial.");
-        Json proofs=Json::array(), rows=Json::array();
-        for(unsigned i=0;i<paths.size();++i) {
-            auto p=paths[i];
-            const auto& trial=trials.at(i);
-            const auto& syn=trial.at("syn");
-            unsigned id=syn.at("id"),flow=syn.at("flow");
-            origin(syn,p);
-            require(flows.insert(flow).second,"Repeated flow.");
-            Json proof=trial.at("counter");
-            proof["frame"]=id;proof["reply"]=0u;
-            Json row={{"client",p.client},{"service",p.service},{"port",p.port},{"syn",id},
-                      {"flow",flow},{"counter",trial.at("counter")}};
-            const auto& http=trial.at("http");
-            require(http.is_array());
-            if(proof.at("action")=="drop"){
-                require(http.empty() && trial.at("received")=="" && trial.at("segments")==1,
-                        "A denial requires a single dropped SYN and no application traffic.");
-                row["result"]="drop";
-            }else{
-                const bool repair=phase==1 && p.port==fix;
-                const bool silent=repair && scenario=="missing";
-                const bool down=repair && scenario=="outage";
-                require(http.size()==(silent?1:2) && trial.at("segments")>=5,"Missing HTTP exchange.");
-                const auto& q=http.at(0);
-                const string sent=request(p.port,phase>=2);
-                require(q.at("id")>id && q.at("flow")==flow && q.at("id").is_number_unsigned() &&
-                        q.at("src")==syn.at("src") && q.at("dst")==syn.at("dst") &&
-                        q.at("op")==(sent.starts_with("GET")?"HTTP_GET":"HTTP_POST"),"Unverified request.");
-                checkPayload(q,sent);
-                row["request"]=q.at("id");
-                row["operation"]=q.at("evidence");
-                if(silent){
-                    require(trial.at("received")=="" && trial.at("endUs")>=q.at("us").get<uint64_t>()+deadlineUs,
-                            "Reply window incomplete.");
-                    row["result"]="missing";
-                    row["waitUs"]=trial.at("endUs").get<uint64_t>()-q.at("us").get<uint64_t>();
-                }else{
-                    const auto& r=http.at(1);
-                    const auto reply=down?unavailable():expected(phase,p.port);
-                    require(r.at("id")>q.at("id") && r.at("related")==q.at("id") &&
-                            r.at("flow")==flow && r.at("id").is_number_unsigned() &&
-                            r.at("src")==syn.at("dst") && r.at("dst")==syn.at("src") &&
-                            r.at("op")==(down?"HTTP_5XX":"HTTP_2XX") && trial.at("received")==reply,
-                            "Unverified HTTP exchange.");
-                    checkPayload(r,reply);
-                    proof["reply"]=r.at("id");
-                    row["reply"]=r.at("id");
-                    row["status"]=r.at("evidence");
-                    row["result"]=reply.substr(reply.find("\r\n\r\n")+4);
-                    if(repair) {
-                        const auto us=q.at("us").get<uint64_t>(),end=r.at("us").get<uint64_t>();
-                        require(end>=us && (end-us>deadlineUs)==(scenario=="late"),"Unexpected reply time.");
-                        row["elapsedUs"]=end-us;
-                        if(scenario=="late")row["result"]="late";
-                    }
-                }
-            }
-            proofs.push_back(proof);rows.push_back(row);
-        }
+        auto [proofs,rows]=observeTrials(input,phase,scenario,flows);
         // Preserve the observed row even if its bytes cannot authorize a restore.
         // Only a complete, timely five-path matrix is evidence for the worker.
         if(phase==1 && failure() && scenario=="missing"){

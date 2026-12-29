@@ -1,12 +1,12 @@
 # Censorate network access roadmap
 
-## Where 0.14.2 stands
+## Where 0.14.3 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
 | Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
 | Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. Reference exporters and watch mode track changes between reviews. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
-| Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The private lab covers admission, quarantine, restart, restoration and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
+| Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The lab adapter requires a signed decision for each change and independently checks quarantine and rollback after restarts. | Prove the complete sequence against one supported controller on an isolated site port. |
 
 ## Delivery plan
 
@@ -14,8 +14,8 @@
 | --- | --- | --- |
 | **0.14.1 · Implemented in cloud** | [Read-only controller reconciliation](pilot.md) in the TUI and MCP | Compare signed fixtures with virtual switch records. Withhold proposals for unresolved sessions. |
 | **0.14.2 · Implemented in cloud** | [Reference exporters and continuous observation of identity changes](exporters.md) | Reconcile authentication and accounting with a separate readback. Test renewal, revocation, loss, stale data and device movement across refreshes. |
-| **0.14.3 · Next** | Separate native controller adapter and approval workflow in the isolated lab | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
-| **0.14.4** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
+| **0.14.3 · Implemented in cloud** | [Signed operator approvals, quarantine and rollback](approvals.md) with a separate native adapter | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
+| **0.14.4 · Next** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
 | **0.15** | Continuous endpoint intelligence | Track an endpoint across address changes and reauthentication. Show why trust changed and expire uncertain recommendations. |
 | **0.16** | Supervised policy enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |
 | **0.17** | Operational resilience | Test controller outage, host failure, operator separation and audit recovery. Measure sensor loss against a site capacity target. |
@@ -43,6 +43,12 @@ These runs preserve the emulated NAS and private switch across worker restarts. 
 The [service lab](segmentation.md) now covers verified restoration, a service outage, late and missing replies, a rejected restore and interruption after switch readback. Continuous five-path rounds sample both rule updates. Each transition also tests a connection established under the old role. The worker requires an independent observation of the same binding and a verified repair receipt before a separately authorized restore.
 
 Operators and agents can review the same recorded run offline. The native reviewer checks the journal, re-decodes the capture and links application results, switch counters and packet references. The lab is the only component that can dispatch changes. The [validation record](verification.md) describes the remaining limits of software evidence.
+
+### 0.14.3 · Supervised controller changes
+
+The [approval lab](approvals.md) compared a dropped request with an applied change whose reply was lost. It exercised operator refusal, expiry, revocation, profile drift, a new login, interrupted dispatch, failed remediation and rejected rollback. Across 20 scenarios six adapter restarts caused no duplicate writes. Every verified round kept guest printing blocked and the separate finance client working.
+
+A single supervisor controls three independent test keys, the mock NAS and the virtual switch. The [evidence](verification.md) covers software behaviour. The move to equipment still requires a named owner for the test port, separate operators, a way to recover out of band and an agreed outage procedure.
 
 ## Hardware checklist for 0.14.4
 

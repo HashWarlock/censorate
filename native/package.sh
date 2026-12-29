@@ -20,7 +20,7 @@ install -Dm644 -t "$app/viewer" viewer/index.html viewer/analyze.wasm viewer/nac
 install -Dm644 -t "$app/profiles" profiles/catalog.json profiles/filter-id.v1.json profiles/aruba-cx-6200.v1.json profiles/example-32473.v1.json
 install -Dm644 -t "$app/profiles/targets" profiles/targets/filter-id.json profiles/targets/aruba-cx-6200.json profiles/targets/example-32473.json
 install -Dm644 -t "$app/sample" sample/traffic.pcap sample/streams.pcap sample/printer.pcap sample/quarantine.pcap sample/admission.pcap sample/admission-example.json sample/recovery-rejected.json sample/recovery-restored.json sample/printer.nac.json sample/events.jsonl
-install -Dm644 -t "$app/docs" docs/controllers.md docs/pilot.md docs/recovery.md docs/segmentation.md docs/controller-v1.json docs/nac.md docs/identity.md docs/admission.md docs/roadmap.md docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md docs/failures.md
+install -Dm644 -t "$app/docs" docs/controllers.md docs/pilot.md docs/approvals.md docs/recovery.md docs/segmentation.md docs/controller-v1.json docs/nac.md docs/identity.md docs/admission.md docs/roadmap.md docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md docs/failures.md
 install -m644 native/README.md native/NOTICE "$app"
 if [ "$src" = build ]; then
     install -Dm644 -t "$app/docs" docs/linux.md docs/exporters.md

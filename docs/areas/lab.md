@@ -6,6 +6,8 @@ Build the pinned lwIP endpoints with [lab/build.sh](../../lab/build.sh), [lab/lw
 
 For signed publisher replay, [tests/pilot.mjs](../../tests/pilot.mjs) uses separate projections of control acknowledgements and actual switch actions. [tests/watch.mjs](../../tests/watch.mjs) supplies synthetic authentication and temporary keys outside the product.
 
+The [supervised lab](../approvals.md) pairs the [operator harness](../../lab/approval.mjs) and [signed sources](../../lab/approval_sources.mjs) with [lab/approval_fixture.py](../../lab/approval_fixture.py). The [adapter](../../lab/adapter.cpp) has no site destination or signing key. Use `make approval-check` for fresh controller and service evidence.
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
@@ -16,4 +18,4 @@ Run `make test` for the public fixture. Follow the [demo check](../../live/READM
 
 ## Graph
 
-[[philosophy:design]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[component:Lab adapter]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

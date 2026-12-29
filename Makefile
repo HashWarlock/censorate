@@ -122,7 +122,7 @@ dist-macos: cross-macos
 	sh native/package.sh a64-macos
 
 .PHONY: controller-plan controller-test controller-lab admission-wire recovery-lab recovery-test
-build/recovery-worker: lab/recovery_worker.cpp controller/recovery.hpp native/nac.hpp | build
+build/recovery-worker: lab/recovery_worker.cpp lab/journal.hpp controller/recovery.hpp native/nac.hpp native/digest.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
 recovery-test: build/recovery-worker build/censorate
 	python3 -m unittest discover -s tests -p test_recovery.py
@@ -195,6 +195,15 @@ build/services: lab/services.cpp lab/transition.hpp lab/ethernet.hpp native/segm
 segmentation-lab segmentation-test: build/services build/recovery-worker build/censorate build/analyze
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh segmentation $(if $(filter segmentation-test,$@),--test)
+
+.PHONY: approval-test approval-lab approval-demo approval-check
+build/lab-adapter: lab/adapter.cpp lab/journal.hpp controller/approval.hpp controller/profile.hpp native/segmentation.hpp native/digest.hpp native/registry.hpp native/signed_feed.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+approval-test: build/lab-adapter build/analyze
+	node tests/approval.mjs
+approval-lab approval-demo approval-check: approval-test build/services build/censorate
+	sh lab/build.sh "$(LWIP_DIR)"
+	sh lab/controller.sh approval $(if $(filter approval-demo,$@),--interactive) $(if $(filter approval-check,$@),--browser)
 
 .PHONY: smoke dist-demo
 dist-demo: viewer

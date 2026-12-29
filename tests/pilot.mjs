@@ -95,7 +95,7 @@ async function run(action,{ui=false,loss=false,watch=false}={}) {
       p.stdin.write(JSON.stringify({jsonrpc:'2.0',method,params,id:++id})+'\n');
       return JSON.parse(await line());
     };
-    assert.equal((await send('initialize',{protocolVersion:'2025-11-25'})).result.serverInfo.version,'0.14.2');
+    assert.equal((await send('initialize',{protocolVersion:'2025-11-25'})).result.serverInfo.version,'0.14.3');
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
     const call=(name,args={})=>send('tools/call',{name,arguments:args});
     const review=async(args={})=>{

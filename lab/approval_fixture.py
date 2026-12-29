@@ -1,0 +1,69 @@
+"""Pipe bridge to a disposable NAS, Open vSwitch and the fixed HTTP clients."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from tempfile import TemporaryDirectory
+
+from radius_fixture import LabRadius
+from recovery import plan, PROVISIONED, save
+from segmentation import Segment
+from virtual_switch import GRANT, QUARANTINE, Switch
+
+
+def serve(root, test):
+    nas, switch = test.radius, test.switch
+    join = nas.join('LAB-01', GRANT)
+    started = int(time.time())
+    nas.role = GRANT
+    consumed = set()
+    print(json.dumps(join), flush=True)
+    for line in sys.stdin:
+        msg = json.loads(line)
+        kind = msg['kind']
+        if kind == 'read':
+            row = dict(session=nas.session, start=started, accounting=nas.role, role=switch.read('readback'))
+        elif kind == 'sample':
+            row = test.relay(msg)
+        elif kind == 'replace':
+            row = nas.join('LAB-02', GRANT)
+            started = int(time.time())
+            nas.role = GRANT
+        elif kind == 'change':
+            change, fault = msg['change'], msg['fault']
+            assert fault in (None, 'lose-ack', 'lose-request', 'reject-restore')
+            assert change['to'] in (GRANT, QUARANTINE)
+            # Reject a replay even if rollback has returned the original role.
+            if change['id'] in consumed:
+                row = dict(result='duplicate_refused')
+            else:
+                consumed.add(change['id'])
+                row = nas.change(nas.session, change['to'], fault, approved=change)
+        else:
+            raise ValueError('Unsupported fixture operation')
+        print(json.dumps(row), flush=True)
+    save(root/'rules.json', switch.history)
+    test.service.stdin.write('{"kind":"stop"}\n')
+    test.service.stdin.flush()
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    if not __debug__ or len(sys.argv) != 3 or sys.argv[2] not in ('restored', 'outage'):
+        raise SystemExit('Use make approval-lab.')
+    root = Path(sys.argv[1]).resolve()
+    assert root.parent.parent == Path('build/approval-lab').resolve()
+    with TemporaryDirectory(dir='build') as tmp:
+        path = Path(tmp).resolve()
+        with Switch(path, remediation=True, tcp=True).running() as switch:
+            radius = LabRadius(path, plan(), switch, dict(attribute='Filter-Id', provisioned=PROVISIONED))
+            test = Segment('supervised', root, path, radius)
+            ports = {n: s.fileno() for n, s in switch.ports.items()}
+            with subprocess.Popen(['build/services', root, path, sys.argv[2]], pass_fds=tuple(ports.values()),
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as worker:
+                test.service = worker
+                assert test.relay(ports)['started']
+                serve(root, test)
+            assert worker.returncode == 0

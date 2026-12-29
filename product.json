@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T22:35:21.413Z",
+    "lastGenerated": "2026-12-29T23:33:09.722Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:fc3f1227c9e7d3cb960fc3e653a03bd406df3d52695fb20ecd1d48b5f8338fc7"
+    "digest": "sha256:7757dc1ad61bf2b74e9187ff2ba6a176b95dfe58f1d632da3f48abb5d7aceb65"
   },
   "identity": {
     "name": "Censorate",
@@ -151,6 +151,17 @@
       "lastPush": null,
       "archived": false,
       "matchedBy": "source tree"
+    },
+    {
+      "name": "Lab adapter",
+      "kind": "Supervised network access control in the disposable lab",
+      "language": "C++23",
+      "description": "Verify signed identity, switch readback and single-use operator approval. Reconcile quarantine and restoration against independently observed service requests and original frames.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
     }
   ],
   "documents": {
@@ -177,6 +188,7 @@
       "docs/roadmap.md",
       "docs/recovery.md",
       "docs/segmentation.md",
+      "docs/approvals.md",
       "docs/operator-test.md",
       "docs/agent.md",
       "docs/CHANGELOG.md",
@@ -244,7 +256,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 26,
+    "count": 27,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -284,13 +296,13 @@
       "name": "Node.js",
       "version": "24.22.3",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:f0a044e3e877aa554448105da533be6d1a705840466655ccec57a6eadf5ef5c1"
+      "pinHash": "sha256:2794cf7e058bc68907576e456821f83a72e204a5d6d61b31e0394af5637929f1"
     },
     {
       "name": "uv",
       "version": "0.13.9",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:f0a044e3e877aa554448105da533be6d1a705840466655ccec57a6eadf5ef5c1"
+      "pinHash": "sha256:2794cf7e058bc68907576e456821f83a72e204a5d6d61b31e0394af5637929f1"
     }
   ],
   "hosting": {
@@ -378,6 +390,12 @@
       "description": "Synthetic session binding, role pair, actor, reviewed profile and inventory digests, events and service packet references.",
       "classification": "Synthetic training metadata",
       "retention": "One private directory per run and case. Up to 48 events or 256 KiB per journal. Operator controls retention of lab outputs and downloads."
+    },
+    {
+      "name": "Supervised journal",
+      "description": "Synthetic approvals, signed source records and accepted application evidence with per-checkpoint capture digests.",
+      "classification": "Synthetic training metadata",
+      "retention": "One operator-owned directory per test. At most 48 events and 256 KiB per journal. Private signing keys have process lifetime only."
     }
   ],
   "quality": {

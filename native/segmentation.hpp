@@ -86,7 +86,7 @@ inline Json flow(const Json& packets,const Json& syn) {
 }
 inline string packetId(const Json& id) {return "packet:"+id.dump();}
 
-inline Json checkpoint(Exercise& exercise,const Json& packets,Json input) {
+inline void resolveTrials(const Json& packets,Json& input) {
     auto& trials=input.at("trials");
     require(trials.is_array() && trials.size()==paths.size());
     for(auto& t:trials) {
@@ -113,6 +113,11 @@ inline Json checkpoint(Exercise& exercise,const Json& packets,Json input) {
             t["endUs"]=fin->at("us");
         }
     }
+}
+
+inline Json checkpoint(Exercise& exercise,const Json& packets,Json input) {
+    resolveTrials(packets,input);
+    const auto& trials=input.at("trials");
     auto checked=exercise.check(input);
     auto& rows=checked.at("rows");
     for(unsigned i=0;i<rows.size();++i){

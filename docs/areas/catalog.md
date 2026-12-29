@@ -2,7 +2,7 @@
 
 ## Change
 
-Start at [AGENTS.md](../../AGENTS.md) and the [agent guide](../agent.md). [standards.json](../../standards.json) defines principles and active rules. [product.json](../../product.json) declares components and documents. Align the [architecture](../SAD.md) and [validation results](../verification.md) with the changes. Add milestone entries to the [changelog](../CHANGELOG.md) and update affected area links. [tools/ask.mjs](../../tools/ask.mjs) reads these Markdown files for local questions and changed paths. Keep [README.md](../../README.md) focused on the operator workflow.
+Start at [AGENTS.md](../../AGENTS.md) and the [agent guide](../agent.md). [standards.json](../../standards.json) defines principles and active rules. [product.json](../../product.json) declares components and documents. Align the [architecture](../SAD.md), [network diagram](../network.mmd) and [validation results](../verification.md) with the changes. Add milestone entries to the [changelog](../CHANGELOG.md) and update affected area links. [tools/ask.mjs](../../tools/ask.mjs) reads these Markdown files for local questions and changed paths. Keep [README.md](../../README.md) focused on the operator workflow.
 
 For [design review](../design-review.md), map new effects in [design-review.json](../design-review.json) and [tools/review-checks.mjs](../../tools/review-checks.mjs). Check policy activation, risk and output in [tools/review.mjs](../../tools/review.mjs). [tools/hashstack.mjs](../../tools/hashstack.mjs) queries the read-only development graph.
 

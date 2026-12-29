@@ -39,6 +39,12 @@ flowchart LR
         hosts[lwIP test clients] <-->|Ethernet| ovs
         ovs -->|Readback and counters| check[Lab results and packet replay]
         hosts -->|Service packets via FTLC| check
+        operator[Ephemeral lab operator] -->|One signed action| adapter[Native lab adapter]
+        plan -->|Pinned mapping and inventory| adapter
+        check -->|Signed readback and packet evidence| adapter
+        nas -->|Session projection| adapter
+        adapter <-->|Commit and reconcile| supervised[Supervised journal]
+        adapter -->|New approved mapping only| radius
         worker[Native recovery worker] -->|Persist before dispatch| journal[Private recovery journal]
         journal -->|Replay on restart| worker
         worker -->|New intent only| radius

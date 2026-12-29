@@ -92,6 +92,12 @@ The Linux [[component:Recovery worker]] owns one private directory per synthetic
 
 The worker and offline reviewers share `controller/recovery.hpp`. The CLI, stdio reviewer and WASI importer validate the event sequence and recompute the state. The separate Python test supervisor supplies loopback RADIUS, switch readback and service probes, kills and replaces the C++ process and links the recovered evidence to FTLC frames. See the [storage decision](decisions/ADR-0020-recovery-journal.md) and [operator guide](recovery.md). No journal import starts the supervisor or connects to an enforcement interface.
 
+## Supervised lab changes
+
+The Linux [[component:Lab adapter]] uses the fixed [lab profile](../lab/recovery-switch.v1.json), a separately pinned inventory, an enrolled test asset and three distinct Ed25519 public keys. In [the operator exercise](approvals.md), the supervisor holds ephemeral private keys and sends local requests over pipes. The adapter compares the RADIUS v2 identity and controller readback v1 with the original attachment, roles, policy and enrolment. A proposal is specific to one transaction and action. A fresh signature and five application tests precede each durable intent. A second read precedes release. The private NAS checks the selectors, previous role, deadline and duplicate identifier before handing the change to the loopback driver.
+
+The adapter reuses the recovery worker’s locking and atomic storage and the service lab’s FTLC and HTTP checks. Its separate [[data:Supervised journal]] includes signed observations, approvals and capture prefixes. Replay reconstructs the evidence and starts without dispatch rights. A missing readback leaves a pending operation unresolved. A replacement login, changed policy or contradictory evidence stops the exercise. The [approval decision](decisions/ADR-0027-supervised-approval.md) describes where the lab’s trust ends. No installed command, TUI or MCP tool can reach the adapter.
+
 ## Flow interpretation
 
 [[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.

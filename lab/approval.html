@@ -1,0 +1,154 @@
+<style>
+#ap{width:min(1140px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;margin:auto;padding:0;border:1px solid #36525f;background:#0b1319;color:#c4d5df;font:14px/1.5 var(--mono)}
+#ap::backdrop{background:#050a0ef5}
+#ap button,#ap select,#apEntry{background:#101d25;border:1px solid #39505e;color:#d3e4ef;font:inherit;cursor:pointer}
+#ap button:focus-visible,#ap button:hover,#ap select:focus-visible{color:#fff;border-color:var(--green)}
+#ap .aBar,#ap .aFoot,#ap .aInfo,#ap .aPath,#ap .aSteps{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ap .aBar,#ap .aFoot{padding:13px 22px;background:#101e26;justify-content:space-between}
+#ap .aBar{border-bottom:1px solid #304854}
+#ap .aBar strong{color:var(--green);letter-spacing:1.4px;font-size:13px}
+#ap .aBar small,#ap .aFoot{color:#9fb6c2;font-size:12px}
+#ap select{padding:5px 9px;max-width:100%;font-size:13px}
+#ap .aBody{padding:20px 25px}
+#ap h1{font-size:clamp(17px,2vw,24px);font-weight:600;color:#edf6ff;line-height:1.3;margin:6px 0}
+#ap p{color:#aabfca;margin:4px 0 15px;line-height:1.55}
+#ap .aInfo{background:#101f28;border:1px solid #29404b;padding:12px 16px;align-items:start;margin-bottom:14px}
+#ap .aInfo div{display:grid;gap:3px;flex:1;min-width:120px}
+#ap .aInfo span,.aLabel,#ap .aHead{font-size:11px;letter-spacing:1px;color:#93afbf}
+#ap .aInfo b{color:#cbe6fb;font-size:14px;font-weight:500}
+#ap .aInfo div:last-child b,#apEntry{color:var(--green)}
+#ap .aSteps{gap:0;border-bottom:1px solid #304652}
+#ap .aSteps button{height:44px;flex:1;min-width:145px;border:0;border-bottom:2px solid transparent;font-size:13px;color:#adc1cf}
+#ap .aSteps [aria-pressed=true]{color:#72f6c6;background:#102d2d;border-color:var(--green)}
+#ap .aPath{margin-bottom:8px;gap:10px;color:#8aa6b5;letter-spacing:.5px;font-size:12px}
+#ap .aPath b{color:var(--green);font-weight:500}
+#ap .aRow{display:grid;grid-template-columns:1fr 1.25fr 1.36fr 2.32fr 1.45fr;gap:9px;align-items:center;padding:9px 12px;border-top:1px solid #253841}
+#ap .aRow.aHead{border-top:0;padding-block:3px 9px}
+#ap .aRow div{min-width:0;overflow-wrap:anywhere}
+#ap .aRow small{display:block;font-size:12px;color:#8ea8b9}
+#ap .aRow .ok{color:var(--green)}
+#ap .aRow .drop,#ap .aPath .warn{color:var(--gold)}
+#ap .aRow.control{background:#101c24}
+#ap .aRow button{padding:0 7px;height:29px;font-size:13px;color:#9ed8ff;background:#10212e;border-color:#2c485c}
+#ap .aRow .drop+div button{background:#271f18;border-color:#514334;color:#ffd086}
+#ap .aNote{padding:12px 14px;border-left:2px solid #7ea6c3;background:#101e26;font-size:13px;color:#bad0dd;margin:12px 0 0}
+#ap .aFoot{border-top:1px solid #304652}
+#ap .aFoot div{display:flex;gap:8px}
+#ap #aNext{background:#66e6b4;color:#061610;font-weight:700;padding-inline:14px}
+#ap button:disabled{opacity:.5;cursor:default}
+@media(max-width:930px){#ap .aRow{font-size:13px;grid-template-columns:.95fr 1.24fr 1fr 1.8fr 1.5fr}#ap .aBody{padding:15px}#ap .aRow button{padding:0 4px}#ap .aRow small{font-size:11px}header .actions{flex-wrap:wrap}}
+@media(max-width:780px){#ap .aRow{grid-template-columns:1fr 1.17fr 1fr;padding:9px 5px}
+#ap .aRow.aHead{display:none}#ap .aRow>div:nth-child(4){grid-column:1/3}#ap .aRow>div:last-child{display:flex;flex-wrap:wrap;gap:3px}
+#ap .aBar,#ap .aFoot{padding:10px 12px;gap:8px}#ap .aBar small{display:none}#ap .aSteps button{min-width:50%;height:36px}
+#ap .aInfo{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:8px}#ap .aInfo div{min-width:0;overflow-wrap:anywhere}#ap .aInfo b{font-size:12px}
+#ap .aBody{padding:12px}#ap .aRow button{font-size:11px;padding:0 3px}#ap .aRow>div:last-child{grid-column:2/4;justify-content:end;grid-row:2}
+#ap .aRow>div:nth-child(4){grid-column:1/3;grid-row:2;padding-right:32px}
+#ap .aFoot div{margin-left:auto}#ap p{font-size:13px}#ap .aPath{gap:5px;font-size:11px}#apEntry{padding-inline:4px;font-size:12px}}
+</style>
+<dialog id="ap" aria-labelledby="aTitle">
+<div class="aBar"><strong>CENSORATE / ACCESS REVIEW</strong><select id="aCase" aria-label="Recorded scenario"></select><small id="aTotal"></small></div>
+<div class="aSteps" id="aSteps" role="group" aria-label="Review stage"></div>
+<div class="aBody" aria-live="polite">
+<div class="aPath" id="aPath"></div><h1 id="aTitle"></h1><p id="aStory"></p>
+<div class="aInfo" id="aInfo"></div>
+<div class="aRow aHead" id="aHead"><div>CLIENT</div><div>SERVICE</div><div>RULE HITS</div><div>OBSERVED RESULT</div><div>PACKETS ↗</div></div>
+<div id="aRows"></div><div class="aNote" id="aNote"></div></div>
+<div class="aFoot"><span>Offline replay · Virtual switch · Synthetic identities · No site changes</span>
+<div><button id="aBack">← Back</button><button id="aNext">Next stage →</button></div></div>
+</dialog>
+<script>
+(()=>{
+  const {totals,records}=/* EVIDENCE */;
+  const dialog=$('ap'),back=document.createElement('button');
+  back.textContent='Approvals';back.id='apEntry';back.setAttribute('aria-haspopup','dialog');$('devices').before(back);
+  const names={restored:'Approved rollback',declined:'Quarantine declined',unsigned:'Wrong signing key',expired:'Expired approval',
+    replaced:'New login',revoked:'Revoked identity',drift:'Changed profile','before-send':'Crash before dispatch',
+    'lost-request':'Dropped request','lost-quarantine':'Lost quarantine reply','lost-restore':'Lost rollback reply',
+    'restart-quarantine':'Crash after quarantine','restart-restore':'Crash after rollback',
+    'readback-recovered':'Readback recovered','no-readback':'Readback unavailable','repair-outage':'Repair unavailable',
+    'wrong-receipt':'Wrong repair receipt','declined-restore':'Rollback declined',rejected:'Rollback rejected',retry:'Approved retry',manual:'Operator exercise'};
+  const reasons={
+    operator_declined:'The operator declined the proposed change. This ends the approval workflow for this session.',
+    approval_expired:'The permission expired before dispatch. Obtain a new approval after checking the session again.',
+    session_changed:'A new login replaced the approved session on port 8. Leave the replacement untouched.',
+    identity_unverified:'The new authentication record revoked the enrolled identity. Investigate before any change.',
+    profile_changed:'The mapping file changed after approval. Review the profile and obtain a fresh decision.',
+    invalid_signature:'An unrecognised key signed this approval. The adapter refused the request.',
+    approval_mismatch:'The proposed rollback named a different repair receipt. The original session remains isolated.',
+    source_unavailable:'The adapter could not read the signed switch state. The supervisor observed quarantine separately. Reconcile before another change.',
+    service_unverified:'The repair service returned HTTP 503. Keep the endpoint isolated and investigate service health.'
+  };
+  const notices={
+    'lost-quarantine':'The switch changed access but its reply was lost. Fresh switch and service checks after restart established quarantine.',
+    'lost-restore':'The rollback reply was lost. After restart a new print job succeeded and remediation was blocked.',
+    'restart-quarantine':'The adapter stopped after dispatch. It read fresh evidence after restart and sent no duplicate quarantine.',
+    'restart-restore':'The adapter stopped after rollback. A new process verified the prior role without replaying the write.',
+    'readback-recovered':'Missing switch evidence suspended the workflow. After restart the adapter reconciled fresh data before accepting rollback.',
+    retry:'A rejected rollback left the printer isolated. The retry required a new signed approval and a fresh receipt lookup.'
+  };
+  let record,stages,index,trace;
+  const summary=totals.cases+' RUN'+(totals.cases===1?'':'S')+'  /  '+totals.checks+' CHECKS  /  '+totals.restarts+' RESTARTS';
+  $('aTotal').textContent=summary;
+  function describe(s){
+    if(!s.rows)return ['Decision',names[record.name]||'Operator decision',reasons[record.reason]||'Review the recorded decision and the final switch state.'];
+    if(s.stage===0)return ['Approval','PR-01 has print-only access','The operator approves one quarantine for this login. A test print succeeds. The guest cannot print and only the control client can reach Finance.'];
+    if(s.stage===1)return ['Quarantine','PR-01 can reach only remediation','The switch blocks printing and Finance. The repair service completes the request and returns a receipt for this session.'];
+    if(s.stage===2 && s.kind==='intent')return [s.approval.op==='retry_restore'?'Approve retry':'Rollback approval','The receipt matches the quarantined session','A separate signed approval names the original role. A fresh GET verifies the receipt while printing remains blocked.'];
+    if(s.stage===2)return ['Rejected','The printer stays quarantined','The controller rejected rollback. Switch rules and a new service check confirm that the printer still cannot print. A retry needs a fresh approval.'];
+    if(s.approval.op==='quarantine')return ['Unchanged','Quarantine did not take effect',record.name==='before-send'?'The adapter stopped after saving intent. The new process verified access without dispatching the change.':'The change request was lost. The printer still queued a job. The adapter never repeated the write.'];
+    return ['Restored','PR-01 regains print-only access','The second print job succeeds. The switch blocks remediation again. The printer still cannot reach Finance and the guest still cannot print.'];
+  }
+  function show(n){
+    index=n;const s=stages[n],a=s.approval;
+    const [,title,story]=describe(s);
+    $('aTitle').textContent=title;$('aStory').textContent=story;
+    const q=s.kind==='intent';
+    const action=a?(a.op==='quarantine'?'QUARANTINE':a.op==='restore'?'ROLLBACK':'RETRY'):'DECISION';
+    $('aPath').innerHTML='<b>PR-01</b> / LAB-SW · PORT 8 / LAB-01 / <b>'+action+'</b> / '+(q?'SIGNED':a?'READBACK':'<span class="warn">STOPPED</span>');
+    const field=a?(q?['APPROVER',a.actor]:['CONTROLLER',a.recorded?a.reply:'Reply unrecorded']):['DISPATCHES',record.dispatches];
+    const fields=[['SESSION',a?'LAB-01':record.session],field,a?(q?['VALIDITY',a.until-a.issued+' seconds']:['OPERATION',action.toLowerCase()]):['ADAPTER',record.state],
+      [a?'SWITCH READBACK':'FINAL LAB ROLE',s.role||record.finalRole]];
+    $('aInfo').innerHTML=fields.map(([label,value])=>'<div><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
+    $('aHead').style.display=s.rows?'':'none';
+    const link=id=>'<button data-frame="'+id+'" aria-label="Inspect frame '+id+'">'+pad(id)+'</button>';
+    $('aRows').innerHTML=!s.rows?'':[0,1,4,2,3].map(i=>{
+      const t=s.rows[i],c=t.counter;
+      return '<div class="aRow'+(i===2||i===3?' control':'')+'"><div>'+esc(t.client)+'<small>Port '+[8,8,9,10,8][i]+'</small></div><div>'+esc(t.service)+'<small>TCP '+t.port+'</small></div><div>'+c.before+' → '+c.after+'<small>Rule '+c.cookie+'</small></div><div class="'+(t.reply?'ok':'drop')+'">'+
+        (t.reply?esc(t.status.slice(9)):'SYN dropped')+'<small>'+esc(t.reply?t.result:'No HTTP request')+'</small></div><div>'+
+        (t.reply?link(t.request)+' '+link(t.reply):link(t.syn))+'</div></div>';
+    }).join('');
+    $('aNote').textContent=!a?'Supervisor observed '+record.finalRole+' on '+record.session+'. '+record.dispatches+' change request(s) sent.':
+      q?'Approval '+a.id+' · '+a.from+' → '+a.to+' · Signed by the simulated operator. A restart cannot replay this permission.':
+      notices[record.name]||'All five paths verified against packet bytes and switch counters. Select a frame number to inspect it in the packet viewer.';
+    if(!a && record.name==='repair-outage'){
+      const p=trace.rows.find(row=>row.op==='HTTP_5XX');
+      if(p)$('aNote').insertAdjacentHTML('beforeend',' '+link(p.id));
+    }
+    [...$('aSteps').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+    $('aBack').disabled=n===0;
+    $('aNext').textContent=n<stages.length-1?'Next stage →':'Next scenario →';
+    dialog.scrollTop=0;
+  }
+  function select(n){
+    record=records[n];$('aCase').value=n;stages=[...record.stages];
+    if(reasons[record.reason]||!stages.length)stages.push({});
+    trace={name:record.name+'.pcap',format:'LAB',rows:record.packets};
+    $('aSteps').replaceChildren();
+    stages.forEach((s,i)=>{
+      const b=document.createElement('button');b.textContent='0'+(i+1)+' '+describe(s)[0];b.onclick=()=>show(i);$('aSteps').append(b);
+    });
+    show(n?stages.length-1:0);
+  }
+  records.forEach((r,i)=>$('aCase').add(new Option(String(i+1).padStart(2,'0')+'  '+names[r.name],i)));
+  $('aCase').onchange=e=>select(+e.target.value);
+  dialog.onclick=e=>{
+    const b=e.target.closest('button[data-frame]');if(!b)return;
+    dialog.close();dismiss();if(capture!==trace)loadCapture(trace);
+    $('filter').value='';filter('all',+b.dataset.frame);window.scrollTo(0,0);
+  };
+  $('aNext').onclick=()=>index+1<stages.length?show(index+1):select((+$('aCase').value+1)%records.length);
+  $('aBack').onclick=()=>show(index-1);
+  back.onclick=()=>{stop();dialog.showModal();show(index)};
+  select(0);back.click();
+})();
+</script>
