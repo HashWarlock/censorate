@@ -58,7 +58,7 @@ Choose **Failures → Scan capture → Incidents** on a PCAP, or **Failures → 
 
 Select any failure for its evidence. **Save report** keeps the grouped redacted cases and retry for reopening in the viewer. Matching is limited to a [60-second window and the fields Censorate can see](docs/failures.md#follow-an-incident). With `--keep-failures`, agents can query `incident_list`, `incident_get` and the individual `failure_get` citations.
 
-This beta uses [FTLC 0.5.0](docs/build.md#what-changed-in-ftlc-050). The Linux decoder uses static PIE. Build-time checks now verify fixed state sizes and emit an inspectable layout diagram. An experimental Linux ARM64 decoder supports offline evaluation.
+This beta uses [FTLC 0.5.3](docs/build.md#ftlc-053). The Linux decoder uses static PIE. Build-time checks now verify fixed state sizes and emit an inspectable layout diagram. An experimental Linux ARM64 decoder supports offline evaluation.
 
 ## Pin evidence for an agent
 

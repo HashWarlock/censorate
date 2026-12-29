@@ -5,7 +5,8 @@
   "x-maxBytes": 1048576,
   "x-ftlcVersions": {
     "2233c5577e30965c7735b2ea15bb3e5c34c0a0a5": "0.4.24",
-    "cc98f0da2cf7b166fa86f9a00ac3aade85117304": "0.5.0"
+    "cc98f0da2cf7b166fa86f9a00ac3aade85117304": "0.5.0",
+    "48c7655ab593d9dcc4db158b709341d89e688f54": "0.5.3"
   },
   "type": "object",
   "additionalProperties": false,
@@ -13,7 +14,7 @@
   "properties": {
     "schema": {"const": "censorate.snapshot.v1"},
     "decoder": {"enum": ["0.5.0", "0.6.0", "0.10.0", "0.11.0"], "default": "0.11.0"},
-    "ftlc": {"enum": ["2233c5577e30965c7735b2ea15bb3e5c34c0a0a5", "cc98f0da2cf7b166fa86f9a00ac3aade85117304"], "default": "cc98f0da2cf7b166fa86f9a00ac3aade85117304"},
+    "ftlc": {"enum": ["2233c5577e30965c7735b2ea15bb3e5c34c0a0a5", "cc98f0da2cf7b166fa86f9a00ac3aade85117304", "48c7655ab593d9dcc4db158b709341d89e688f54"], "default": "48c7655ab593d9dcc4db158b709341d89e688f54"},
     "captureId": {"type": "string", "pattern": "^[0-9a-f]{32}$", "maxLength": 32},
     "focus": {"$ref": "#/$defs/identifier"},
     "mode": {"enum": ["redacted", "details"]},

@@ -20,11 +20,11 @@ build/censorate ui
 
 If FTLC is already checked out elsewhere, set `export FTLC_DIR=/absolute/ftlc` before running Make. Use a clean checkout of the pinned revision. The build verifies its Git commit and leaves its source tree unchanged. Set `BOOTSTRAP` to the absolute path to an existing compatible FTLC compiler to speed up the first stage.
 
-[The native provider](../plugin/censorate.cpp) is compiled into `build/ftlc-censorate` through [the plugin list](../plugin/ftlc_plugins.inc). Its registry lists `censorate provider .censorate`, `csv loader .csv` and `layout check · emitter`. FTLC's plugin API is experimental. Review the [pinned upstream API](https://github.com/rysana-os/ftlc/blob/cc98f0da2cf7b166fa86f9a00ac3aade85117304/docs/plugins.md) before changing the revision.
+[The native provider](../plugin/censorate.cpp) is compiled into `build/ftlc-censorate` through [the plugin list](../plugin/ftlc_plugins.inc). Its registry lists `censorate provider .censorate`, `csv loader .csv` and `layout check · emitter`. FTLC's plugin API is experimental. Review the [pinned upstream API](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/docs/plugins.md) before changing the revision.
 
-## What changed in FTLC 0.5.0
+## FTLC 0.5.3
 
-Use the exact pin in `plugin/ftlc.rev`, even when upstream has a newer tag. The [upgrade decision](decisions/ADR-0012-ftlc-050.md) reviews the [release changes](https://github.com/rysana-os/ftlc/blob/0.5.0/docs/changes.md), plugin choices and the subsequent 0.5.1 patch. After any pin change, run `make native wasm viewer` to regenerate all decoder assets including the checked-in WASM. The target-specific compiler must list `layout` alongside the provider and CSV loader.
+Use the exact pin in `plugin/ftlc.rev`. The [upgrade decision](decisions/ADR-0016-ftlc-053.md) reviews the [patch releases](https://github.com/rysana-os/ftlc/blob/0.5.3/docs/changes.md) since 0.5.0. The [layout checks and static PIE](decisions/ADR-0012-ftlc-050.md) remain enabled. After any pin change, run `make native wasm viewer` to regenerate all decoder assets including the checked-in WASM. The target-specific compiler must list `layout` alongside the provider and CSV loader.
 
 - `file build/analyze` should report static PIE on Linux. `make test` also checks ELF type and the absence of a dynamic loader.
 - Open `build/analyze.out/layout.svg` or `viewer/analyze.wasm.out/layout.svg`. Each shows the decoded fields and any padding. The build rejects padded generated reader structs, a cursor over 16 bytes or a flow over 192 bytes of fixed storage. These sizes exclude dynamically allocated content. The portable GCC reference uses the same byte readers without FTLC attributes.

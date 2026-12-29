@@ -262,3 +262,14 @@ On Linux x86-64 with FTLC 0.5.0, `make test` passed 49 unit tests, 6,614 short-f
 - `make native-install-test` verified identical Linux ZIP and Debian payloads in a temporary installation root. Missing assets and missing privileges produced diagnostics. Purging the runtime preserved the operator file. Both Windows x64 and macOS ARM64 previews were cross-compiled and packaged. Neither ran on its target OS.
 
 The videos use the synthetic printer and quarantine replays. No physical NIC, production RADIUS exporter, switch or access controller was tested. The quarantine exercise did not apply a policy or measure network isolation.
+
+## FTLC 0.5.3 on Censorate 0.11 beta 1
+
+The native Linux x86-64, WASI, Windows x64, Linux ARM64 and macOS ARM64 compilers reported `ftlc 0.5.3`. The source checkout matched `48c7655ab593d9dcc4db158b709341d89e688f54`. All five compilers registered the Censorate provider, CSV loader and layout checker. See [the upgrade decision](decisions/ADR-0016-ftlc-053.md).
+
+- Rebuilt `make native wasm viewer check-arm64` and both preview targets. Compared the native static PIE and the two WASM files with copies built from the same application sources under 0.5.0. All three were byte-for-byte identical. The viewer and packages contain the updated compiler metadata. There is no measured throughput improvement to report.
+- The 0.5.0 optimized decoder, 0.5.3 debug and optimized decoders and GCC reference emitted byte-identical JSONL for all four sample PCAPs and 48,000 frames formed by repeating the records of `sample/traffic.pcap` 1,000 times under one global header.
+- `make test native-test native-live nac-test`, `python3 viewer/test.py` and `make native-install-test` passed. These include the 49 unit tests, 6,614 short frames, the isolated live pipeline, signed session checks, both labs, registry persistence and the Linux package and purge checks. The viewer exported the new revision and retained the recorded revision on import and re-export of 0.4.24 and 0.5.0 evidence. Native snapshot review also preserved both revisions.
+- The packaged Windows x64 host under Wine matched the four Linux replays, the viewer after newline normalization and all six DNS alert pairs in MCP. QEMU ran the ARM64 decoder on Cortex-A53 and A72 models. The macOS preview was cross-compiled and checked for file format and package contents only. Native Windows, Apple hardware, physical NICs, production RADIUS and enforcement remain untested.
+
+The two videos predate this compiler update. The quarantine exercise and the printer and visitor policies were rechecked with 0.5.3.

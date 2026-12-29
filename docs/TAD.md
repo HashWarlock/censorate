@@ -4,7 +4,7 @@
 
 At the revision in `plugin/ftlc.rev`, [[technology:FTLC]] registers [[component:Decoder]] with `FTLC_PLUGIN`. The provider validates `wire.censorate` and emits unsigned big-endian readers. Each reader checks the input length before its first field access. The CSV loader type-checks operation labels and confidence in `intents.csv`. Only these reviewed build inputs go to the compiler.
 
-FTLC 0.5.0 runs the layout checker after expansion. The [build decision](decisions/ADR-0012-ftlc-050.md) limits the inline state of each flow and TCP cursor and requires padding-free generated integer records. The compiled decoder remains independent of device access. Linux executables for the decoder use static PIE.
+[FTLC 0.5.3](decisions/ADR-0016-ftlc-053.md) runs the layout checker after expansion. The [build decision](decisions/ADR-0012-ftlc-050.md) limits the inline state of each flow and TCP cursor and requires padding-free generated integer records. The compiled decoder remains independent of device access. Linux executables for the decoder use static PIE.
 
 ## Decoder contract
 

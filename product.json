@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T01:06:28.595Z",
+    "lastGenerated": "2026-12-29T01:16:23.705Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
-      "https://github.com/rysana-os/ftlc/tree/cc98f0da2cf7b166fa86f9a00ac3aade85117304"
+      "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:adf755d7f151c0577c1a623ea5c35aec241f3df29cfab66fb8eaeaba58170974"
+    "digest": "sha256:037f53e84e17d582f13d472e62c92610efd06df2b194f42458f88a37c0e68140"
   },
   "identity": {
     "name": "Censorate",
@@ -152,7 +152,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 15,
+    "count": 16,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -171,9 +171,9 @@
   "technology": [
     {
       "name": "FTLC",
-      "version": "0.5.0",
+      "version": "0.5.3",
       "pinFile": "plugin/ftlc.rev",
-      "pinHash": "sha256:160145f570b7cb44edf5a89d5e2e727e31577743a1dea464c156ae359907ea41"
+      "pinHash": "sha256:99d0b34cb447fd696c8f9c6976168555b712ca54c659d3c44bf488425ffaf919"
     },
     {
       "name": "cpp-httplib",
