@@ -213,12 +213,60 @@ dialog::backdrop{background:#03080cbd}
   .incidentSummary{font-size:14px}
   .failure-body .pinActions{flex-wrap:wrap}
 }
+#devices{border:1px solid #467867;color:var(--green);background:#102923;font-size:13px;font-weight:700}
+#nac{width:min(96vw,1080px);max-width:96vw;max-height:95vh;background:#0c1419;border-color:#41646a;overflow:auto;line-height:1.5;font-size:13px}
+#nac button{font-size:13px;min-height:32px;height:auto;padding:6px 11px}
+.nacTop,.nacBar,.nacLine,#nacScope,.nacEnd,#nacTabs,.nacHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nacTop,.nacBar,.nacEnd,.nacHead{justify-content:space-between}
+.nacTop,.nacBar{border-bottom:1px solid var(--line);padding:10px 21px}
+.nacTop{background:#12232b}.nacTop strong{color:var(--green);font-size:15px;letter-spacing:1.5px}
+.nacBadge{display:inline-block;color:var(--gold);border:1px solid #695330;background:#251f17;padding:3px 7px;font-size:11px;letter-spacing:1px;margin-left:8px}
+#nacTabs{gap:4px}#nacTabs button{color:#96b1c0}#nacTabs [aria-pressed=true]{background:#1a3938;color:var(--green)}
+#nacLab,#nacAdd,#nac .primary{background:var(--green);color:#071d18;font-weight:bold}
+#nacBody{padding:0 21px}#nacScope,.nacEnd{padding:13px 0}
+#nac label{display:block;color:#9db6c2;font-size:12px}
+#nac input,#nac select{height:35px;background:#091116;border:1px solid #354c57;color:#e0edf4;padding:0 9px;width:100%;max-width:100%;font-size:13px}
+#nac #nacSite{width:130px;margin-left:6px}
+#nacSource{margin-left:auto;color:#c3dae2;overflow-wrap:anywhere}
+#nac .nacLine button:not(#nacLab):not(.primary),#changeSite,#nacRefresh{border:1px solid #3b555d}
+#nacStorage,.nacEnd,#nac .sub{color:#95b0bd;font-size:12px}
+.nacGrid{display:grid;grid-template-columns:32% 1fr;border:1px solid var(--line);background:#0e191f}
+.nacSide{border-right:1px solid var(--line);min-width:0;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+#nacStory{font:14px/1.5 system-ui,sans-serif;color:#bed2dd;background:#152631;padding:12px}
+#nacStory b{font:700 12px var(--mono);letter-spacing:1px;color:#80c8e5}
+#nacHeading,#nac .cap{font-weight:bold;letter-spacing:1px;color:#83bfd7;font-size:12px;text-transform:uppercase}
+#nacList{overflow:auto;max-height:345px;min-height:70px;flex:1}
+#nacList button{width:100%;color:#d6e4ea;text-align:left;border-left:3px solid transparent;border-bottom:1px solid #263941;white-space:normal;overflow-wrap:anywhere;display:block;padding:12px 10px}
+#nacList button[aria-pressed=true]{background:#14332f;border-left-color:var(--green)}
+#nacList b{font-size:14px}#nacList .sub{display:block;margin-top:5px}
+#nac .state{font-size:11px;text-transform:uppercase;color:var(--gold);letter-spacing:.6px}
+#nac .yes{color:var(--green)}#nac .bad{color:#ffa588}
+#nacDetail{padding:20px 23px 17px;min-width:0;overflow-wrap:anywhere}
+#nacDetail h2{font-size:21px;color:#ecf6fa;margin:0 0 2px;line-height:1.35}
+#nacDetail p{margin:6px 0 12px;color:#bdd0da;font-family:system-ui,sans-serif;font-size:14px}
+#nac .facts{display:grid;grid-template-columns:1fr 1fr;gap:11px 20px;margin:15px 0}
+#nac .facts>div{min-width:0}
+#nac .facts span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#91aeba}
+#nac .facts b{display:block;color:#dcecf1;font-weight:400;margin-top:3px}
+#nac .facts button{min-height:0;font-size:13px;padding:0 3px;color:#7cd4ff;text-decoration:underline}
+#nac .decision{border-left:3px solid var(--gold);background:#222422;padding:13px 16px;margin:14px 0}
+#nac .decision.good{border-color:var(--green);background:#112f2b}
+#nac .decision strong{font-size:18px;color:var(--gold)}#nac .decision.good strong{color:var(--green)}
+#nac .decision p{margin:5px 0}
+#nac .fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 16px;margin:12px 0}
+#nac .fields label>*{display:block;margin-top:3px}
+#nacNotice{background:#32251e;color:#ffd4ab;padding:10px 20px}
+#nac .empty{padding:17px;color:#a4c0ce;line-height:1.7}
+#nac .fine{border-top:1px solid var(--line);margin-top:15px;padding-top:13px}
+@media(max-width:900px){#nacBody{padding:0 10px}.nacTop,.nacBar{padding:8px 10px}#nac button{padding:6px 8px;font-size:12px}.nacGrid{grid-template-columns:36% 1fr}#nacDetail{padding:13px}.nacSide{padding:12px 9px}#nacSource{margin-left:0}#nac #nacSite{width:98px}}
+@media(max-width:720px){.nacGrid{display:block}.nacSide{border:0;border-bottom:1px solid var(--line)}#nacList{min-height:0;max-height:160px;flex:auto}.nacBadge{margin-left:0}.nacTop strong{display:block;font-size:13px}#nac .fields{grid-template-columns:1fr}#nacTabs,#nacScope,.nacLine{gap:5px}#nac .facts{grid-template-columns:1fr 1fr;gap:8px}#nac .facts b{font-size:12px}#nac .sub{overflow-wrap:anywhere}#nac #nacSource{width:100%;order:4}#devices{font-size:12px;padding:0 6px}}
 </style></head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 3h10v4H5v16h6v4H1zM29 3H19v4h6v16h-6v4h10zM9 10h4v3h4v4h-4v3H9v-4h3v-2H9zM16 18h6v3h-6z"/></svg><span>CENSOR<b>ATE</b></span></div>
 <div class="file"><span id="filename"></span><span id="mark"></span></div>
 <div class="actions"><span class="local" title="Capture files stay in this tab. No upload to a server.">● LOCAL ONLY</span>
+<button id="devices" aria-haspopup="dialog" title="Network access and device registry [D]">Devices</button>
 <button id="failures" aria-haspopup="dialog" title="Review redacted failure history">Failures</button>
 <button id="pinned" hidden title="Review or save the pinned evidence">Pinned</button>
 <button id="reset" hidden title="Clear the current file and load the built-in example">Demo</button>
@@ -254,6 +302,35 @@ dialog::backdrop{background:#03080cbd}
 </main>
 <footer><span><kbd>Space</kbd> <span id="spaceAction">Play</span> <kbd>←</kbd><kbd>→</kbd> Step <kbd>/</kbd> Filter <span id="hexHelp"><kbd>H</kbd> Hex</span> <kbd>T</kbd> Timeline <kbd>P</kbd> Pin <kbd>F</kbd> Flow <kbd>Esc</kbd> Clear</span><span id="foot"></span></footer>
 <div id="drop" hidden>Drop a PCAP, PCAPNG, snapshot or incident report here<br>Decoded locally · 64 MiB / 50,000 packets</div>
+<dialog id="nac" aria-labelledby="nacTitle">
+  <div class="nacTop"><div><strong id="nacTitle">NETWORK ACCESS</strong> <span class="nacBadge">SIMULATION ONLY</span></div>
+    <button id="closeNac">Close [Esc]</button></div>
+  <div class="nacBar">
+    <div id="nacTabs"><button data-pane="observed">Devices</button><button data-pane="assets">Registry</button><button data-pane="rules">Policies</button></div>
+    <div class="nacLine"><span id="nacStorage"></span><button id="nacLab">Try printer lab →</button></div>
+  </div>
+  <div id="nacNotice" role="status" hidden></div>
+  <div id="nacBody">
+    <div id="nacScope">
+      <label>Site <input id="nacSite" maxlength="48" value="Lab" aria-label="Observation site"></label>
+      <button id="changeSite">Set site</button><span id="nacSource"></span>
+      <button id="nacRefresh">Refresh</button>
+    </div>
+    <div class="nacGrid">
+      <div class="nacSide"><div id="nacHeading"></div>
+      <input id="nacSearch" aria-label="Search inventory" placeholder="Filter devices or addresses" type="search" autocomplete="off">
+      <div id="nacList"></div>
+      <div id="nacStory" hidden><b>PRINTER LAB</b><br>PR-01 moved to .41. A guest now uses .10. Try a device certificate for PR-01, then compare the guest.</div>
+      <button id="nacAdd">+ Register device</button></div>
+      <div id="nacDetail"></div>
+    </div>
+    <div class="nacEnd">
+      <span id="nacHint">No controller connected. No network changes.</span>
+      <div class="nacLine"><input id="nacImportFile" type="file" accept=".json" hidden>
+      <button id="nacImport">Import registry</button><button id="nacExport" title="Includes private registration details and policy rules">Save registry</button></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="failureDialog" aria-labelledby="failureTitle">
   <div class="panel-head"><strong id="failureTitle">FAILURE HISTORY</strong><button id="closeFailures">Close [Esc]</button></div>
   <div class="failure-body">
@@ -320,5 +397,6 @@ const flowSpec=/* FLOW_RULES */;
 const snapshotSpec=snapshotRules(/* CONTRACT */);
 const demo=/* DATA */;
 const wasm='/* WASM */';
+const nacWasm='/* NAC_WASM */',printerPcap='/* NAC_LAB */';
 /* BUNDLE */
 </script></body></html>

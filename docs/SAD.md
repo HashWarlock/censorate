@@ -1,6 +1,8 @@
 # Censorate solution architecture
 
-An operator wants to distinguish a failed DNS lookup, a refused connection and an application error. The viewer shows the bytes. An authorized agent can follow references between events to explain the same exchange.
+An operator needs to know what a packet shows, which asset might be connected and what access policy would apply. The viewer and a read-only agent can follow original evidence and inspect a hypothetical role.
+
+- The [network access preview](nac.md) groups passive senders per input and VLAN. An administrator maintains the [[data:Device registry]] separately. [[component:Access simulator]] compares an explicit test session with one policy version. No network controller is connected.
 
 - The operator selects one input before analysis. Only [[component:Capture helper]] needs adapter access. It uses system libpcap on Linux or macOS and an existing Npcap installation on Windows. The host and decoder run as ordinary processes. A saved file can be analyzed without device privileges.
 - The C++23 host serves [[component:Viewer]] over a key-protected loopback session. The browser runs the decoder as WebAssembly and displays the original [[data:Packet]]. The separate stdio server runs the native decoder and answers questions about [[data:Event]] through [[mcp:exposes:Censorate]].

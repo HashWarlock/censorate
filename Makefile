@@ -31,7 +31,9 @@ test: build/analyze build/portable build/censorate
 	python3 lab/test.py
 	python3 tests/plugin.py
 	python3 -m unittest discover -s tests
+NAC_INCLUDE ?= /usr/include
 wasm: build/ftlc-censorate-wasm
+	build/ftlc-censorate-wasm -std=c++23 -O2 -I$(NAC_INCLUDE) -Wl,--max-memory=134217728 native/nac_worker.cpp -o viewer/nac.wasm
 	build/ftlc-censorate-wasm -std=c++23 -O2 -Wl,--max-memory=268435456 analyzer.cpp -o viewer/analyze.wasm
 viewer: build/censorate $(filter wasm,$(MAKECMDGOALS))
 	build/censorate viewer > Censorate.html
@@ -41,8 +43,8 @@ catalog:
 # Linux host and isolated capture helper. The decoder still uses the pinned
 # FTLC provider. No Python or Wireshark executable participates in this build.
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
-HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
-.PHONY: native native-test native-live dist-native
+HOST_FILES = native/registry.hpp native/nac.hpp native/host.hpp native/device.hpp native/process.hpp
+.PHONY: native native-test native-live nac-test dist-native
 native: build/censorate build/censorate-capture
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
@@ -61,6 +63,9 @@ build/capture-fixture: native/capture.cpp native/device.hpp native/pcap_api.hpp 
 native-test: native build/capture-fixture
 	python3 -m unittest discover -s tests
 	python3 tests/native.py
+nac-test: viewer
+	python3 -m unittest discover -s tests -p test_nac.py
+	python3 tests/nac_browser.py
 native-live: native build/capture-fixture
 	python3 tests/native.py --fresh
 dist-native: native

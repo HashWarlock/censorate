@@ -74,8 +74,8 @@ public:
     }
 };
 
-void ui();
+void ui(const string& registry={});
 string viewer(bool live);
-void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep);
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision);
 string token();
 }

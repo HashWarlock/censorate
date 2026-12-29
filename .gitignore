@@ -1,6 +1,9 @@
 # Generated builds, packages, offline viewers and recordings
 /build/
 /viewer/analyze.wasm.out/
+/viewer/nac.wasm.out/
+*.nac.json
+*.decision.json
 /preview/
 /live-demo/
 /Censorate.html
@@ -25,6 +28,8 @@
 *.log
 *.png
 !/sample/traffic.pcap
+!/sample/printer.pcap
+!/sample/printer.nac.json
 !/sample/streams.pcap
 !/sample/events.jsonl
 !/sample/clients.log

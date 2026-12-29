@@ -129,6 +129,7 @@ class Window {
     string status = "loading";
     Json investigation;
     std::unique_ptr<FailureHistory> history;
+    std::chrono::steady_clock::time_point arrival=std::chrono::steady_clock::now();
 public:
     // Configured only by the launcher, before starting the reader.
     void keep_failures(string id) { history=std::make_unique<FailureHistory>(std::move(id)); }
@@ -142,12 +143,19 @@ public:
         std::lock_guard guard(mutex);
         events.push_back(std::move(event));
         decoded++;
+        arrival=std::chrono::steady_clock::now();
         bytes += size;
         while (events.size() > 4096 || bytes > 16*1024*1024) {
             bytes -= events.front()->size;
             events.pop_front();
         }
         if (history) history->observe(events);
+    }
+    std::pair<Events,uint64_t> observations() {
+        std::lock_guard guard(mutex);
+        if(!investigation.is_null()) throw Error("Snapshots have no discovery data.");
+        auto idle=std::chrono::steady_clock::now()-arrival;
+        return {events,std::chrono::duration_cast<std::chrono::microseconds>(idle).count()};
     }
     // Set once, before serving a file-backed session. Live windows never use it.
     void snapshot_info(Json info) { investigation=std::move(info); }

@@ -1,4 +1,4 @@
-# Censorate 0.9.1 on Linux
+# Censorate 0.10 beta 1 on Linux
 
 Target system is Debian 13 on x86-64. This is an unsigned evaluation build. Verify its origin and compare its checksum with the copy supplied by the builder before installation. A checksum alone cannot authenticate a publisher. An administrator should review the source and package before granting access to live traffic.
 
@@ -7,9 +7,9 @@ Target system is Debian 13 on x86-64. This is an unsigned evaluation build. Veri
 For an unprivileged trial, extract the Linux ZIP into a new folder, change into `censorate` and substitute `./bin/censorate` for `censorate` below. No root access is needed. Alternatively, install the Debian package on a test machine.
 
 ```sh
-dpkg-deb --info ./censorate_0.9.1_amd64.deb
-dpkg-deb --contents ./censorate_0.9.1_amd64.deb
-sudo apt install ./censorate_0.9.1_amd64.deb
+dpkg-deb --info ./censorate_0.10.0~beta1_amd64.deb
+dpkg-deb --contents ./censorate_0.10.0~beta1_amd64.deb
+sudo apt install ./censorate_0.10.0~beta1_amd64.deb
 censorate doctor
 censorate ui
 ```
@@ -17,6 +17,8 @@ censorate ui
 The package installs `/usr/bin/censorate` and its files under `/usr/lib/censorate`. It has no maintainer scripts, startup service or automatic permission grant. Debian installs the helper's libpcap dependency. The unprivileged ZIP can analyze saved files without libpcap.
 
 Run the viewer as your ordinary account and open the private loopback address it prints. Keep the URL private. Choose **Demo**, then **Errors** and the 404 at frame 20. Press **T** to toggle the packet and timeline. **P** pins the evidence. Choose **Save redacted**, then **Open** the saved case. Check that both frames 19 and 20 remain linked. Press **Ctrl+C** in the launcher terminal to finish.
+
+For persistent local inventory, launch `censorate ui --registry "$HOME/censorate.nac.json"`. Keep your file private. It contains sensitive registration and rule data and survives uninstall. The [NAC guide](nac.md) covers offline discovery, registration, simulation and redacted review.
 
 ### Interpreting doctor
 

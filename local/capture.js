@@ -86,6 +86,7 @@ function hold(){
 }
 function ingest(s,data){
   s.startUs??=data.rows[0].us;
+  s.arrival=performance.now();
   s.dropped=data.dropped;s.header=data.header;s.link=data.link;
   // Inspect the actual arrival window, even when the display is held.
   // Evict in order so a later packet in this batch cannot erase evidence

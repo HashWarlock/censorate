@@ -67,9 +67,17 @@ Start `./bin/censorate mcp --keep-failures --pcap /absolute/path/Incident.pcap`.
 
 Verify the [matching limits](failures.md#follow-an-incident) before interpreting a recovery. Use the same server process for all calls. The viewer and MCP assign independent capture IDs. The viewer can open a grouped report. For `--snapshot` use one v1 snapshot from it.
 
+## Inspect device candidates and simulate a policy
+
+Try the [three-frame printer lab](nac.md). Start `./bin/censorate mcp --pcap sample/printer.pcap --registry sample/printer.nac.json`. The registry is optional and read once. Without one, observations have no registered owner. Snapshot mode rejects discovery. A live process uses a separate, authorized source.
+
+- `device_list` accepts `offset` and `limit`. Each row includes a session-scoped ID, Ethernet observations, frame numbers, optional asset ID, matching rule and review reason. The starting proof is `none`. Use its `citation` in `memory_get`. If the frame expires, list again. Addresses and rule labels can be sensitive.
+- `policy_simulate` takes the exact `id`, the matching `asset` and optional `proof` and `current` role. The proof can be `none`, `certificate`, `managed`, `expired` or `conflict`. A preview uses an assumed current role of `Onboarding` by default. The result contains one item, `simulationOnly: true` and `enforced: false`. Recheck its `inputs`, `decision.reason`, `proposed` and `rule`. No state changes.
+- `./bin/censorate mcp --decision /absolute/review.decision.json` exposes only `decision_get` with empty arguments. This checks the reported classification against redacted facts and opens no capture. It cannot verify the physical device or the authenticity of an export. It excludes free-form roles, service names, MAC and IP addresses.
+
 ## Review a viewer pin
 
-In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The ten read-only tools do not accept a path, device or capture filter.
+In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The read-only tools do not accept a path, device or capture filter.
 
 Use `capture_summary` to inspect `snapshot.focusCitation`, `snapshot.mode` and `snapshot.missingFrames`. Pass the focus citation to `memory_get` and `memory_neighbors` as `id`. Each packet includes a capture-scoped citation and retains its original frame ID. Check `missingFrame` before attributing a result to a request. Redacted peer aliases and operation labels cannot recover a private path or address. A versioned snapshot is an operator-provided report. See [the snapshot guide](snapshots.md).
 

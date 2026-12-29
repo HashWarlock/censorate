@@ -2,23 +2,23 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-28T23:46:05.348Z",
+    "lastGenerated": "2026-12-29T00:13:20.096Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/cc98f0da2cf7b166fa86f9a00ac3aade85117304"
     ],
-    "digest": "sha256:f8e502a695f947ca4d9cd09f385c8bca4a08edd0f322af7c1e76792a0565063a"
+    "digest": "sha256:caeacda26d221c0d14e1cd5fcb14e58c527dbeaee8128e6eb90f89e5a07e3a0c"
   },
   "identity": {
     "name": "Censorate",
     "aliases": [],
-    "description": "Inspect packets, correlate failed exchanges across flows and preserve evidence of later retries.",
+    "description": "Analyze packets, discover and register enterprise devices, and simulate network access policies locally.",
     "source": "manual"
   },
   "classification": {
-    "portfolio": "Developer tools",
-    "productFamily": "Network diagnostics",
-    "productTopic": "Packet analysis",
+    "portfolio": "Network security",
+    "productFamily": "Network access control",
+    "productTopic": "Passive discovery and policy simulation",
     "tier": "",
     "lifecycle": "Prototype",
     "sourcing": "In-house",
@@ -68,7 +68,7 @@
       "name": "Viewer",
       "kind": "Local application",
       "language": "C++23 and JavaScript",
-      "description": "Inspect packet bytes, trace flow timelines, pin evidence and optionally group failures with successful retries in the local FTLC WebAssembly viewer.",
+      "description": "Inspect observed packets, link evidence to registration candidates and preview proposed access locally.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -80,6 +80,17 @@
       "kind": "MCP server",
       "language": "C++23",
       "description": "Query packets, timelines, saved snapshots and optional incidents and failure history by citation in a read-only native session.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    },
+    {
+      "name": "Access simulator",
+      "kind": "Shared native and WASI library",
+      "language": "C++23",
+      "description": "Group passive Ethernet senders, compare site registrations and preview one hypothetical session. No network control API.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -100,7 +111,8 @@
       "docs/timelines.md",
       "docs/failures.md",
       "docs/flow-rules.json",
-      "docs/linux.md"
+      "docs/linux.md",
+      "docs/nac.md"
     ]
   },
   "apis": {
@@ -120,7 +132,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Inspect packet evidence, flow timelines, diagnoses, snapshot citations, failed exchanges and matching retries in memory."
+        "description": "Review packet evidence, diagnoses, passive device candidates and reported or hypothetical access decisions with read-only tools."
       }
     ],
     "consumes": []
@@ -128,7 +140,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 13,
+    "count": 14,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -201,6 +213,18 @@
       "description": "Selected event and earlier linked observations with original capture and frame IDs. Redacted by default on export.",
       "classification": "Sensitive metadata",
       "retention": "One pin per tab with redacted and optional detailed projections. Each file contains at most 128 events and 1 MiB. Explicit exports remain with the operator."
+    },
+    {
+      "name": "Device registry",
+      "description": "Site, policy revision, manual asset identifiers, names, owner, MAC, lifecycle state, group and role rules.",
+      "classification": "Sensitive inventory",
+      "retention": "Up to 512 assets, 64 rules and 256 KiB per workspace. Tab only unless saved or launched with a private Linux registry path. Files persist until removed by the operator."
+    },
+    {
+      "name": "Simulation decision",
+      "description": "Reported identity state, hypothetical proof, rule count, required proof, workspace version, frame references and reason. No credentials.",
+      "classification": "Sensitive metadata",
+      "retention": "Current preview only. An explicit redacted export remains with the operator. A report-only MCP session expires on exit."
     }
   ],
   "quality": {

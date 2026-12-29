@@ -205,7 +205,9 @@
             "description": "Exact captureId#frame focus citation returned by failure_list."
           }
         },
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "additionalProperties": false
       },
       "annotations": {
@@ -245,6 +247,88 @@
         "required": [
           "id"
         ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "device_list",
+      "description": "List passive Ethernet sender observations in the retained capture and candidate registration IDs. IP addresses can be routed. Identity is unverified. Use lastFrame with memory_get as packet:N.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "policy_simulate",
+      "description": "Preview one hypothetical session against the operator-selected policy. Use the exact device and asset IDs from device_list. No credential is verified and no role is applied.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "asset": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "proof": {
+            "type": "string",
+            "enum": [
+              "none",
+              "certificate",
+              "managed",
+              "expired",
+              "conflict"
+            ]
+          },
+          "current": {
+            "type": "string",
+            "maxLength": 48
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "decision_get",
+      "description": "Check the reported inputs and decision of the redacted simulation selected at launch. No live evidence or access changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
         "additionalProperties": false
       },
       "annotations": {

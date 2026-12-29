@@ -13,6 +13,15 @@ flowchart LR
     cap -.->|Counters| tools
     cli --> window[Bounded event window]
     window --> tools[C++ read-only packet MCP]
+    wasm -->|Sender evidence| preview[Shared NAC rules in WASI]
+    window -->|Sender evidence| sim[Shared NAC rules in C++]
+    registry[Manual registry and policies] --> preview
+    registry -->|Read once| sim
+    sim --> tools
+    preview -->|Simulation only| ui
+    ui -->|Operator edits| registry
+    ui -->|Redacted export| decision[Reported simulation]
+    decision -->|Review only| tools
     wasm -->|Opt in| local[Redacted cases in this tab]
     local --> groups[Group failed flows and one retry]
     groups --> ui

@@ -1,4 +1,4 @@
-#include "host.hpp"
+#include "registry.hpp"
 #include <httplib.h>
 #ifdef __linux__
 #include <sys/random.h>
@@ -81,6 +81,7 @@ string viewer(bool live) {
     };
     if (live) {
         insert("PCAP terminal", "Local capture");
+        insert("<body>","<body data-native-host>");
         insert("connect-src 'none'", "connect-src 'self'");
         insert("</style>", asset("local/capture.css") + "</style>");
         insert("</header>", "</header>\n" + asset("local/controls.html"));
@@ -89,9 +90,11 @@ string viewer(bool live) {
     }
     insert("/* CONTRACT */", snapshot_schema().dump(-1,' ',true));
     insert("/* FLOW_RULES */", Json::parse(asset("docs/flow-rules.json")).dump(-1,' ',true));
-    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js"));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js") + "\n" + asset("viewer/nac.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
+    insert("/* NAC_WASM */", httplib::detail::base64_encode(asset("viewer/nac.wasm")));
+    insert("/* NAC_LAB */", httplib::detail::base64_encode(asset("sample/printer.pcap")));
     insert("/* DATA */", sample());
     return page;
 }
@@ -210,7 +213,16 @@ static bool matches(const Request& req, const string& key, const string& expecte
 static volatile std::sig_atomic_t interrupted = 0;
 static void interrupt(int) { interrupted = 1; }
 
-void ui() {
+void ui(const string& registry) {
+    Json workspace;
+#ifdef __linux__
+    if(!registry.empty()) {
+        if(!fs::exists(registry)) write_registry(registry,nac::empty(),nullptr);
+        workspace=configuration(registry,false,true);
+    }
+#else
+    (void)registry;
+#endif
     const auto page = viewer(true);
     const auto key = token();
     std::mutex mutex;
@@ -218,7 +230,7 @@ void ui() {
     std::shared_ptr<Capture> active;
     httplib::Server server;
     server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 24); };
-    server.set_read_timeout(5).set_write_timeout(5).set_payload_max_length(1);
+    server.set_read_timeout(5).set_write_timeout(5).set_payload_max_length(registry.empty()?1:nac::max_file);
     server.set_default_headers({{"Cache-Control","no-store"}, {"X-Content-Type-Options","nosniff"},
         {"Referrer-Policy","no-referrer"}, {"Content-Security-Policy","frame-ancestors 'none'"},
         {"Cross-Origin-Resource-Policy","same-origin"}});
@@ -234,6 +246,25 @@ void ui() {
             reply(res, 403, {{"error","Open the private link printed by Censorate."}});
             return;
         }
+#ifdef __linux__
+        if(req.target=="/registry" && !req.has_header("Transfer-Encoding")) {
+            std::lock_guard guard(mutex);
+            if(registry.empty()) {reply(res,200,nullptr);return;}
+            try {
+                if(req.body.empty()) workspace=configuration(registry,false,true);
+                else {
+                    auto next=Json::parse(req.body,[](int depth,Json::parse_event_t,Json&){nac::require(depth<10);return true;});
+                    write_registry(registry,next,&workspace);
+                    workspace=std::move(next);
+                }
+                reply(res,200,workspace);
+            } catch(const Json::exception&) { reply(res,400,{{"error","Invalid registry."}}); }
+              catch(const Error& e) { reply(res,400,{{"error",e.what()}}); }
+            return;
+        }
+#else
+        if(req.target=="/registry") {reply(res,200,nullptr);return;}
+#endif
         if (!req.body.empty() || req.has_header("Transfer-Encoding") || req.target != req.path) {
             reply(res, 400, {{"error","Expected an empty local request."}});
             return;
@@ -269,7 +300,7 @@ void ui() {
             }
         } catch (const Error& e) { reply(res, 400, {{"error",e.what()}}); }
     };
-    for (auto path : {"/interfaces","/start","/next","/stop"}) server.Post(path, handle);
+    for (auto path : {"/interfaces","/start","/next","/stop","/registry"}) server.Post(path, handle);
     std::signal(SIGINT, interrupt);
     std::signal(SIGTERM, interrupt);
     std::jthread monitor([&](std::stop_token stop) {

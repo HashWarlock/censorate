@@ -1,0 +1,25 @@
+{
+  "schema": "censorate.nac.v1",
+  "version": 1,
+  "site": "Lab",
+  "assets": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "PR-01",
+      "site": "Lab",
+      "owner": "Facilities",
+      "group": "Printers",
+      "mac": "02:00:00:00:00:11",
+      "retired": false
+    }
+  ],
+  "rules": [
+    {
+      "site": "Lab",
+      "group": "Printers",
+      "proof": "certificate",
+      "service": "Print service",
+      "role": "Print only"
+    }
+  ]
+}

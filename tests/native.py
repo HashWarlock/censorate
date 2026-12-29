@@ -71,6 +71,11 @@ def mcp_stream(app, work, trace):
             time.sleep(.025)
         assert counts['status'] == 'live' and counts['decoded'] == 48, counts
         assert counts['captureStats']['captureDrops']==7 and counts['captureStats']['interfaceDrops']==2
+        observed=query('device_list')
+        assert observed['source']=='live' and observed['enforced'] is False
+        assert observed['total']==2 and sum(d['frames'] for d in observed['items'])==48
+        assert all(d['identity']=='unknown' for d in observed['items'])
+        assert query('policy_simulate',id=observed['items'][0]['id'])['items'][0]['proposed'] is None
         hit = query('memory_search',kind='packet',query='HTTP_404')['items'][0]
         node = query('memory_get',id=hit['id'])
         assert '/missing' in query('memory_get',id='packet:'+str(node['related']))['evidence']
@@ -143,6 +148,8 @@ def bridge(app, work, fresh):
 
         for headers in [{'Origin':'https://example.test'},{'Host':'example.test'},{'X-Censorate-Key':'wrong'}]:
             post('interfaces',403,**headers)
+        post('registry',403,**{'X-Censorate-Key':'wrong'})
+        assert post('registry',200)==b'null'
         device = next(row['id'] for row in json.loads(post('interfaces',200)) if row['label'].split()[0] == 'lo')
         def start(id, scope, code):
             return post('start',code,**{'X-Censorate-Device':id,'X-Censorate-Scope':scope})
@@ -225,6 +232,13 @@ def browser(url,work):
             lab.stdout.close()
         until('active?.total===48')
         assert page.evaluate('rows.length===11 && current.id===10')
+        page.click('#devices')
+        until("!nacState.busy && !!nacState.report")
+        assert page.evaluate('nacState.source.live && nacState.report.items.length===2')
+        assert page.evaluate('nacState.report.items.reduce((n,d)=>n+d.frames,0)===48 && rows.length===11')
+        assert page.is_disabled('#nacLab')
+        page.click('#closeNac')
+        print('PASS  Live sender inventory includes new packets while the packet display is held')
         page.click('#play')
         until('rows.length===48 && current.id===48')
         page.keyboard.press('/')

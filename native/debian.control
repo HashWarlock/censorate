@@ -1,5 +1,5 @@
 Package: censorate
-Version: 0.9.1
+Version: 0.10.0~beta1
 Architecture: amd64
 Section: net
 Priority: optional
@@ -7,7 +7,7 @@ Maintainer: Censorate local evaluation build <censorate@localhost.invalid>
 Depends: libc6 (>= 2.38), libgcc-s1, libstdc++6 (>= 13), libpcap0.8t64 (>= 1.10)
 Recommends: libcap2-bin
 Homepage: https://github.com/HashWarlock/censorate
-Description: Local packet analysis with the FTLC decoder
+Description: Local FTLC packet analysis and network access simulation
  Inspect saved captures and flow timelines in a browser or via read-only
  stdio MCP tools. Live capture requires separate administrator approval.
  Installation does not start a service or grant access to any interface.

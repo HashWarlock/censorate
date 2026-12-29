@@ -2,11 +2,13 @@
 
 Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23 packet analyzer with a terminal-style browser viewer and a read-only MCP server. Inspect live traffic or replay a PCAP. Select a packet to see its endpoints, protocol layers, byte ranges and place in the exchange. The explanation describes what the packet did and which bytes support that reading.
 
+**New in 0.10** — [Preview network access](docs/nac.md) from the same packet evidence. Press **D → Try printer lab**. Choose **Device certificate** for PR-01 and **Simulate**. Compare the proposed print role with the guest on its old IP address. Proofs are hypothetical. This release makes no network changes.
+
 ![Censorate showing the HTTP 404 response to GET /missing and the original request in the same flow](docs/censorate.png)
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.9.1
+## Run Censorate 0.10 beta 1
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 
@@ -25,6 +27,8 @@ For an out-of-order example, use **Open** to load [sample/streams.pcap](sample/s
 | Goal | Command from the extracted directory |
 | --- | --- |
 | Check the extracted Linux runtime and capture permissions | `./bin/censorate doctor` |
+| Keep manual registrations and rules on Linux | `./bin/censorate ui --registry "$HOME/censorate.nac.json"` |
+| Preview the printer policy in MCP | `./bin/censorate mcp --pcap sample/printer.pcap --registry sample/printer.nac.json` |
 | List network interfaces | `./bin/censorate interfaces` |
 | Inspect live packets or open a PCAP or PCAPNG | `./bin/censorate ui` |
 | Analyze classic PCAP as JSON lines | `./bin/censorate analyze sample/traffic.pcap` |
@@ -118,7 +122,7 @@ FTLC runs during the build. The compiled readers process packets as they arrive.
 
 ## Agent memory
 
-Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through ten read-only tools. It cannot change the source or request raw packet bytes.
+Configure your agent to launch `/absolute/censorate/bin/censorate mcp`. The default session analyzes the isolated fixture. For a different capture the operator supplies `--snapshot`, `--pcap` or `--live` at startup. The agent can read metadata and evidence through read-only tools. It cannot change the source or request raw packet bytes.
 
 Try `flow_timeline` with `{"id":"flow:6"}` or `diagnose_flow` with `{"id":"packet:20"}`. Both identify the HTTP result and cite its request. For a manual check, use `memory_search` with `{"query":"HTTP_404","kind":"packet"}`, then call `memory_neighbors` on `packet:20`. The edge to `packet:19` connects the response to the original GET. `memory_get` returns layer offsets and evidence. `capture_summary` counts the retained packets, flows and operations.
 

@@ -242,3 +242,13 @@ Timing ranges overlapped. An initial 48,000-frame comparison without CPU affinit
 Replayed four isolated receipt cases through the native incident tools and the WebAssembly viewer. A 503 followed by a matching 200 reports `possible_retry`. A different query, virtual host or health path each leave the failure at `no_success_observed`. Missing, duplicate and incomplete Host headers also stand alone. Ordinary JSONL, MCP packets and incident snapshots exclude the comparison ordinal. See [the specific checks](../tests/test_incidents.py).
 
 On x86-64 Linux, `make test` passed 40 unit tests, both decoders, Scapy and plugin checks. The browser suite, `make native-test native-live` with the isolated helper and fresh lwIP frames, and `make native-install-test` with a temporary Debian root passed. These checks use no physical interface.
+
+## Censorate 0.10 beta 1
+
+On Linux x86-64, `make test` passed 46 unit tests, 6,614 short-frame checks, the FTLC provider checks and the independent packet comparisons. The Chromium suite replayed 48,000 frames and exercised the incident and snapshot views. The Linux ZIP and Debian package had identical runtime files. Installation and purge were tested in a temporary root.
+
+- `make native-test native-live` passed with fresh traffic from the isolated lwIP lab. Newly arrived senders appeared on refresh while the packet display was held.
+- `make nac-test` checked the printer move, reuse of its previous IP by an unknown sender, ambiguous and expired matches, proposed roles, citations, redacted MCP review and registry import and export. Linux persistence checks covered registration before connection, edits, retirement, restart, file permissions and stale writers.
+- The packaged 0.9.1 and 0.10 beta 1 viewers and Linux MCP servers agreed on all four original HTTP replays. Only the same-target response produced `possible_retry`. The health path, different order and different virtual host produced `no_success_observed`.
+
+The Windows x64 and macOS ARM64 previews were cross-compiled and packaged. Neither was run on its target OS in this cycle. No physical NIC, authenticator or controller participated in these tests. All role recommendations used simulated inputs.

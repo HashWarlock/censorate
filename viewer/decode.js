@@ -8,7 +8,7 @@ function check(ok, problem) { if (!ok) throw new Error(problem); }
 function parseFile(bytes) {
   const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), end=bytes.length;
   const frames=[], links=new Set();
-  let le=true, normalized=24;
+  let le=true, normalized=24, inputs=0;
   const u16=i=>dv.getUint16(i,le), u32=i=>dv.getUint32(i,le);
   const supported=l=>check(linkTypes.has(l),'Unsupported link type '+l+'. Use Ethernet, raw IP, loopback or Linux cooked capture.');
   function add(at,n,wire,us,link) {
@@ -62,7 +62,7 @@ function parseFile(bytes) {
       if(block===magic) check(len>=28 && u16(i+12)===1,'Unsupported PCAPNG section.');
       if(block===1) {
         check(len>=20,'Short PCAPNG interface descriptor.');
-        const iface={link:u16(i+8),unit:1000000n,offset:0n,snap:u32(i+12)};
+        const iface={source:++inputs,link:u16(i+8),unit:1000000n,offset:0n,snap:u32(i+12)};
         for(let j=i+16;j+4<=limit;) {
           const opt=u16(j),n=u16(j+2);
           if(!opt)break;
@@ -85,6 +85,7 @@ function parseFile(bytes) {
         const n=u32(i+20);
         check(i+28+n<=limit,'Truncated PCAPNG packet.');
         add(i+28,n,u32(i+24),us,iface.link);
+        frames.at(-1).source=iface.source;
       }
       if(block===3) {
         const iface=interfaces[0];
@@ -92,6 +93,7 @@ function parseFile(bytes) {
         const wire=u32(i+8),n=Math.min(wire,iface.snap||wire);
         check(i+12+n<=limit,'Truncated PCAPNG simple packet.');
         add(i+12,n,wire,frames.at(-1)?.us||0,iface.link);
+        frames.at(-1).source=iface.source;
         frames.at(-1).untimed=true;
       }
       i+=len;
@@ -170,7 +172,9 @@ async function decode(encoded,input,onRow) {
 
 function mapFrame(r,f){
   check(f && r.size===f.n+f.delta,'Decoder returned inconsistent frame data.');
+  if(f.source>1 && r.observation)r.observation.source=f.source;
   if(f.link!==1){
+    delete r.observation;
     if(f.n<f.wire)r.layers=f.n?[{name:'Other',n:f.n,detail:'Truncated frame'}]:[];
     else {
       r.layers.shift();
@@ -197,6 +201,13 @@ async function analyze(bytes,encoded,progress) {
 }
 self.onmessage=async ({data})=>{
   try {
+    if(data.nac){
+      let report;
+      await decode(data.wasm,new Uint8Array(data.buffer),row=>{report=row});
+      check(report,'No decision returned.');
+      postMessage(report);
+      return;
+    }
     const result=await analyze(new Uint8Array(data.buffer),data.wasm,(done,total)=>postMessage({done,total}));
     postMessage({result},[result.bytes.buffer]);
   }catch(e){postMessage({error:e.message||'Could not read the capture.'})}

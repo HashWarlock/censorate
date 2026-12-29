@@ -473,7 +473,7 @@ function notify(text,error=false){
   $('notice').classList.toggle('error',error);$('dismiss').textContent=pending?'Cancel':'Close';
 }
 async function openCapture(file){
-  if(!file || $('open').disabled)return;
+  if(!file || $('open').disabled || $('nac').open)return;
   $('stats').close();
   dismiss();stop();
   if(file.size>64*1024*1024){notify('64 MiB file limit. Export a smaller capture or time range.',true);return}
@@ -501,7 +501,7 @@ async function openCapture(file){
       if(data.error)fail(data.error);
       else if(data.result) {
         dismiss();
-        loadCapture({...data.result,name:file.name});
+        loadCapture({...data.result,name:file.name,printerLab:file===printerFile});
         if(rows.some(p=>p.untimed))notify('Some PCAPNG packets have no timestamp. Use the per-packet playback speed.');
       } else notify('Decoding locally · '+integer(data.done)+' / '+integer(data.total)+' packets');
     };
@@ -549,6 +549,7 @@ document.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(e.target.closest('[data-action]') && key==='enter'){e.preventDefault();activate(e.target.closest('[data-action]'));return}
   switch(key){
+    case 'd':$('devices').click();break;
     case 'i':summary();break;
     case 'o':$('open').click();break;
     case 's':$('save').click();break;

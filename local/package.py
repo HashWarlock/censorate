@@ -15,7 +15,7 @@ else:
     archive = base/'Censorate-Local.zip'
     files = (
         'censorate.py', 'Start.cmd', 'viewer/__init__.py', 'viewer/build.py',
-        'viewer/index.html', 'viewer/analyze.wasm', 'viewer/decode.js', 'viewer/view.js', 'viewer/snapshot.js', 'viewer/timeline.js', 'viewer/incidents.js', 'viewer/failures.js',
+        'viewer/index.html', 'viewer/nac.js', 'viewer/nac.wasm', 'sample/printer.pcap', 'viewer/analyze.wasm', 'viewer/decode.js', 'viewer/view.js', 'viewer/snapshot.js', 'viewer/timeline.js', 'viewer/incidents.js', 'viewer/failures.js',
         'docs/snapshot-v1.json','docs/flow-rules.json',
         'local/controls.html', 'local/capture.css', 'local/capture.js', 'local/stream.js',
         'sample/traffic.pcap', 'sample/events.jsonl'

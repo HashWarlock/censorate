@@ -61,6 +61,9 @@ struct Packet {
     unsigned id=0, flow=0, peer=0, httpTarget=0;
     uint64_t ts=0;
     string src, dst, op="OTHER", evidence, context;
+    // Separate the observable link sender from routed endpoints. No inference of ownership.
+    string sender, segment, address;
+    bool arp_mismatch=false;
     vector<Layer> layers;
     vector<unsigned> extra_frames;
     void layer(string name, size_t n, string detail) {
@@ -85,6 +88,11 @@ struct Packet {
             line+="{\"name\":"+json(l.name)+",\"n\":"+to_string(l.size)+",\"detail\":"+json(l.detail)+"}";
         }
         line+="]";
+        if(!sender.empty() && op!="INCOMPLETE" && !address.empty()) {
+            line+=",\"observation\":{\"mac\":"+json(sender)+",\"segment\":"+json(segment.empty()?"untagged":segment)
+                +",\"address\":"+json(address=="0.0.0.0" || address=="[0:0:0:0:0:0:0:0]"?"":address)
+                +",\"mismatch\":"+(arp_mismatch?"true":"false")+"}";
+        }
         if(incident_input && httpTarget) line+=",\"httpTarget\":"+to_string(httpTarget);
         if(!extra_frames.empty()) {
             line+=",\"additionalFrames\":[";
@@ -675,6 +683,7 @@ class Decoder {
             if(!WireEthernet::read(b,eth)) return;
             proto=eth.f_type;
             p.src=addr(b,6,6); p.dst=addr(b,0,6);
+            if(!(u8(b,6)&1) && p.src!="00:00:00:00:00:00") p.sender=p.src;
             p.layer("Ethernet",14,p.src+" > "+p.dst);
             b.remove_prefix(14);
         } else if(link==113 || link==276) {
@@ -697,6 +706,8 @@ class Decoder {
             if(depth==4) {p.set("OTHER","VLAN nesting limit");return;}
             WireVlan tag;
             if(!WireVlan::read(b,tag)) return;
+            if(!p.segment.empty()) p.segment+="/";
+            p.segment+=to_string(tag.f_tci&4095);
             p.layer("VLAN",4,"VLAN ID "+to_string(tag.f_tci&4095));
             proto=tag.f_type; b.remove_prefix(4);
         }
@@ -708,6 +719,8 @@ class Decoder {
                 p.set("OTHER","Unsupported ARP type");return;
             }
             p.src=addr(b,14); p.dst=addr(b,24);
+            p.address=p.src;
+            p.arp_mismatch=p.sender!=addr(b,8,6);
             bool req=arp.f_opcode==1;
             p.set(req?(p.src==p.dst?"ARP_ANNOUNCE":"ARP_WHO"):"ARP_REPLY",
                 req?"Who has "+p.dst+"? Tell "+p.src:p.src+" is at "+addr(b,8,6));
@@ -723,6 +736,7 @@ class Decoder {
             if(h<20 || h>len || len>b.size()) return;
             p.src=addr(b,12); p.dst=addr(b,16);
             proto=ip.f_protocol;
+            p.address=p.src;
             p.layer("IPv4",h,p.src+" > "+p.dst+" / TTL "+to_string(ip.f_ttl));
             if(ip.f_fragment&0x3fff) {p.set("OTHER","IPv4 fragment");return;}
             b=b.substr(h,len-h);
@@ -731,6 +745,7 @@ class Decoder {
             if(!WireIPv6::read(b,ip) || (ip.f_version>>4)!=6 || 40+ip.f_length>b.size()) return;
             p.src="["+addr(b,8,16)+"]"; p.dst="["+addr(b,24,16)+"]";
             proto=ip.f_next;
+            p.address=p.src;
             p.layer("IPv6",40,p.src+" > "+p.dst+" / Hop limit "+to_string(ip.f_hops));
             b=b.substr(40,ip.f_length);
             for(int depth=0;proto==0 || proto==43 || proto==60 || proto==44 || proto==51;++depth) {
