@@ -1,4 +1,5 @@
 // Only the test helper can read these fixtures. No switch URLs, credentials or NICs.
+import {publisher,watchCases,watchView} from './watch.mjs';
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
@@ -15,7 +16,7 @@ const sha=data=>createHash('sha256').update(data).digest('hex');
 const now=()=>Math.floor(Date.now()/1000);
 const issuer=()=>{
   const {privateKey,publicKey}=generateKeyPairSync('ed25519');
-  return {pin:publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'),
+  return {pem:privateKey.export({format:'pem',type:'pkcs8'}),pin:publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'),
     envelope:body=>sign(null,Buffer.from(body),privateKey).toString('hex')+'\n'+body};
 };
 const aaa=issuer(),sw=issuer(),cert='ab'.repeat(32);
@@ -32,7 +33,7 @@ const root=resolve(process.env.CENSORATE_TEST_ROOT||'.');
 const runtime=process.env.CENSORATE_TEST_ROOT?'bin':'build';
 for(const name of ['docs','sample','profiles','local','viewer'])symlinkSync(join(root,name),file(name));
 mkdirSync(file('bin'));
-for(const name of ['analyze','censorate'])copyFileSync(join(root,runtime,name),file('bin/'+name));
+for(const name of ['analyze','censorate','censorate-export'])copyFileSync(join(root,runtime,name),file('bin/'+name));
 copyFileSync('build/capture-fixture',file('bin/censorate-capture'));
 const app=file('bin/censorate');
 const options=['--registry','devices.nac.json','--radius','aaa.radius','--issuer',aaa.pin,
@@ -74,9 +75,11 @@ function observe(changes={},signer=sw) {
   publish('switch.readback',signer.envelope(JSON.stringify(doc)));
   return doc;
 }
-async function run(action,{ui=false,loss=false}={}) {
+const sources=publisher({file,publish,aaa,sw,scope,env,now,inputs:()=>({active,reported,template})});
+async function run(action,{ui=false,loss=false,watch=false}={}) {
   const argv=ui?['ui']:['mcp','--live','lo'];
-  const p=spawn(app,[...argv,...options],{cwd:lab,env:loss?{...env,CENSORATE_FIXTURE_STATS:'1'}:env,
+  const flags=watch?[...options.map(x=>x==='aaa.radius'?'trusted.radius':x==='switch.readback'?'observed.readback':x),'--watch']:options;
+  const p=spawn(app,[...argv,...flags],{cwd:lab,env:loss?{...env,CENSORATE_FIXTURE_STATS:'1'}:env,
     stdio:['pipe','pipe','inherit'],timeout:90000});
   p.stdin.on('error',error=>{if(error.code!=='EPIPE')throw error});
   const closed=once(p,'close');
@@ -92,7 +95,7 @@ async function run(action,{ui=false,loss=false}={}) {
       p.stdin.write(JSON.stringify({jsonrpc:'2.0',method,params,id:++id})+'\n');
       return JSON.parse(await line());
     };
-    assert.equal((await send('initialize',{protocolVersion:'2025-11-25'})).result.serverInfo.version,'0.14.1');
+    assert.equal((await send('initialize',{protocolVersion:'2025-11-25'})).result.serverInfo.version,'0.14.2');
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
     const call=(name,args={})=>send('tools/call',{name,arguments:args});
     const review=async(args={})=>{
@@ -301,8 +304,7 @@ async function switchLab(){
       if(checkpoint.withdrawn)
         publish('devices.nac.json',JSON.stringify({...registry,version:2,rules:[]}));
       const value=Object.keys(fixture.provisioned).find(k=>fixture.provisioned[k]===actual);
-      accounting([{...reported,'Filter-Id':checkpoint.accounted}]);
-      observe({sessions:[{...active,roleValue:value}]});
+      sources.send({accounting:{'Filter-Id':checkpoint.accounted},sw:{roleValue:value}});
       await run(async(review,call)=>{
         const data=await review(),row=data.items[0];
         const conflict=['lost-reply','rollback-alert'].includes(stage.phase);
@@ -318,7 +320,7 @@ async function switchLab(){
         records.push({profile:name,phase:stage.phase,sourceFrame:stage.frame,session:stage.session,
           accounting:row.current,readback:row.controller.role,policy:row.proposed,status:data.pilot.status,
           reason:row.controller.reason});
-      });
+      },{watch:true});
     }
     console.log('PASS  '+name+' · 10 switch stages · 3 aligned, 3 policy differences, 2 role conflicts, 2 withdrawn-policy reviews');
   }
@@ -420,6 +422,8 @@ async function browser(){
       await page.waitForFunction(()=>!nacState.report.review && !document.querySelector('#pilotStatus'));
       assert.match(await page.innerText('#nacNotice'),/expired/);
     },{ui:true});
+    prepare();
+    await watchView({page,run,sources});
     assert.deepEqual(errors,[]);
   } finally {await instance.close()}
   console.log('PASS  Native MCP and WASI session report parity, signed refresh, stale and conflicting state, desktop and mobile');
@@ -427,6 +431,8 @@ async function browser(){
 
 try {
   await cases();
+  prepare();
+  await watchCases({sources,run,now,file,publish,cert});
   if(process.argv.includes('--lab'))await switchLab();
   if(process.argv.includes('--browser'))await browser();
 } finally {

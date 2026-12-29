@@ -49,9 +49,11 @@ design-review: catalog
 # FTLC provider. No Python or Wireshark executable participates in this build.
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
 HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
-SESSION_FILES = native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
+SESSION_FILES = native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
 .PHONY: native native-test native-live nac-test dist-native
-native: build/censorate build/censorate-capture
+native: build/censorate build/censorate-capture $(if $(filter Linux,$(shell uname -s)),build/censorate-export)
+build/censorate-export: native/export.cpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -static-libstdc++ -static-libgcc $< -lcrypto -o $@
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
 build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
@@ -130,10 +132,14 @@ recovery-lab: build/recovery-worker build/censorate build/analyze
 controller-test: viewer build/censorate-plan
 	python3 -m unittest discover -s tests -p test_controller.py
 	python3 tests/profile_browser.py
-.PHONY: pilot-test pilot-lab
-pilot-test: build/censorate build/capture-fixture
+.PHONY: pilot-test pilot-lab watch-test
+build/watch-test: tests/watch.cpp native/watch.hpp native/review.hpp native/nac.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+watch-test: build/watch-test
+	build/watch-test
+pilot-test: watch-test build/censorate build/capture-fixture build/censorate-export
 	node tests/pilot.mjs --browser
-pilot-lab: controller-lab build/capture-fixture
+pilot-lab: watch-test controller-lab build/capture-fixture build/censorate-export
 	node tests/pilot.mjs --lab --browser
 controller-plan: build/censorate-plan
 build/censorate-plan: controller/plan.cpp controller/profile.hpp | build

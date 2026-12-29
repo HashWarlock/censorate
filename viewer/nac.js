@@ -54,17 +54,17 @@ async function registryFile(value){
   if(!resp.ok)throw Error(result.error||'Cannot read the local registry.');
   return result;
 }
-function nacWindow(){
+function nacWindow(state=nacState){
   const c=capture,packets=c.stream?.packets||rows;
-  nacState.source={id:c.captureId,session:c.stream?.id,name:c.name,live:!!c.stream,stamp:c.stream?.arrival,
+  state.source={id:c.captureId,session:c.stream?.id,name:c.name,live:!!c.stream,stamp:c.stream?.arrival,
     first:packets[0]?.id,last:packets.at(-1)?.id};
-  nacState.observations=c.snapshot?'':packets.map(p=>
+  state.observations=c.snapshot?'':packets.map(p=>
     JSON.stringify([p.id,p.us,p.observation||null,p.op,!!p.untimed,p.related||0])+'\n').join('');
 }
-function nacEvaluate(registry,session={}){
-  const {source,observations}=nacState;
+function nacEvaluate(registry,session={},state=nacState){
+  const {source,observations,feed}=state;
   const idleUs=source.live?Math.max(0,Math.round(1000*(performance.now()-source.stamp))):0;
-  const payload=JSON.stringify({registry,session,idleUs,feed:nacState.feed})+'\n'+observations;
+  const payload=JSON.stringify({registry,session,idleUs,feed})+'\n'+observations;
   return nacWorker(payload);
 }
 function nacWorker(payload){
@@ -93,8 +93,10 @@ async function nacSave(next,pane,index){
   nacPane(pane,index);
 }
 function nacPane(pane,index=0){
+  if(pane!=='sessions')stopWatch();
   nacState.pane=pane;
   nacState.selected=index;
+  if(nacState.watch)rememberSession();
   $('nacSearch').value='';
   nacRender();
 }
@@ -136,13 +138,17 @@ function nacRender(){
     '<b>QUARANTINE LAB</b><br>WS-14 has a burst of failed lookups. Inspect the queries, compare the session and preview a restricted zone.':
     '<b>PRINTER LAB</b><br>PR-01 moved to .41. A guest now uses .10. Try a device certificate for PR-01, then compare the guest.';
   const sessions=s.pane==='sessions';
+  const watching=sessions && s.report.review?.watch;
+  $('watchLog').hidden=!watching;
+  if(watching)renderWatch(watching);
+  else $('watchLog').replaceChildren();
   $('nacMode').textContent=sessions?(s.lab?'TRAINING ONLY':'READ ONLY'):'SIMULATION ONLY';
   $('nacAdd').hidden=sessions;
   $('quarantineLab').textContent=capture.quarantineLab?'Reset quarantine lab':'Quarantine lab';
   $('nacStorage').textContent=(s.lab?'Isolated lab':s.persistent?'Private file':'Tab only')+' · v'+reg.version;
   $('nacSite').value=reg.site;
   $('nacLab').textContent=capture.printerLab?'Reset printer lab':'Try printer lab →';
-  $('nacSource').textContent=(src.live?'LIVE · frozen window':capture.snapshot?'Snapshot':'Replay')+
+  $('nacSource').textContent=(src.live?(watching?'WATCH · 1 s':'LIVE · frozen window'):capture.snapshot?'Snapshot':'Replay')+
     ' / '+clip(src.name,32)+' / '+pad(src.first)+'–'+pad(src.last);
   $('nacHint').textContent=s.lab?'Training data only. Close and choose Demo to leave.':
     s.persistent?'Private file · edits saved locally':'Tab only · save the registry to keep registrations and rules.';
@@ -270,6 +276,7 @@ function nacDevice(row){
 }
 
 async function openDevices(pane="observed"){
+  stopWatch();
   if(capture.admissionLab)return admissionOpen();
   const s=nacState;
   stop();
@@ -293,16 +300,11 @@ async function openDevices(pane="observed"){
   if(s.source.live){
     const live=capture.stream,review=s.report.review;
     if(!s.feed || !live || live.id!==s.source.session)nacInvalidate();
-    else if(review?.status==='ready'){
-      const deadlines=[review.issued+30,review.pilot?.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90,r.roleChange?.until])]
-        .filter(t=>Number.isFinite(t) && t>review.now);
-      s.validUntil=Math.min(...deadlines)*1000;
-      s.expiry=setTimeout(nacInvalidate,Math.max(0,s.validUntil-Date.now()));
-      if(Date.now()>=s.validUntil)nacInvalidate();
-    }
+    else scheduleExpiry(review);
   }
   const alert=s.report.items.findIndex(d=>d.alert);
   nacPane(pane,pane==='observed'?Math.max(0,alert):0);
+  if(pane==='sessions' && s.report.review?.watch)startWatch();
 }
 $('devices').onclick=()=>nacAction(openDevices);
 $('nacRefresh').onclick=()=>nacAction(()=>openDevices(nacState.pane==='sessions'?'sessions':'observed'));
@@ -310,6 +312,8 @@ $('closeNac').onclick=()=>{if(!nacState.busy)nacDialog.close()};
 nacDialog.addEventListener('cancel',e=>{if(nacState.busy)e.preventDefault()});
 nacDialog.addEventListener('close',()=>{
   if(nacDialog.open)return;
+  stopWatch();
+  $('watchLog').replaceChildren();
   clearTimeout(nacState.expiry);nacState.feed=null;
   nacState.observations='';nacState.source=null;nacState.report=null;
   $('nacDetail').replaceChildren();$('nacList').replaceChildren();
@@ -333,7 +337,10 @@ $('nacTabs').onclick=e=>{
 $('nacList').onclick=e=>{
   const button=e.target.closest('[data-index]');
   if(!button)return;
-  nacNotice();nacState.selected=Number(button.dataset.index);nacRender();
+  nacNotice();
+  nacState.selected=Number(button.dataset.index);
+  if(nacState.watch)rememberSession();
+  nacRender();
 };
 $('nacSearch').oninput=nacList;
 $('nacAdd').onclick=()=>nacPane(nacState.pane==='rules'?'rules':'assets',-1);
@@ -384,6 +391,10 @@ const reviewReasons={
   session_expired:'The reported session has expired.',
   session_stale:'The last accounting update is too old.',
   session_conflict:'Active sessions share a port, identity or MAC. Resolve the competing claims.',
+  certificate_revoked:'The authentication source revoked this certificate. Require a fresh session and valid proof.',
+  session_moved:'The port, sender or VLAN changed within this session. Require a fresh authentication.',
+  session_rollback:'An earlier session start reappeared. Check the accounting source.',
+  watch_capacity:'Session history is full. Start a new capture after reviewing the sources.',
   certificate_unknown:'The certificate has no matching registration.',
   certificate_mismatch:'The observed MAC and enrolled certificate do not match the same active asset.',
   registration_conflict:'Multiple registrations claim the certificate or MAC.',
@@ -401,14 +412,92 @@ const reviewReasons={
   no_session:'No session matches this sender. Traffic alone cannot establish identity.',
   no_matching_rule:reasons.no_matching_rule,conflicting_rules:reasons.conflicting_rules
 };
+function scheduleExpiry(review){
+  const s=nacState;
+  clearTimeout(s.expiry);
+  if(!review)return;
+  // A stalled poll must not leave an apparently current watch on screen.
+  const deadlines=[review.issued+30,review.pilot?.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90,r.roleChange?.until])]
+    .filter(t=>Number.isFinite(t) && t>review.now);
+  if(review.watch)deadlines.push(review.now+5);
+  if(!deadlines.length)return;
+  s.validUntil=Math.min(...deadlines)*1000;
+  if(Date.now()>=s.validUntil)nacInvalidate();
+  else s.expiry=setTimeout(nacInvalidate,s.validUntil-Date.now());
+}
+function renderWatch(watch){
+  const log=$('watchLog'),scroll=log.querySelector('ol')?.scrollTop||0;
+  const text=watch.events.slice().reverse().map(e=>{
+    const name=e.kind.replaceAll('_',' ');
+    const time=new Date(e.at*1000).toISOString().slice(11,19);
+    const ok=['session_seen','renewed','role_confirmed','binding_matched','feeds_recovered','new_session'].includes(e.kind);
+    return '<li><b class="'+(ok?'yes':'warn')+'">'+esc(name[0].toUpperCase()+name.slice(1))+'</b><span class="sub">'+time+' UTC'+
+      (e.session?' · '+esc(e.session):'')+(e.sequence?' · #'+e.sequence:'')+'</span></li>';
+  }).join('');
+  log.innerHTML='<div class="cap">Source changes · 5 min</div><span class="sub">'+watch.samples+
+    ' checks'+(watch.discarded?' · '+watch.discarded+' older events removed':'')+'</span><ol>'+text+'</ol>';
+  log.querySelector('ol').scrollTop=scroll;
+}
+function stopWatch(){
+  clearTimeout(nacState.watch?.timer);
+  nacState.watch=null;
+}
+function sessionKey(row){
+  return JSON.stringify([nacState.report.review.nas,row.session,row.start,row.session?null:row.device]);
+}
+function rememberSession(){
+  const row=nacRows()[nacState.selected];
+  if(row)nacState.watch.selected=sessionKey(row);
+}
+function startWatch(){
+  const s=nacState,watch=s.watch={};
+  rememberSession();
+  const active=()=>s.watch===watch && nacDialog.open && s.pane==='sessions' &&
+    capture.stream && capture.stream.id===s.source?.session;
+  const tick=async()=>{
+    if(!active())return;
+    try{
+      if(s.busy || $('alertSession') || $('zoneBack'))return;
+      const reg=configuration(),snapshot={};
+      snapshot.feed=await request('sessions',{'X-Censorate-Session':s.source.session});
+      if(!active() || s.busy)return;
+      if(!snapshot.feed?.watch || snapshot.feed.version!==reg.version)throw Error('Registry changed. Refresh Devices.');
+      nacWindow(snapshot);
+      snapshot.report=await nacEvaluate(reg,{},snapshot);
+      if(!active() || s.busy || $('alertSession') || $('zoneBack'))return;
+      if(configuration()!==reg)throw Error('Registry changed. Refresh Devices.');
+      const live=capture.stream;
+      if(!snapshot.feed.coverage.loss && (live.dropped || live.stats?.captureDrops || live.stats?.interfaceDrops))
+        throw Error('Capture loss. Refreshing the evidence.');
+      // Preserve the selected binding across reordering. Do not silently
+      // follow the same list index to another session.
+      Object.assign(s,snapshot);
+      s.selected=watch.selected?nacRows().findIndex(r=>sessionKey(r)===watch.selected):0;
+      if(!watch.selected)rememberSession();
+      const y=$('nacList').scrollTop,site=$('nacSite').value;
+      nacNotice();
+      nacRender();
+      $('nacSite').value=site;
+      $('nacList').scrollTop=y;
+      scheduleExpiry(s.report.review);
+    }catch(e){
+      if(active() && !s.busy){nacInvalidate();nacNotice(e.message)}
+    }finally{
+      if(active())watch.timer=setTimeout(tick,1000);
+    }
+  };
+  watch.timer=setTimeout(tick,1000);
+}
 function nacInvalidate(){
   const s=nacState;
   if(!s.source?.live)return;
+  if(!capture.stream || capture.stream.id!==s.source.session)stopWatch();
   s.feed=null;
   if(s.report)delete s.report.review;
   clearTimeout(s.expiry);
   if(nacDialog.open && (s.pane==='sessions' || $('zoneBack')) && s.report){
-    nacPane('sessions');
+    if(s.watch)nacRender();
+    else nacPane('sessions');
     nacNotice('Review expired or capture ended. Refresh Devices for a new comparison.');
   }
 }
@@ -467,17 +556,23 @@ function pilotStatus(pilot,row){
     ready:'No signed identity for this sender.'
   };
   const aligned=row?.controller?.status==='matched';
+  const identityIssue=reason==='identity_unverified' && reviewReasons[row?.reason];
   const label=aligned?(row.comparison==='agree'?'Evidence aligned':'Policy differs'):'Review required';
   const count=pilot.sessions==null?'':pilot.matched+'/'+pilot.sessions+' roles confirmed'+
     (pilot.unmatchedSwitch?' · '+pilot.unmatchedSwitch+' unpaired on switch':'');
   return '<section id="pilotStatus" class="decision'+(aligned && row.comparison==='agree'?' good':'')+'">'+
     '<div class="cap">Controller pilot · '+esc(pilot.model)+' / '+esc(pilot.software)+'</div>'+
-    '<strong>'+label+'</strong><p>'+esc(why[reason]||'Check the switch evidence.')+'</p>'+
+    '<strong>'+label+'</strong><p>'+esc(identityIssue||why[reason]||'Check the switch evidence.')+'</p>'+
     '<div class="sub">'+esc(pilot.profile)+' v'+pilot.revision+(pilot.sequence?' · readback #'+pilot.sequence:'')+
     (count?'<br>'+count:'')+' · Read only · Hardware unverified</div></section>';
 }
 function nacSession(row){
   const s=nacState,r=s.report.review,el=$('nacDetail');
+  if(r?.status==='ready' && !row && s.watch?.selected){
+    el.innerHTML='<div class="cap">Session changed</div><h2>Previous session unavailable</h2>'+
+      '<p>The selected binding is no longer in the current evidence. Select a current session to inspect it.</p>';
+    return;
+  }
   if(!r || r.status!=='ready' || !row){
     el.innerHTML=pilotStatus(r?.pilot,row)+'<h2>Session review</h2><p>'+esc(r?reviewReasons[r.status]||'No current sessions or observations.':
       s.source.live?'Refresh an active Linux sensor with a private registry and a pinned RADIUS source.':
@@ -489,7 +584,7 @@ function nacSession(row){
   const loss=r.coverage,count=n=>n??'—';
   const status=training?'Training example':row.verified?'Source attested · EAP-TLS':'Binding needs review';
   const age=v=>v==null?'—':Math.max(0,r.now-v)+' s ago';
-  el.innerHTML='<div class="cap">'+status+'</div><h2>'+esc(nacAsset(row)?.name||d?.address||'Unknown device')+'</h2>'+
+  el.innerHTML='<div class="cap">'+status+'</div><h2>'+esc(nacAsset(row)?.name||d?.address||(row.session?'Session '+row.session:'Unknown device'))+'</h2>'+
     '<div class="sub">'+esc(r.nas)+' / '+esc(row.port||'—')+' / VLAN '+esc(row.segment)+' / '+esc(row.session||'No session')+'</div>'+
     pilotStatus(r.pilot,row)+
     '<div class="facts">'+facts(r.pilot?'RADIUS role':'Reported role',row.current)+
@@ -498,7 +593,8 @@ function nacSession(row){
     facts('Accounting update',age(row.updated))+facts('Last packet',age(row.lastSeen))+
     facts('Sensor / scope',loss.interface+' / '+loss.scope)+facts('Drops · capture / interface / queue',
       [loss.captureDrops,loss.interfaceDrops,loss.queueDrops].map(count).join(' / '))+'</div>'+
-    (r.pilot?'<p>'+esc(reviewReasons[row.reason]||'Review the evidence.')+'</p>':
+    (r.pilot?'<p>'+esc(row.controller?.reason==='identity_unverified'?'No proposal until the identity and attachment are verified.':
+      reviewReasons[row.reason]||'Review the evidence.')+'</p>':
       '<div class="decision'+(row.comparison==='agree'?' good':'')+'"><strong>'+
       (row.comparison==='agree'?'Roles agree':row.comparison==='differ'?'Roles differ':'Review required')+'</strong><p>'+
       esc(reviewReasons[row.reason]||'Review the evidence.')+'</p></div>')+

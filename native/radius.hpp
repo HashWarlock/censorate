@@ -1,6 +1,9 @@
 #pragma once
 #include "readback.hpp"
 #include "review.hpp"
+#ifdef __linux__
+#include "watch.hpp"
+#endif
 
 namespace app {
 // The operator pins an Ed25519 public key independently of the feed. A
@@ -11,6 +14,7 @@ class Radius {
 #ifdef __linux__
     SignedFeed source;
     Readback readback;
+    std::unique_ptr<SessionWatch> watch;
 #endif
     // A previous export is context only. The rollback high-water mark above
     // survives gaps even when this short comparison history is discarded.
@@ -58,22 +62,14 @@ class Radius {
 #ifdef __linux__
     // Match a pinned device certificate to exactly one active registration
     // at this site. Never return certificate material or the signed document.
-    static Json normalize(const Json& s,const Json& cfg,uint64_t when) {
+    static Json normalize(const Json& s,const Json& cfg,uint64_t when,bool v2) {
         using namespace nac;
-        shape(s,{"Acct-Session-Id","NAS-Port-Id","Calling-Station-Id","Tunnel-Private-Group-Id",
-             "Acct-Status-Type","Filter-Id","EAP-Type","Cert-Verified","Cert-SHA256",
-             "Managed","Start-Time","Event-Timestamp","Expires-At"});
-        for(auto k:{"Acct-Session-Id","NAS-Port-Id","Filter-Id"})require(label(s.at(k)));
+        validateRadiusRow(s,when,v2);
         string id=s.at("Acct-Session-Id"),port=s.at("NAS-Port-Id"),sender=s.at("Calling-Station-Id");
         string vlan=s.at("Tunnel-Private-Group-Id"),state=s.at("Acct-Status-Type");
-        require(mac(sender) && (state=="Start" || state=="Interim-Update" || state=="Stop"));
-        require(SignedFeed::segment(vlan));
-        require(s.at("Managed").is_boolean() && s.at("Cert-Verified").is_boolean() && label(s.at("EAP-Type")));
         const auto& cert=s.at("Cert-SHA256");
-        require(cert.is_null() || hex64(cert));
-        auto start=SignedFeed::num(s.at("Start-Time")),updated=SignedFeed::num(s.at("Event-Timestamp")),expires=SignedFeed::num(s.at("Expires-At"));
-        require(start<=updated && updated<=when && expires>start);
-        string binding="unverified_auth";
+        auto start=s.at("Start-Time"),updated=s.at("Event-Timestamp"),expires=s.at("Expires-At");
+        string binding=v2 && s.at("Auth-Status")=="revoked"?"certificate_revoked":"unverified_auth";
         Json asset=nullptr;
         if(s.at("EAP-Type")=="TLS" && s.at("Cert-Verified")==true && !cert.is_null()) {
             binding="certificate_unknown";
@@ -97,12 +93,19 @@ class Radius {
 #endif
 public:
     void forget() {lastRoles=nullptr;changes=nullptr;}
+    void resetCapture() {
+        forget();
+#ifdef __linux__
+        if(watch)*watch=SessionWatch{};
+#endif
+    }
     void configure(const string& file,const string& issuer,const PilotOptions& pilot) {
         pilot.validate(file,issuer);
         if(file.empty() && issuer.empty())return;
 #ifdef __linux__
         source.configure(file,issuer);
         readback.configure(pilot);
+        if(pilot.watch)watch=std::make_unique<SessionWatch>();
         configured=true;
 #else
         throw Error("Live RADIUS review requires Linux.");
@@ -126,7 +129,7 @@ public:
             Json rows=Json::array();
             std::map<string, unsigned> fingerprints;
             for(const auto& s:doc.at("sessions")) {
-                rows.push_back(normalize(s,cfg,when));
+                rows.push_back(normalize(s,cfg,when,doc.at("schema")=="censorate.radius.v2"));
                 if(s.at("Acct-Status-Type")!="Stop" && s.at("Expires-At")>now &&
                    s.at("Cert-Verified")==true && s.at("EAP-Type")=="TLS" && !s.at("Cert-SHA256").is_null())
                     ++fingerprints[s.at("Cert-SHA256")];
@@ -138,14 +141,15 @@ public:
                 if(!cert.is_null() && fingerprints[cert]>1) rows[i]["binding"]="session_conflict";
             }
             return rows;
-        });
+        },"censorate.radius.v2");
         result.update(data);
+        readback.attach(result,cfg.at("site"),device,now);
+        if(watch)watch->sample(result,cfg);
         if(result.at("status")=="ready") {
             const uint64_t next=result.at("sequence");
             changesSince(result.at("sessions"),cfg,result,next,result.at("nas"),now);
             sequence=next;
         } else forget();
-        readback.attach(result,cfg.at("site"),device,now);
         return result;
     }
 #endif

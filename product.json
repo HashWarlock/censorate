@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T21:44:43.812Z",
+    "lastGenerated": "2026-12-29T22:26:33.224Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:46baa24d20f8060dc43d8c0643828eddd8f09cb6d7efad23bd5f6e864c831268"
+    "digest": "sha256:3d26f2c2982acb4a3c6ce4e6525c282738be3f41449f520f6b45b8499bab508a"
   },
   "identity": {
     "name": "Censorate",
@@ -101,7 +101,7 @@
       "name": "Session review",
       "kind": "Linux verifier and shared comparison library",
       "language": "C++23",
-      "description": "Verify signed accounting and independent switch readback. Correlate the attachment with packet evidence, asset enrolment, the approved controller profile and local policy.",
+      "description": "Publish and verify signed accounting and independent switch readback. Monitor session changes from separately collected snapshots. Correlate the attachment with packet evidence, asset enrolment, the approved controller profile and local policy.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -170,6 +170,7 @@
       "docs/nac.md",
       "docs/identity.md",
       "docs/pilot.md",
+      "docs/exporters.md",
       "docs/admission.md",
       "docs/controllers.md",
       "docs/controller-v1.json",
@@ -242,7 +243,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 25,
+    "count": 26,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -351,13 +352,13 @@
       "name": "Controller readback",
       "description": "Signed switch session bindings, observed hardware labels, effective role values and the reviewed inventory digest for one sensor.",
       "classification": "Sensitive metadata",
-      "retention": "Up to 128 active rows per private export. The operator controls file retention. The host keeps a per-process sequence and displays a point-in-time review."
+      "retention": "Up to 128 active rows per private export. The operator controls file retention. The host keeps a per-process sequence and a current comparison. Watch history contains no switch-only identifiers."
     },
     {
       "name": "Signed sessions",
       "description": "Site-scoped session observations, certificate fingerprints, switch ports and reported roles from a pinned RADIUS exporter.",
       "classification": "Sensitive metadata",
-      "retention": "At most 128 rows per signed file. The operator controls file retention. Sequence history lives in memory until exit. Keep the latest eligible roles and the current transition in memory for one active capture. Discard on a failed read or a scope change."
+      "retention": "At most 128 rows per signed file. The operator controls file retention. Sequence history lives in memory until exit. Keep the latest eligible roles and the current transition in memory for one active capture. Discard role comparisons on a failed read or scope change. Optional watch holds up to 32 changes for five minutes and at most 512 binding records per active capture scope."
     },
     {
       "name": "Admission audit",

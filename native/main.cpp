@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.14.1\n"
+    "Censorate 0.14.2\n"
     "  censorate controllers segmentation DIR       Verify a service lab report and capture\n"
     "  censorate mcp --segmentation DIR             Review applications, controller and packets\n"
     "  censorate controllers recovery FILE          Review a lab recovery journal offline\n"
@@ -26,7 +26,7 @@ static constexpr char usage[] =
 #ifdef __linux__
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
     "  ui or mcp --registry FILE --radius FILE --issuer HEX   Read signed RADIUS sessions (Linux)\n"
-    "      [--controller PROFILE --target TARGET --readback FILE --readback-issuer HEX]\n"
+    "      [--controller PROFILE --target TARGET --readback FILE --readback-issuer HEX [--watch]]\n"
     "  censorate doctor                  Check local files and permissions offline\n"
 #endif
     "  censorate interfaces              List local adapters\n"
@@ -199,13 +199,15 @@ int main(int argc,char** argv) {
         else if (mode=="ui") {
             string registry,radius,issuer;
             PilotOptions pilot;
-            for(int i=2;i<argc;i+=2) {
+            for(int i=2;i<argc;) {
+                if(string_view(argv[i])=="--watch" && !pilot.watch){pilot.watch=true;++i;continue;}
                 if(i+1>=argc || !*argv[i+1])throw Error(usage);
                 string flag=argv[i];
                 if(flag=="--registry" && registry.empty()) registry=argv[i+1];
                 else if(flag=="--radius" && radius.empty()) radius=argv[i+1];
                 else if(flag=="--issuer" && issuer.empty()) issuer=argv[i+1];
                 else if(!pilot.option(flag,argv[i+1]))throw Error(usage);
+                i+=2;
             }
             if(registry.empty())throw Error("Use --registry FILE for session review.");
             ui(registry,radius,issuer,pilot);
@@ -240,6 +242,9 @@ int main(int argc,char** argv) {
             unsigned seconds=0;
             for (int i=2;i<argc;++i) {
                 string flag=argv[i];
+#ifdef __linux__
+                if (flag=="--watch" && mode=="mcp" && !pilot.watch) {pilot.watch=true;continue;}
+#endif
                 if (flag=="--keep-failures" && mode=="mcp" && !keep) {keep=true;continue;}
                 if (flag=="--progress" && mode=="profile" && !progress) {progress=true;continue;}
                 if (++i>=argc || !*argv[i]) throw Error(usage);

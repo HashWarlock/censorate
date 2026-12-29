@@ -1,11 +1,11 @@
 # Censorate network access roadmap
 
-## Where 0.14.1 stands
+## Where 0.14.2 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
 | Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
-| Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
+| Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. Reference exporters and watch mode track changes between reviews. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The private lab covers admission, quarantine, restart, restoration and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
 
 ## Delivery plan
@@ -13,8 +13,8 @@
 | Milestone | Outcome | Evidence required to advance |
 | --- | --- | --- |
 | **0.14.1 · Implemented in cloud** | [Read-only controller reconciliation](pilot.md) in the TUI and MCP | Compare signed fixtures with virtual switch records. Withhold proposals for unresolved sessions. |
-| **0.14.2 · Next** | Reference exporter and continuous observation of identity changes | Reconcile authentication and accounting with a separate readback. Test renewal, revocation, loss, stale data and device movement across refreshes. |
-| **0.14.3** | Separate native controller adapter and approval workflow in the isolated lab | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
+| **0.14.2 · Implemented in cloud** | [Reference exporters and continuous observation of identity changes](exporters.md) | Reconcile authentication and accounting with a separate readback. Test renewal, revocation, loss, stale data and device movement across refreshes. |
+| **0.14.3 · Next** | Separate native controller adapter and approval workflow in the isolated lab | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
 | **0.14.4** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
 | **0.15** | Continuous endpoint intelligence | Track an endpoint across address changes and reauthentication. Show why trust changed and expire uncertain recommendations. |
 | **0.16** | Supervised policy enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |

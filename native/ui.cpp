@@ -320,7 +320,7 @@ void ui(const string& registry,const string& radius,const string& issuer,const P
                 filter(scope, port);
                 const auto& [name,label] = found->second;
                 active = std::make_shared<Capture>(name, scope, port);
-                sessions.forget();
+                sessions.resetCapture();
                 sensor=name;scopeName=scope;
                 reply(res, 200, {{"session",active->session},{"name",label}});
             } else if (!active || !matches(req,"X-Censorate-Session",active->session)) {
@@ -353,11 +353,24 @@ void ui(const string& registry,const string& radius,const string& issuer,const P
     std::signal(SIGINT, interrupt);
     std::signal(SIGTERM, interrupt);
     std::jthread monitor([&](std::stop_token stop) {
+#ifdef __linux__
+        auto next=Clock::now();
+#endif
         while (!stop.stop_requested()) {
             std::this_thread::sleep_for(200ms);
             if (interrupted && server.is_running()) { server.stop(); return; }
             std::lock_guard guard(mutex);
             if (active && active->expired()) { active->stop(); active.reset(); }
+#ifdef __linux__
+            if(pilot.watch && active && Clock::now()>=next) {
+                next=Clock::now()+1s;
+                try {
+                    if(configuration(registry,false,true)==workspace)
+                        active->review(sessions,workspace,sensor,scopeName);
+                    else sessions.forget();
+                } catch(const std::exception&) { sessions.forget(); }
+            }
+#endif
         }
     });
     std::cout << "Open this private link on this computer. Ctrl+C closes the viewer.\n"

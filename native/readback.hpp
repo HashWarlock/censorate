@@ -10,25 +10,6 @@ class Readback {
     PilotOptions options;
     Json baseline;
 
-    static Json normalize(const Json& doc,uint64_t when) {
-        using namespace nac;
-        shape(doc,{"schema","sequence","issued","site","interface","NAS-Identifier",
-                   "target","targetSha256","sessions"});
-        const auto& target=doc.at("target");
-        shape(target,{"subtype","vendor","model","software"});
-        require(hex64(doc.at("targetSha256")));
-        auto rows=doc.at("sessions");
-        for(const auto& row:rows) {
-            shape(row,{"id","port","mac","segment","start","roleValue"});
-            require(label(row.at("id")) && label(row.at("port")) && mac(row.at("mac")));
-            require(SignedFeed::segment(row.at("segment")) && SignedFeed::num(row.at("start"))<=when);
-            const string value=row.at("roleValue");
-            require(!value.empty() && value.size()<=63 &&
-                    value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")==string::npos);
-        }
-        return rows;
-    }
-
 public:
     void configure(const PilotOptions& pilot) {
         if(!pilot.enabled())return;
@@ -68,7 +49,7 @@ public:
         }
         bool targetMatches=false;
         auto state=source.read(now,site,device,"censorate.readback.v1",[&](const Json& doc,uint64_t when) {
-            auto rows=normalize(doc,when);
+            auto rows=validateReadback(doc,when);
             targetMatches=doc.at("target")==profile.at("target") &&
                           doc.at("targetSha256")==baseline.at("targetSha256");
             return rows;

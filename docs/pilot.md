@@ -1,8 +1,8 @@
-# Read-only controller pilot · 0.14.1
+# Read-only controller pilot · 0.14.2
 
 **Question** · Does the switch report the same role as RADIUS for the endpoint that sent this packet? Does the local rule agree?
 
-On Linux, **Devices → Sessions** and the MCP tool `identity_review` compare the same evidence on demand. Censorate reads two independently signed files. The site supplies both exporters. No switch login, API credentials, controller command or approval is accepted. An aligned result describes a snapshot. It cannot establish service reachability, device health or permission to change access.
+On Linux, **Devices → Sessions** and the MCP tool `identity_review` compare the same evidence. The site supplies trusted source snapshots. Use the [reference exporters and watch mode](exporters.md) or compatible, independently signed files. No switch login, API credentials, controller command or approval is accepted. An aligned result describes a snapshot. It cannot establish service reachability, device health or permission to change access.
 
 ## Start a review
 
@@ -19,7 +19,7 @@ On Linux, **Devices → Sessions** and the MCP tool `identity_review` compare th
   --readback "$READBACK" --readback-issuer "$SWITCH_PIN"
 ```
 
-Use `./build/censorate` in a source checkout. Select the authorised interface, start capture and choose **Devices → Sessions → Refresh**. Inspect the reported roles, update times, sensor coverage and cited frame. The viewer clears the comparison at the earliest evidence deadline. A refresh after an error must revalidate both sources.
+Add `--watch` to either reviewer command to sample both sources while capture runs. Without that option reviews are on demand. Use `./build/censorate` in a source checkout. Select the authorised interface, start capture and choose **Devices → Sessions → Refresh**. Inspect the reported roles, update times, sensor coverage and cited frame. The viewer clears the comparison at the earliest evidence deadline. A refresh after an error must revalidate both sources.
 
 ```sh
 ./bin/censorate mcp --live "$SENSOR" --registry "$REGISTRY" \
@@ -80,6 +80,6 @@ Use the [signed RADIUS envelope](identity.md#signed-radius-export-contract) with
 
 ## Repeat the cloud checks
 
-Run `make pilot-test` with the Linux test dependencies for isolated signed fixtures, native MCP and Chromium. Run `make pilot-lab` to rebuild the [three private switch scenarios](controllers.md) and inspect `build/pilot-review.json`. Tests replay selected lab frames through a fixture helper, rebase timestamps and generate ephemeral keys and synthetic identity. The report compares the last acknowledged RADIUS role against sampled OpenFlow actions. A missing acknowledgement can leave them different.
+Run `make pilot-test` with the Linux test dependencies for isolated signed fixtures, native MCP and Chromium. Run `make pilot-lab` to rebuild the [three private switch scenarios](controllers.md) and inspect `build/pilot-review.json`. Tests replay selected lab frames through a fixture helper, rebase timestamps and generate ephemeral keys and synthetic identity. The Linux reference publishers sign the synthetic AAA collections and switch projections separately. The report compares the last acknowledged RADIUS role against sampled OpenFlow actions. A missing acknowledgement can leave them different.
 
 These checks never use a physical interface. The [hardware checklist](roadmap.md#hardware-checklist-for-0144) remains open.

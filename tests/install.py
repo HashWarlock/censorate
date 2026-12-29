@@ -30,7 +30,7 @@ def check_package(work,with_device):
             assert path.stat().st_mode&0o7777==(0o755 if name.startswith('bin/') else 0o644)
             assert not path.is_symlink()
     assert {p for p in (work/'usr').rglob('*') if not p.is_dir()}=={app,*(base/s for s in contents)}
-    assert {p.name for p in (base/'bin').iterdir()}=={'analyze','censorate','censorate-capture'}
+    assert {p.name for p in (base/'bin').iterdir()}=={'analyze','censorate','censorate-capture','censorate-export'}
     assert all(file.suffix in {'.list','.md5sums'} for file in (work/'var/lib/dpkg/info').glob('censorate.*'))
     env={**os.environ,'PATH':'/no-programs'}
     def doctor(status):

@@ -76,6 +76,7 @@ public:
 
 struct PilotOptions {
     string profile,target,readback,issuer;
+    bool watch=false;
     bool enabled() const { return !readback.empty(); }
     bool option(const string& flag,const string& value) {
         if(flag=="--controller" && profile.empty())profile=value;
@@ -86,7 +87,7 @@ struct PilotOptions {
         return true;
     }
     void validate(const string& radius,const string& pin) const {
-        if(profile.empty() && target.empty() && readback.empty() && issuer.empty())return;
+        if(!watch && profile.empty() && target.empty() && readback.empty() && issuer.empty())return;
         if(profile.empty() || target.empty() || readback.empty() || issuer.empty() ||
            radius.empty() || pin.empty() || issuer==pin || radius==readback)
             throw Error("Use --controller PROFILE --target TARGET --readback FILE --readback-issuer HEX with a separate signed RADIUS source and distinct issuer.");

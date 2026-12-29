@@ -233,6 +233,13 @@ dialog::backdrop{background:#03080cbd}
 #nacStorage,.nacEnd,#nac .sub{color:#95b0bd;font-size:12px}
 .nacGrid{display:grid;grid-template-columns:32% 1fr;border:1px solid var(--line);background:#0e191f}
 .nacSide{border-right:1px solid var(--line);min-width:0;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+#watchLog{border-top:1px solid var(--line);padding-top:13px;min-width:0}
+#watchLog ol{padding:0;margin:8px 0 0;list-style:none;max-height:194px;overflow:auto}
+#watchLog li{padding:7px 0;border-top:1px solid #24353d;overflow-wrap:anywhere}
+#watchLog li b{font-weight:500;display:block;font-size:13px;color:#dce8ed}
+#watchLog li b.yes{color:var(--green)}#watchLog li b.warn{color:var(--gold)}
+#watchLog .sub{display:block;margin-top:4px}
+@media(max-width:720px){#watchLog ol{max-height:100px}}
 #nacStory{font:14px/1.5 system-ui,sans-serif;color:#bed2dd;background:#152631;padding:12px}
 #nacStory b{font:700 12px var(--mono);letter-spacing:1px;color:#80c8e5}
 #nacHeading,#nac .cap{font-weight:bold;letter-spacing:1px;color:#83bfd7;font-size:12px;text-transform:uppercase}
@@ -450,6 +457,7 @@ dialog::backdrop{background:#03080cbd}
       <div class="nacSide"><div id="nacHeading"></div>
       <input id="nacSearch" aria-label="Search inventory" placeholder="Filter devices or addresses" type="search" autocomplete="off">
       <div id="nacList"></div>
+      <section id="watchLog" aria-label="Recent source changes" hidden></section>
       <div id="nacStory" hidden><b>PRINTER LAB</b><br>PR-01 moved to .41. A guest now uses .10. Try a device certificate for PR-01, then compare the guest.</div>
       <button id="nacAdd">+ Register device</button></div>
       <div id="nacDetail"></div>

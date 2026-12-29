@@ -38,6 +38,10 @@
 *.radius.json
 *.readback
 *.readback.json
+*.auth.json
+*.accounting.json
+*.switch.json
+.publish-*
 !/sample/printer.nac.json
 !/sample/streams.pcap
 !/sample/events.jsonl

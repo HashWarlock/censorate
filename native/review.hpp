@@ -4,6 +4,27 @@
 // Shared by the WASI viewer and native MCP. Only the Linux launcher's
 // authenticated source supplies live records. No simulation input is read.
 namespace nac {
+// Check a reported attachment and role. A match alone never verifies identity.
+inline string readbackReason(const Json& summary,const Json& observed,const Json& s,
+                             size_t* bound=nullptr,Json* role=nullptr) {
+    const Json* found=nullptr;
+    for(const auto& candidate:observed) {
+        if(candidate.at("id")!=s.at("id") && candidate.at("port")!=s.at("port") &&
+           candidate.at("mac")!=s.at("mac"))continue;
+        if(found)return "switch_conflict";
+        found=&candidate;
+    }
+    if(!found)return "switch_missing";
+    for(auto key:{"id","port","mac","segment","start"})
+        if(found->at(key)!=s.at(key))return "attachment_mismatch";
+    if(bound)++*bound;
+    if(summary.at("issued")<s.at("updated"))return "before_accounting";
+    if(found->at("role").is_null())return "unmapped_role";
+    if(role)*role=found->at("role");
+    if(found->at("role")!=s.at("role"))return "role_mismatch";
+    return "role_confirmed";
+}
+
 // Reconcile the effective switch role only after the existing identity checks.
 // The identity verdict and the local policy are distinct from the switch state.
 inline void reconcile(Json& out,const Json& feed) {
@@ -21,21 +42,8 @@ inline void reconcile(Json& out,const Json& feed) {
         auto reason=[&]()->string {
             if(!available)return summary.at("readback");
             if(!row.at("verified").get<bool>())return "identity_unverified";
-            const Json* found=nullptr;
-            for(const auto& candidate:observed) {
-                if(candidate.at("id")!=s.at("id") && candidate.at("port")!=s.at("port") &&
-                   candidate.at("mac")!=s.at("mac"))continue;
-                if(found)return "switch_conflict";
-                found=&candidate;
-            }
-            if(!found)return "switch_missing";
-            for(auto key:{"id","port","mac","segment","start"})
-                if(found->at(key)!=s.at(key))return "attachment_mismatch";
-            ++bound;
-            if(summary.at("issued")<s.at("updated"))return "before_accounting";
-            if(found->at("role").is_null())return "unmapped_role";
-            check["role"]=found->at("role");
-            if(found->at("role")!=s.at("role"))return "role_mismatch";
+            auto match=readbackReason(summary,observed,s,&bound,&check["role"]);
+            if(match!="role_confirmed")return match;
             if(row.at("proposed").is_null())return "policy_unresolved";
             const auto& pair=feed.at("readback");
             if((s.at("role")!=pair.at("prior") && s.at("role")!=pair.at("requested")) ||

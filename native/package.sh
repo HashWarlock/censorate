@@ -23,7 +23,8 @@ install -Dm644 -t "$app/sample" sample/traffic.pcap sample/streams.pcap sample/p
 install -Dm644 -t "$app/docs" docs/controllers.md docs/pilot.md docs/recovery.md docs/segmentation.md docs/controller-v1.json docs/nac.md docs/identity.md docs/admission.md docs/roadmap.md docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md docs/failures.md
 install -m644 native/README.md native/NOTICE "$app"
 if [ "$src" = build ]; then
-    install -Dm644 -t "$app/docs" docs/linux.md
+    install -Dm644 -t "$app/docs" docs/linux.md docs/exporters.md
+    install -Dm755 -t "$app/bin" "$src/censorate-export"
 fi
 if [ "$src" != build ]; then
     zigbin=$(command -v "${ZIG:-zig}")

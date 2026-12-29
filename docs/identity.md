@@ -1,4 +1,4 @@
-# Device identity review · Censorate 0.14.1
+# Device identity review · Censorate 0.14.2
 
 ## Start with the two identity labs
 
@@ -10,7 +10,7 @@ Open **Devices → Try printer lab → Sessions**. PR-01 has a reported Onboardi
 
 1. Select one site, one wired switch and one authorized Ethernet sensor. Keep the source clock and the sensor clock synchronized. Use a dedicated issuer for this site and sensor. Choose the capture scope deliberately. VLAN tags can be stripped on the way to the sensor.
 2. In **Devices → Registry**, enter the device's site, MAC, owner and group. Enter its SHA-256 certificate fingerprint from an independent enrolment record. Accept 64 hexadecimal digits or a colon-separated fingerprint in the form. Use **Policies** to set one matching rule. For a managed rule, require validated posture from the upstream system.
-3. Have the existing authentication system export a complete, signed view of current sessions to a local private file. See the format below. The site must supply a trusted exporter or adapt its own authenticated RADIUS accounting pipeline. The Linux host reads this file on demand. It does not listen for RADIUS packets or implement an EAP authenticator.
+3. Have the existing authentication system export a complete, signed view of current sessions to a local private file. See the format below. Use the [reference publisher](exporters.md) with validated source snapshots or adapt your existing trusted exporter. The Linux host supports on-demand reads and optional continuous observation with independent switch readback. It does not listen for RADIUS packets or implement an EAP authenticator.
 4. Pin the exporter's **public** Ed25519 key through a separate trusted channel. Set `ISSUER_HEX` to the raw 32-byte public key encoded as 64 lowercase hexadecimal digits. Keep the signing key exclusively at the exporter. Never pass passwords, shared secrets, private keys or controller credentials to Censorate.
 5. Select the registry and export paths at launch. The registry and signed file must be private regular files owned by your user, with one link and no group or other permissions. Use mode 0600, a protected directory and atomic file replacement. The viewer creates a missing registry. The MCP server opens an existing registry.
 
@@ -19,7 +19,7 @@ Open **Devices → Try printer lab → Sessions**. PR-01 has a reported Onboardi
   --radius "$HOME/pilot.radius" --issuer "$ISSUER_HEX"
 ```
 
-Choose the authorized interface, start capture and open **Devices → Sessions**. Use **Refresh** to reread the source, registry, counters and current packet window. The view is a point-in-time comparison. It expires at the earliest relevant deadline. Opening a PCAP, stopping capture or switching to a lab removes access to live evidence.
+Choose the authorized interface, start capture and open **Devices → Sessions**. Use **Refresh** to reread the source, registry, counters and current packet window. Without `--watch`, the view is a point-in-time comparison. It expires at the earliest relevant deadline. Opening a PCAP, stopping capture or switching to a lab removes access to live evidence.
 
 For an independent agent session, use this launch command. Replace `enp1s0` with the exact local interface name.
 
@@ -39,6 +39,8 @@ During a live review the Linux host compares the last two distinct signed export
 The site, capture interface, scope, policy version, switch, port, VLAN, enrolled asset, MAC, session ID and start time must match. Both exported rows must be active, unique and recent. The update time must advance. A failed feed read, reported loss or a different scope breaks continuity. Only the current comparison has a packet citation. Role history stays in memory and is never a substitute for a fresh session. Missed updates, service access and the actor behind a change are unknown. Verify the outcome independently. To practise safely use the [admission lab](admission.md).
 
 ## Signed RADIUS export contract
+
+The original v1 contract remains supported. The [reference exporter](exporters.md) publishes v2, which also includes `Auth-Status` in each row. A `verified` row requires a verified TLS certificate with a fingerprint. Both `revoked` and `unknown` require false verification, false management and a null fingerprint. A revoked row cannot produce an access recommendation.
 
 Use a dedicated Ed25519 key. The file contains 128 lowercase hexadecimal characters encoding the 64-byte signature, one LF byte, then the exact signed UTF-8 JSON bytes. The signature covers the full payload including any trailing newline. JSON reformatting requires a new signature. Each publish replaces the entire previous set, including when all devices disconnect. Publish a new, increasing sequence before 30 seconds have elapsed.
 

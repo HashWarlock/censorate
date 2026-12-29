@@ -62,6 +62,8 @@ The [signed session decision](decisions/ADR-0015-signed-sessions.md) keeps the i
 
 The [readback decision](decisions/ADR-0025-controller-readback.md) adds a separately pinned, operator-selected [switch export](pilot.md). Each `SignedFeed` tracks its own high-water mark. `Readback` rechecks both file digests and normalises switch role values. `reconcile` in the shared comparison matches signed rows to the verified identities before MCP pagination. Unmatched switch identities stay out of MCP. The viewer expires a comparison when either signed publication ages out.
 
+The [watch decision](decisions/ADR-0026-session-watch.md) keeps the signing process in `native/export.cpp` separate from the reviewer. It correlates matching AAA collections or checks independent switch inventory. The host can sample both signed files while capture runs. `SessionWatch` preserves bounded source transitions and blocks revoked or moved bindings. The existing WASI and MCP comparison evaluates fresh packets on each review. The viewer refreshes only the Sessions pane.
+
 The access simulator groups recent DNS name errors by the initiating sender, using the decoder’s response links and times. Packet citations let the operator check the evidence. The quarantine preview describes a fixed plan. There is no controller connection or enforcement path.
 
 ## Admission exercise
