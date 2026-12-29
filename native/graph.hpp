@@ -159,6 +159,7 @@ public:
     }
     // Set once, before serving a file-backed session. Live windows never use it.
     void snapshot_info(Json info) { investigation=std::move(info); }
+    bool running() { std::lock_guard guard(mutex); return status=="live"; }
     void state(string value) {
         std::lock_guard guard(mutex);
         status = std::move(value);

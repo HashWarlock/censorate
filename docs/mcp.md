@@ -75,6 +75,10 @@ Try the [three-frame printer lab](nac.md). Start `./bin/censorate mcp --pcap sam
 - `policy_simulate` takes the exact `id`, the matching `asset` and optional `proof` and `current` role. The proof can be `none`, `certificate`, `managed`, `expired` or `conflict`. A preview uses an assumed current role of `Onboarding` by default. The result contains one item, `simulationOnly: true` and `enforced: false`. Recheck its `inputs`, `decision.reason`, `proposed` and `rule`. No state changes.
 - `./bin/censorate mcp --decision /absolute/review.decision.json` exposes only `decision_get` with empty arguments. This checks the reported classification against redacted facts and opens no capture. It cannot verify the physical device or the authenticity of an export. It excludes free-form roles, service names, MAC and IP addresses.
 
+## Review a live device session
+
+On Linux launch `mcp --live` with an authorized interface, a registry, a signed RADIUS export and the pinned issuer as described in [device identity review](identity.md). Use `device_list` to inspect a sender’s recent DNS name errors. Follow packet citations with `memory_get`. Call `identity_review` with `{}` to compare retained observations and the reported role against local policy. Check freshness, source health, packet loss and conflicts before relying on a match. A matching role says nothing about endpoint health. This tool cannot accept a caller’s proof, change a role or initiate a capture.
+
 ## Review a viewer pin
 
 In the viewer press **P** and choose **Save redacted**. Set the MCP client's `args` to `["mcp","--snapshot","/absolute/path/to/saved.censorate.json"]`. The operator selects the source before startup. The read-only tools do not accept a path, device or capture filter.

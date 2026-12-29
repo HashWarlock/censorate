@@ -257,7 +257,7 @@
     },
     {
       "name": "device_list",
-      "description": "List passive Ethernet sender observations in the retained capture and candidate registration IDs. IP addresses can be routed. Identity is unverified. Use lastFrame with memory_get as packet:N.",
+      "description": "List passive Ethernet sender observations in the retained capture and candidate registration IDs. IP addresses can be routed. Identity is unverified. An optional DNS burst alert cites paired query and response frames for review. Use lastFrame with memory_get as packet:N.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -328,6 +328,33 @@
       "inputSchema": {
         "type": "object",
         "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "identity_review",
+      "description": "Compare signed RADIUS session roles with the current registry and retained live evidence. Linux live source with a pinned issuer only. Review-only, never changes access. No caller-supplied identity or proof.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
         "required": [],
         "additionalProperties": false
       },

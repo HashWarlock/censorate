@@ -122,6 +122,7 @@ function finish(s,error){
     const rotated=!s.following && current.id<s.packets[0].id;
     if(s.packets.at(-1).id!==rows.at(-1).id)update(s,true);
     delete capture.stream;
+    nacInvalidate();
     capture.format='STOPPED';
     $('mark').textContent='[STOPPED]';
     if(rotated && !error)notify('The held packet rotated out of the live window. Showing the retained packets.');
@@ -172,6 +173,8 @@ async function begin(){
     worker.onmessage=({data})=>{
       if(s!==active)return;
       if(data.stats)s.stats=data.stats;
+      if(nacState.feed?.mode==='radius' && !nacState.feed.coverage.loss &&
+         (data.dropped || data.stats?.captureDrops || data.stats?.interfaceDrops))nacInvalidate();
       if(data.heartbeat){s.dropped=data.dropped;counters(s);return}
       if(data.rows)ingest(s,data);
       else if(data.done || data.error){

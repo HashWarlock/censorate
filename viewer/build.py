@@ -29,6 +29,7 @@ def render(pcap, events):
     source = source.replace('/* WORKER */', (base/'decode.js').read_text(encoding='utf-8'))
     source = source.replace('/* WASM */', base64.b64encode((base/'analyze.wasm').read_bytes()).decode('ascii'))
     source = source.replace('/* NAC_WASM */', base64.b64encode((base/'nac.wasm').read_bytes()).decode('ascii'))
+    source = source.replace('/* QUARANTINE_LAB */', base64.b64encode((base.parent/'sample/quarantine.pcap').read_bytes()).decode('ascii'))
     source = source.replace('/* NAC_LAB */', base64.b64encode((base.parent/'sample/printer.pcap').read_bytes()).decode('ascii'))
     pack = json.dumps(dict(name=pcap.name, rows=rows), separators=(',', ':')).replace('<', '\\u003c')
     return source.replace('/* DATA */', pack)

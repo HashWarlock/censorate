@@ -1,8 +1,10 @@
 # Build and test Censorate
 
-Use x86-64 Linux, GCC 14+, the static C++ development libraries, Git, Make, curl, tar, xz, the nlohmann JSON headers (3.11.3 tested) and libpcap development files (1.10.5 tested). On Debian 13, the packages include `g++`, `git`, `make`, `curl`, `xz-utils`, `nlohmann-json3-dev` and `libpcap-dev`. Packaging uses `zip` and `unzip`. Python and Wireshark are absent from the native build and package. Development tests use Python 3.10+.
+Use x86-64 Linux, GCC 14+, the static C++ development libraries, Git, Make, curl, tar, xz, the nlohmann JSON headers (3.11.3 tested) and libpcap development files (1.10.5 tested). On Debian 13, the packages include `g++`, `git`, `make`, `curl`, `xz-utils`, `nlohmann-json3-dev`, `libpcap-dev` and `libssl-dev`. Packaging uses `zip` and `unzip`. Python and Wireshark are absent from the native build and package. Development tests use Python 3.10+.
 
 `make native` builds the FTLC provider, native analyzer, C++ host and capture helper. The first build retrieves a pinned cpp-httplib source archive from Debian and checks its SHA-256 before extracting the header. For offline builds, put `cpp-httplib_0.72.0+ds.orig.tar.xz` in `build/deps/` first. See [the pin](../native/http.sh) and [third-party notices](../native/NOTICE). The decoder-only target `make` needs just the compiler tools, Git, Make and the pinned FTLC checkout.
+
+On Linux the host uses OpenSSL 3 libcrypto to verify signed accounting exports. `make nac-test` uses the `openssl` CLI to generate an ephemeral issuer for isolated tests. The browser labs and cross-compiled previews do not require that CLI.
 
 ## Build the FTLC plugin
 
@@ -179,7 +181,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.10.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.11.0~beta1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.

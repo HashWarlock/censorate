@@ -1,6 +1,12 @@
-# Network access preview · 0.10 beta 1
+# Network access preview · 0.11 beta 1
 
-Censorate discovers senders from observed packets, connects them to operator registrations and previews a role. Registration is a candidate match. Every access session in this release is hypothetical, including during live capture. There is no controller, credential validation, network probe or enforcement operation.
+Censorate discovers senders from observed packets, connects them to operator registrations and previews a role. Registration is a candidate match. The policy simulator uses hypothetical proof. **Sessions** also supports [read-only review of a signed RADIUS export](identity.md) on Linux. Censorate never changes network access.
+
+## Investigate WS-14
+
+Open **Devices → Quarantine lab → Inspect burst**. The workstation received six DNS name errors in eleven seconds. Follow a packet citation to inspect the query and the corresponding NXDOMAIN response. A broken application can produce the same pattern.
+
+Choose **Check session**. Confirm the workstation, port and current role in this synthetic feed. An approved role can coexist with suspicious behaviour. Choose **Inspect DNS alert → Preview quarantine** to see what a restricted zone would allow and deny. Review the release criteria before restoring access through your own controller. See [the investigation guide](identity.md#investigate-a-dns-alert) for limitations. The lab uses its own registry and never writes to the production inventory.
 
 ## Try the printer lab
 
@@ -15,7 +21,7 @@ Open **Devices** or press **D**, then **Try printer lab**. The embedded, synthet
 
 ## Work with your inventory
 
-The standalone HTML and ordinary `ui` keep registrations and rules in this tab. Use **Save registry** to download a sensitive `.nac.json` file and **Import registry** to restore it. Import replaces the inventory and policies after validation and confirmation. Keep downloads in a private location. They contain MACs, names, sites, owner details and rule labels. No observations, session proofs or credentials are saved with them.
+The standalone HTML and ordinary `ui` keep registrations and rules in this tab. Use **Save registry** to download a sensitive `.nac.json` file and **Import registry** to restore it. Import replaces the inventory and policies after validation and confirmation. Keep downloads in a private location. They contain MACs, names, sites, owner details, optional certificate fingerprints and rule labels. No observations, session proofs or credentials are saved with them.
 
 On Linux, choose a private file in your own directory to persist edits across restarts. Run from the extracted directory as your normal account.
 

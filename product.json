@@ -2,23 +2,23 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T00:13:20.096Z",
+    "lastGenerated": "2026-12-29T01:06:28.595Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/cc98f0da2cf7b166fa86f9a00ac3aade85117304"
     ],
-    "digest": "sha256:caeacda26d221c0d14e1cd5fcb14e58c527dbeaee8128e6eb90f89e5a07e3a0c"
+    "digest": "sha256:adf755d7f151c0577c1a623ea5c35aec241f3df29cfab66fb8eaeaba58170974"
   },
   "identity": {
     "name": "Censorate",
     "aliases": [],
-    "description": "Analyze packets, discover and register enterprise devices, and simulate network access policies locally.",
+    "description": "Analyze packets, discover and register devices, compare signed sessions and preview network access policies locally.",
     "source": "manual"
   },
   "classification": {
     "portfolio": "Network security",
     "productFamily": "Network access control",
-    "productTopic": "Passive discovery and policy simulation",
+    "productTopic": "Passive discovery, session review and policy simulation",
     "tier": "",
     "lifecycle": "Prototype",
     "sourcing": "In-house",
@@ -96,6 +96,17 @@
       "lastPush": null,
       "archived": false,
       "matchedBy": "source tree"
+    },
+    {
+      "name": "Session review",
+      "kind": "Linux verifier and shared comparison library",
+      "language": "C++23",
+      "description": "Verify the site issuer and correlate signed session facts with observations, asset enrolment and policy. Report conflicts and role differences read-only.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
     }
   ],
   "documents": {
@@ -112,7 +123,8 @@
       "docs/failures.md",
       "docs/flow-rules.json",
       "docs/linux.md",
-      "docs/nac.md"
+      "docs/nac.md",
+      "docs/identity.md"
     ]
   },
   "apis": {
@@ -132,7 +144,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Review packet evidence, diagnoses, passive device candidates and reported or hypothetical access decisions with read-only tools."
+        "description": "Review packet evidence, diagnoses, passive senders, DNS alerts, simulated access and signed session comparisons with read-only tools."
       }
     ],
     "consumes": []
@@ -140,7 +152,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 14,
+    "count": 15,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -225,6 +237,12 @@
       "description": "Reported identity state, hypothetical proof, rule count, required proof, workspace version, frame references and reason. No credentials.",
       "classification": "Sensitive metadata",
       "retention": "Current preview only. An explicit redacted export remains with the operator. A report-only MCP session expires on exit."
+    },
+    {
+      "name": "Signed sessions",
+      "description": "Site-scoped session observations, certificate fingerprints, switch ports and reported roles from a pinned RADIUS exporter.",
+      "classification": "Sensitive metadata",
+      "retention": "At most 128 rows per signed file. The operator controls file retention. Sequence history lives in memory until exit."
     }
   ],
   "quality": {

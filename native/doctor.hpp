@@ -59,7 +59,7 @@ inline int doctor() {
             issue(path,"process policy blocks capture privileges");
     }
     for (auto file:{"local/controls.html","local/capture.css","local/capture.js","local/stream.js",
-                    "viewer/index.html","viewer/nac.wasm","viewer/nac.js","sample/printer.pcap","viewer/view.js","viewer/decode.js","viewer/analyze.wasm",
+                    "viewer/index.html","viewer/nac.wasm","viewer/nac.js","sample/printer.pcap","sample/quarantine.pcap","viewer/view.js","viewer/decode.js","viewer/analyze.wasm",
                     "viewer/snapshot.js","viewer/timeline.js","viewer/incidents.js","viewer/failures.js",
                     "docs/flow-rules.json","docs/snapshot-v1.json","docs/mcp-tools.json","sample/traffic.pcap","sample/events.jsonl"}) {
         if (access((root/file).c_str(),R_OK)) offline.push_back(string("Cannot read ")+file);

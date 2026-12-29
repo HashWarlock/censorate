@@ -252,3 +252,13 @@ On Linux x86-64, `make test` passed 46 unit tests, 6,614 short-frame checks, the
 - The packaged 0.9.1 and 0.10 beta 1 viewers and Linux MCP servers agreed on all four original HTTP replays. Only the same-target response produced `possible_retry`. The health path, different order and different virtual host produced `no_success_observed`.
 
 The Windows x64 and macOS ARM64 previews were cross-compiled and packaged. Neither was run on its target OS in this cycle. No physical NIC, authenticator or controller participated in these tests. All role recommendations used simulated inputs.
+
+## Censorate 0.11 beta 1
+
+On Linux x86-64 with FTLC 0.5.0, `make test` passed 49 unit tests, 6,614 short-frame checks, the provider checks and independent decoder comparisons. `make native-test native-live nac-test` passed with isolated fixture streams, including fresh lwIP traffic. `python3 viewer/test.py` exercised the 48,000-frame replay, case imports and offline viewer.
+
+- The DNS lab used 12 synthetic packets. Only the requester was flagged. All six packet pairs had citations. Fewer than five, cross-VLAN and stale observations produced no alert. Chromium exercised the session, quarantine and release views, including the narrow layout.
+- An ephemeral Ed25519 issuer signed laboratory exports. The native MCP and browser checks exercised agreement, a different reported role, changing observations and rejection of invalid evidence. Tests included scope, signature, sequence, freshness, packet loss, duplicate certificate claims and file permissions. No production issuer or personal data was used.
+- `make native-install-test` verified identical Linux ZIP and Debian payloads in a temporary installation root. Missing assets and missing privileges produced diagnostics. Purging the runtime preserved the operator file. Both Windows x64 and macOS ARM64 previews were cross-compiled and packaged. Neither ran on its target OS.
+
+The videos use the synthetic printer and quarantine replays. No physical NIC, production RADIUS exporter, switch or access controller was tested. The quarantine exercise did not apply a policy or measure network isolation.

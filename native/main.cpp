@@ -13,10 +13,11 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.10 beta 1\n"
+    "Censorate 0.11 beta 1\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
+    "  ui or mcp --registry FILE --radius FILE --issuer HEX   Read signed RADIUS sessions (Linux)\n"
     "  censorate doctor                  Check local files and permissions offline\n"
 #endif
     "  censorate interfaces              List local adapters\n"
@@ -167,7 +168,19 @@ int main(int argc,char** argv) {
 #endif
         if (mode=="ui" && argc<=2) ui();
 #ifdef __linux__
-        else if (mode=="ui" && argc==4 && string_view(argv[2])=="--registry" && *argv[3]) ui(argv[3]);
+        else if (mode=="ui") {
+            string registry,radius,issuer;
+            for(int i=2;i<argc;i+=2) {
+                if(i+1>=argc || !*argv[i+1])throw Error(usage);
+                string flag=argv[i];
+                if(flag=="--registry" && registry.empty()) registry=argv[i+1];
+                else if(flag=="--radius" && radius.empty()) radius=argv[i+1];
+                else if(flag=="--issuer" && issuer.empty()) issuer=argv[i+1];
+                else throw Error(usage);
+            }
+            if(registry.empty())throw Error("Use --registry FILE for session review.");
+            ui(registry,radius,issuer);
+        }
 #endif
         else if (mode=="viewer" && argc==2) std::cout<<viewer(false);
         else if (mode=="interfaces" && argc==2) {
@@ -191,7 +204,7 @@ int main(int argc,char** argv) {
             throw Error("Missing FTLC analyzer. Build or reinstall Censorate.");
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
-            string live,file,scope,registry;
+            string live,file,scope,registry,radius,issuer;
             bool decision=false;
             bool snapshot=false,progress=false,keep=false;
             unsigned seconds=0;
@@ -202,6 +215,10 @@ int main(int argc,char** argv) {
                 if (++i>=argc || !*argv[i]) throw Error(usage);
                 if (flag=="--live" && live.empty() && file.empty()) live=argv[i];
                 else if (mode=="mcp" && flag=="--registry" && registry.empty()) registry=argv[i];
+#ifdef __linux__
+                else if (mode=="mcp" && flag=="--radius" && radius.empty()) radius=argv[i];
+                else if (mode=="mcp" && flag=="--issuer" && issuer.empty()) issuer=argv[i];
+#endif
                 else if (mode=="mcp" && flag=="--decision" && argc==4) {file=argv[i];decision=true;}
                 else if ((flag=="--pcap" || flag=="--snapshot") && mode=="mcp" && file.empty() && live.empty()) {
                     file=argv[i];
@@ -240,7 +257,9 @@ int main(int argc,char** argv) {
                 }
                 if (snapshot && keep) throw Error("Use --keep-failures only with PCAP or live input.");
                 if(snapshot && !registry.empty()) throw Error("Snapshots have no discovery data.");
-                mcp(file,live,scope,snapshot,keep,registry,decision);
+                if((!radius.empty() || !issuer.empty()) && (live.empty() || registry.empty()))
+                    throw Error("RADIUS review requires --live DEVICE and --registry FILE.");
+                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer);
             }
         } else throw Error(usage);
         return 0;

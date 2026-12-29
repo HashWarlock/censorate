@@ -1,0 +1,9 @@
+# Compare signed session facts with independent enrolment and packet evidence
+
+A mirrored frame cannot establish a physical switch port or prove which device authenticated. A manual registration records the operator’s expectation. To review current access, require a second source. A site-supplied exporter combines authenticated RADIUS accounting with the certificate and posture validated by the authentication system. It signs a complete, bounded snapshot for one site. Pin its public key separately. Keep the private key, EAP authentication and raw credentials outside Censorate.
+
+[[component:Session review]] verifies [[data:Signed sessions]] on demand in the Linux host using OpenSSL. The [file contract](../identity.md) avoids another network listener and limits the data the site must disclose. A trusted exporter, protected local file and synchronized clocks are deployment dependencies. Newer sequences in memory protect subsequent reads. A first read or a restart can accept an older, still-fresh snapshot. The issuer is responsible for accurate coverage and switch-port attribution.
+
+Use one comparison implementation for native MCP and the viewer. Require a recent packet, a unique session, matching scope and a fingerprint from the [[data:Device registry]]. Suspend recommendations for loss, ambiguity or expired evidence. Keep simulations, imported decisions and lab records separate from live proof. A matching role cannot establish the health of the endpoint.
+
+A burst of negative DNS responses warrants inspection. Preserve both sides of the exchange and show the limited evidence to the operator. Present a restricted access plan and checks for safe release. Approval, enforcement and independent validation remain with the operator and their access controller. No tool can set an identity, alter access or start a capture.

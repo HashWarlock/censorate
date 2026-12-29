@@ -1,4 +1,4 @@
-#include "registry.hpp"
+#include "radius.hpp"
 #include <httplib.h>
 #ifdef __linux__
 #include <sys/random.h>
@@ -94,6 +94,7 @@ string viewer(bool live) {
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* NAC_WASM */", httplib::detail::base64_encode(asset("viewer/nac.wasm")));
+    insert("/* QUARANTINE_LAB */", httplib::detail::base64_encode(asset("sample/quarantine.pcap")));
     insert("/* NAC_LAB */", httplib::detail::base64_encode(asset("sample/printer.pcap")));
     insert("/* DATA */", sample());
     return page;
@@ -173,6 +174,20 @@ public:
         std::lock_guard guard(mutex);
         return Clock::now() - heartbeat > 20s;
     }
+#ifdef __linux__
+    Json review(Radius& feed,const Json& cfg,const string& device,const string& scope) {
+        size_t count;
+        {
+            std::lock_guard guard(mutex);
+            if(stopping || done)throw Error("Live capture ended.");
+            count=dropped;
+        }
+        auto report=feed.read(cfg,device,scope,source.telemetry(),count);
+        std::lock_guard guard(mutex);
+        if(stopping || done || count!=dropped)throw Error("Capture changed. Refresh Devices.");
+        return report;
+    }
+#endif
     bool finished() {
         std::lock_guard guard(mutex);
         return done && queue.empty();
@@ -213,7 +228,10 @@ static bool matches(const Request& req, const string& key, const string& expecte
 static volatile std::sig_atomic_t interrupted = 0;
 static void interrupt(int) { interrupted = 1; }
 
-void ui(const string& registry) {
+void ui(const string& registry,const string& radius,const string& issuer) {
+    Radius sessions;
+    sessions.configure(radius,issuer);
+    string sensor,scopeName;
     Json workspace;
 #ifdef __linux__
     if(!registry.empty()) {
@@ -289,10 +307,25 @@ void ui(const string& registry) {
                 filter(scope, port);
                 const auto& [name,label] = found->second;
                 active = std::make_shared<Capture>(name, scope, port);
+                sensor=name;scopeName=scope;
                 reply(res, 200, {{"session",active->session},{"name",label}});
             } else if (!active || !matches(req,"X-Censorate-Session",active->session)) {
                 reply(res, 409, {{"error","This capture has ended. Start a new capture."}});
             } else {
+                if(req.path=="/sessions") {
+#ifdef __linux__
+                    if(sessions.enabled()) {
+                        if(configuration(registry,false,true)!=workspace)
+                            throw Error("Registry changed. Refresh Devices.");
+                        auto data=active->review(sessions,workspace,sensor,scopeName);
+                        data["version"]=workspace.at("version");
+                        reply(res,200,data);
+                        return;
+                    }
+#endif
+                    reply(res,200,nullptr);
+                    return;
+                }
                 auto session = active;
                 guard.unlock();
                 if (req.path == "/stop") { session->stop(); res.status = 204; }
@@ -300,7 +333,7 @@ void ui(const string& registry) {
             }
         } catch (const Error& e) { reply(res, 400, {{"error",e.what()}}); }
     };
-    for (auto path : {"/interfaces","/start","/next","/stop","/registry"}) server.Post(path, handle);
+    for (auto path : {"/interfaces","/start","/next","/stop","/registry","/sessions"}) server.Post(path, handle);
     std::signal(SIGINT, interrupt);
     std::signal(SIGTERM, interrupt);
     std::jthread monitor([&](std::stop_token stop) {

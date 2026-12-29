@@ -501,7 +501,7 @@ async function openCapture(file){
       if(data.error)fail(data.error);
       else if(data.result) {
         dismiss();
-        loadCapture({...data.result,name:file.name,printerLab:file===printerFile});
+        loadCapture({...data.result,name:file.name,printerLab:file===printerFile,quarantineLab:file===quarantineFile});
         if(rows.some(p=>p.untimed))notify('Some PCAPNG packets have no timestamp. Use the per-packet playback speed.');
       } else notify('Decoding locally · '+integer(data.done)+' / '+integer(data.total)+' packets');
     };

@@ -17,8 +17,8 @@ mkdir "$app"
 install -Dm755 -t "$app/bin" "$src/censorate$ext" "$src/censorate-capture$ext" "$src/analyze$ext"
 install -Dm644 -t "$app/local" local/controls.html local/capture.css local/capture.js local/stream.js
 install -Dm644 -t "$app/viewer" viewer/index.html viewer/analyze.wasm viewer/nac.wasm viewer/nac.js viewer/view.js viewer/decode.js viewer/snapshot.js viewer/timeline.js viewer/incidents.js viewer/failures.js
-install -Dm644 -t "$app/sample" sample/traffic.pcap sample/streams.pcap sample/printer.pcap sample/printer.nac.json sample/events.jsonl
-install -Dm644 -t "$app/docs" docs/nac.md docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md docs/failures.md
+install -Dm644 -t "$app/sample" sample/traffic.pcap sample/streams.pcap sample/printer.pcap sample/quarantine.pcap sample/printer.nac.json sample/events.jsonl
+install -Dm644 -t "$app/docs" docs/nac.md docs/identity.md docs/mcp-tools.json docs/mcp.md docs/snapshot-v1.json docs/flow-rules.json docs/timelines.md docs/snapshots.md docs/failures.md
 install -m644 native/README.md native/NOTICE "$app"
 if [ "$src" = build ]; then
     install -Dm644 -t "$app/docs" docs/linux.md

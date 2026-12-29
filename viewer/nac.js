@@ -32,7 +32,7 @@ async function nacAction(action){
   if(nacState.busy)return;
   nacState.busy=true;
   nacNotice();
-  $('nacBody').inert=$('nacTabs').inert=$('nacLab').disabled=$('closeNac').disabled=true;
+  $('nacBody').inert=$('nacTabs').inert=$('quarantineLab').disabled=$('nacLab').disabled=$('closeNac').disabled=true;
   try{await action()}
   catch(error){
     nacNotice(error.message);
@@ -40,7 +40,7 @@ async function nacAction(action){
   }
   finally{
     $('nacBody').inert=$('nacTabs').inert=nacState.busy=false;
-    $('nacLab').disabled=$('open').disabled;
+    $('quarantineLab').disabled=$('nacLab').disabled=$('open').disabled;
     $('closeNac').disabled=false;
     for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport'])$(id).disabled=!nacState.report;
   }
@@ -56,15 +56,15 @@ async function registryFile(value){
 }
 function nacWindow(){
   const c=capture,packets=c.stream?.packets||rows;
-  nacState.source={id:c.captureId,name:c.name,live:!!c.stream,stamp:c.stream?.arrival,
+  nacState.source={id:c.captureId,session:c.stream?.id,name:c.name,live:!!c.stream,stamp:c.stream?.arrival,
     first:packets[0]?.id,last:packets.at(-1)?.id};
   nacState.observations=c.snapshot?'':packets.map(p=>
-    JSON.stringify([p.id,p.us,p.observation||null,p.op,!!p.untimed])+'\n').join('');
+    JSON.stringify([p.id,p.us,p.observation||null,p.op,!!p.untimed,p.related||0])+'\n').join('');
 }
 function nacEvaluate(registry,session={}){
   const {source,observations}=nacState;
   const idleUs=source.live?Math.max(0,Math.round(1000*(performance.now()-source.stamp))):0;
-  const payload=JSON.stringify({registry,session,idleUs})+'\n'+observations;
+  const payload=JSON.stringify({registry,session,idleUs,feed:nacState.feed})+'\n'+observations;
   const buffer=new TextEncoder().encode(payload).buffer;
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(new Blob([$('decoder').textContent],{type:'text/javascript'}));
@@ -83,7 +83,10 @@ async function nacSave(next,pane,index){
   const report=await nacEvaluate(next);
   if(s.lab)s.lab=next;
   else s.registry=s.persistent?await registryFile(next):next;
+  s.feed=null;
+  delete report.review;
   s.report=report;
+  clearTimeout(s.expiry);
   nacPane(pane,index);
 }
 function nacPane(pane,index=0){
@@ -94,6 +97,7 @@ function nacPane(pane,index=0){
 }
 function nacRows(){
   const s=nacState;
+  if(s.pane==='sessions')return s.report.review?.items||[];
   return s.pane==='observed'?s.report.items:configuration()[s.pane];
 }
 function nacAsset(row){return configuration().assets.find(a=>a.id===row.asset)}
@@ -102,9 +106,13 @@ function nacList(){
   let html='';
   for(const [i,r] of items.entries()){
     let title,sub,state;
-    if(s.pane==='observed'){
+    if(s.pane==='sessions'){
+      title=nacAsset(r)?.name||r.session||'Unregistered';
+      sub=r.session?r.port+' / '+r.session:'No session';
+      state=r.comparison;
+    }else if(s.pane==='observed'){
       title=nacAsset(r)?.name||r.address||r.mac;
-      state=r.identity;sub=r.mac+' · '+r.frames+' pkt';
+      state=r.alert?'DNS alert':r.identity;sub=r.mac+' · '+r.frames+' pkt';
     }else if(s.pane==='assets'){
       title=r.name;state=r.retired?'retired':'registered';sub=r.group+' / '+r.site;
     }else{
@@ -113,7 +121,7 @@ function nacList(){
     if(q && ![title,sub,state,r.name,r.owner,r.mac,r.service,r.address,...Object.keys(r.addresses||{})]
         .join(' ').toLowerCase().includes(q))continue;
     html+='<button data-index="'+i+'" aria-pressed="'+(s.selected===i)+'"><span class="nacHead"><b>'+
-      esc(title)+'</b><span class="state '+(state==='candidate'?'yes':state==='conflict'?'bad':'')+'">'+
+      esc(title)+'</b><span class="state '+(['candidate','agree'].includes(state)?'yes':['DNS alert','differ','conflict'].includes(state)?'bad':'')+'">'+
       esc(state)+'</span></span><span class="sub">'+esc(sub)+'</span></button>';
   }
   $('nacList').innerHTML=html||'<div class="empty">'+(q?'No matches.':'No entries yet.')+'</div>';
@@ -121,20 +129,28 @@ function nacList(){
 function nacRender(){
   const s=nacState,reg=configuration(),src=s.source,items=nacRows();
   $('nacStory').hidden=!s.lab;
+  if(s.lab)$('nacStory').innerHTML=capture.quarantineLab?
+    '<b>QUARANTINE LAB</b><br>WS-14 has a burst of failed lookups. Inspect the queries, compare the session and preview a restricted zone.':
+    '<b>PRINTER LAB</b><br>PR-01 moved to .41. A guest now uses .10. Try a device certificate for PR-01, then compare the guest.';
+  const sessions=s.pane==='sessions';
+  $('nacMode').textContent=sessions?(s.lab?'TRAINING ONLY':'READ ONLY'):'SIMULATION ONLY';
+  $('nacAdd').hidden=sessions;
+  $('quarantineLab').textContent=capture.quarantineLab?'Reset quarantine lab':'Quarantine lab';
   $('nacStorage').textContent=(s.lab?'Isolated lab':s.persistent?'Private file':'Tab only')+' · v'+reg.version;
   $('nacSite').value=reg.site;
-  $('nacLab').textContent=s.lab?'Reset printer lab':'Try printer lab →';
+  $('nacLab').textContent=capture.printerLab?'Reset printer lab':'Try printer lab →';
   $('nacSource').textContent=(src.live?'LIVE · frozen window':capture.snapshot?'Snapshot':'Replay')+
     ' / '+clip(src.name,32)+' / '+pad(src.first)+'–'+pad(src.last);
   $('nacHint').textContent=s.lab?'Training data only. Close and choose Demo to leave.':
     s.persistent?'Private file · edits saved locally':'Tab only · save the registry to keep registrations and rules.';
   $('nacImport').hidden=!!s.lab;
-  $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',rules:'Access policies'})[s.pane]+'  /  '+items.length;
+  $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',rules:'Access policies',sessions:'Session review'})[s.pane]+'  /  '+items.length;
   $('nacAdd').textContent=s.pane==='rules'?'+ Add policy':'+ Register device';
   for(const b of $('nacTabs').children)b.setAttribute('aria-pressed',b.dataset.pane===s.pane);
   nacList();
   if(s.report.omittedFrames)nacNotice(s.report.omittedFrames+' sender observations exceed capacity. Proposals suspended.');
   if(s.pane==='observed')nacDevice(items[s.selected]);
+  else if(sessions)nacSession(items[s.selected]);
   else nacEditor(items[s.selected]);
 }
 function nacField(key,label,value='',required=true){
@@ -147,6 +163,7 @@ function nacEditor(row,prefill=''){
   const text=(k,l)=>nacField(k,l,r[k]);
   const fields=asset?
     text('name','Device name')+text('owner','Owner')+text('site','Site')+text('group','Group')+text('mac','MAC address')+
+    '<label>Device certificate SHA-256 (optional)<input autocomplete="off" name="fingerprint" maxlength="95" placeholder="64 hex digits" value="'+esc(r.fingerprint||'')+'"></label>'+
     '<label>Lifecycle<select name="state"><option>Active</option><option'+(r.retired?' selected':'')+'>Retired</option></select></label>':
     text('site','Site')+text('group','Group')+text('service','Destination service')+text('role','Proposed role')+
     '<label>Required proof<select name="proof"><option value="certificate">Device certificate</option>'+
@@ -165,6 +182,8 @@ function nacEditor(row,prefill=''){
     const input=Object.fromEntries(new FormData(e.target));
     const entry=Object.fromEntries(Object.entries(input).map(([k,v])=>[k,v.trim()]));
     if(asset){
+      entry.fingerprint=entry.fingerprint.toLowerCase().replaceAll(':','');
+      if(!entry.fingerprint)delete entry.fingerprint;
       entry.id=r.id||newCaptureId();entry.retired=entry.state==='Retired';delete entry.state;
       entry.mac=entry.mac.toLowerCase().replaceAll('-',':');
     }
@@ -201,6 +220,7 @@ function nacDevice(row){
     fact('Input / VLAN / signals',esc(row.source+' / '+row.segment+' / '+row.signals.join(' + ')))+
     fact('First → last packet',button(row.firstFrame)+' → '+button(row.lastFrame)+' · '+row.frames+' total')+
     fact('Matching rule · v'+reg.version,rule?esc(rule.group+' → '+rule.service):row.inputs.matches>1?'Conflict':'None')+'</div>'+
+    (row.alert?'<div class="alertbar"><span class="signal">'+row.alert.pairs.length+' NXDOMAIN pairs / 60 s</span> · Check for misconfiguration <button id="inspectAlert">Inspect burst →</button></div>':'')+
     '<div class="cap fine">Hypothetical access session</div>'+
     '<div class="fields"><label>Test proof<select id="nacProof" '+(!matched?'disabled':'')+'>'+
     [['none','No session'],['certificate','Device certificate'],['managed','Managed + certificate'],['expired','Expired session'],['conflict','Identity mismatch']]
@@ -214,6 +234,7 @@ function nacDevice(row){
     '<div class="nacLine"><button id="nacSim" class="primary" '+(!matched?'disabled':'')+'>Simulate</button>'+
     '<button id="nacSaveDecision">Save redacted decision</button>'+
     '<button id="nacRule">'+(rule?'View policy':'Add policy')+'</button></div>';
+  if(row.alert)$('inspectAlert').onclick=()=>nacAlert(row);
   $('linkDevice').onclick=()=>{
     if(asset)nacPane('assets',reg.assets.indexOf(asset));
     else {nacPane('assets',-1);nacEditor(null,row.mac)}
@@ -226,6 +247,7 @@ function nacDevice(row){
   $('nacSim').onclick=()=>nacAction(async()=>{
     const session={device:row.id,asset:row.asset,proof:$('nacProof').value,current:$('nacCurrent').value.trim()};
     s.report=await nacEvaluate(reg,session);
+    if(s.source.live && (!s.feed || Date.now()>=s.validUntil))delete s.report.review;
     nacRender();
   });
   const changed=()=>{
@@ -240,14 +262,11 @@ function nacDevice(row){
     saveFile(new Blob([JSON.stringify(doc)+'\n'],{type:'application/json'}),'review.decision.json');
   };
   for(const jump of detail.querySelectorAll('[data-frame]'))jump.onclick=()=>{
-    const id=Number(jump.dataset.frame);
-    if(capture.stream?.following)capture.stream.toggle();
-    if(!lookup(id)){nacNotice('Frame outside the displayed window. Refresh or follow the current stream.');return}
-    nacDialog.close();if(timelineOpen)setTimeline(false);choose(id);
+    nacJump(Number(jump.dataset.frame));
   };
 }
 
-async function openDevices(){
+async function openDevices(pane="observed"){
   const s=nacState;
   stop();
   if(!nacDialog.open)nacDialog.showModal();
@@ -256,36 +275,54 @@ async function openDevices(){
   $('nacDetail').textContent='Reading sender evidence locally…';
   $('nacList').replaceChildren();
   nacWindow();
-  s.lab=capture.printerLab?(s.lab||printerRegistry()):null;
+  s.lab=capture.quarantineLab?(s.lab||quarantineRegistry()):capture.printerLab?(s.lab||printerRegistry()):null;
+  s.feed=null;
+  s.validUntil=0;
+  clearTimeout(s.expiry);
   if(!s.lab){
     const saved=await registryFile();
     s.persistent=!!saved;
     if(saved)s.registry=saved;
   }
+  await nacReadFeed();
   s.report=await nacEvaluate(configuration());
-  nacPane('observed');
+  if(s.source.live){
+    const live=capture.stream,review=s.report.review;
+    if(!s.feed || !live || live.id!==s.source.session)nacInvalidate();
+    else if(review?.status==='ready'){
+      const deadlines=[review.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90])]
+        .filter(t=>Number.isFinite(t) && t>review.now);
+      s.validUntil=Math.min(...deadlines)*1000;
+      s.expiry=setTimeout(nacInvalidate,Math.max(0,s.validUntil-Date.now()));
+      if(Date.now()>=s.validUntil)nacInvalidate();
+    }
+  }
+  const alert=s.report.items.findIndex(d=>d.alert);
+  nacPane(pane,pane==='observed'?Math.max(0,alert):0);
 }
 $('devices').onclick=()=>nacAction(openDevices);
-$('nacRefresh').onclick=()=>nacAction(openDevices);
+$('nacRefresh').onclick=()=>nacAction(()=>openDevices(nacState.pane==='sessions'?'sessions':'observed'));
 $('closeNac').onclick=()=>{if(!nacState.busy)nacDialog.close()};
 nacDialog.addEventListener('cancel',e=>{if(nacState.busy)e.preventDefault()});
 nacDialog.addEventListener('close',()=>{
   if(nacDialog.open)return;
+  clearTimeout(nacState.expiry);nacState.feed=null;
   nacState.observations='';nacState.source=null;nacState.report=null;
   $('nacDetail').replaceChildren();$('nacList').replaceChildren();
 });
 $('nacLab').onclick=async()=>{
   if(capture.stream||$('open').disabled)return;
-  if(!lab && !capture.printerLab && !confirm('Replace the displayed packets with the printer lab? Your registry stays separate.'))return;
+  if(!lab && !capture.printerLab && !capture.quarantineLab && !confirm('Replace the displayed packets with the printer lab? Your registry stays separate.'))return;
   nacDialog.close();
   nacState.lab=printerRegistry();
   await openCapture(printerFile);
 };
 document.addEventListener('captureloaded',()=>{
-  if(capture.printerLab)nacAction(openDevices);
+  if(capture.printerLab || capture.quarantineLab)nacAction(openDevices);
   else {nacState.lab=null;if(nacDialog.open)nacDialog.close()}
 });
 $('nacTabs').onclick=e=>{
+  if(e.target.dataset.pane==='sessions' && nacState.report){nacAction(()=>openDevices('sessions'));return}
   if(e.target.dataset.pane && nacState.report){nacNotice();nacPane(e.target.dataset.pane)}
 };
 $('nacList').onclick=e=>{
@@ -314,6 +351,150 @@ $('nacImportFile').onchange=e=>{
     const report=await nacEvaluate(next);
     if(!confirm('Replace the current registry and policies with '+next.assets.length+' assets and '+next.rules.length+' rules?'))return;
     if(nacState.persistent)return nacSave(next,'observed',0);
-    nacState.registry=next;nacState.report=report;nacPane('observed');
+    nacState.registry=next;nacState.feed=null;delete report.review;nacState.report=report;nacPane('observed');
   });
 };
+
+const quarantineFile=new File([Uint8Array.from(atob(quarantinePcap),c=>c.charCodeAt(0))],'quarantine.pcap');
+const quarantineRegistry=()=>({...emptyRegistry(),assets:[{id:'b'.repeat(32),name:'WS-14',site:'Lab',owner:'Operations',
+  group:'Workstations',mac:'02:00:00:00:00:55',fingerprint:'1'.repeat(64),retired:false}],
+  rules:[{site:'Lab',group:'Workstations',proof:'managed',service:'Business apps',role:'Office'}]});
+$('quarantineLab').onclick=async()=>{
+  if(capture.stream||$('open').disabled)return;
+  if(!lab && !capture.printerLab && !capture.quarantineLab && !confirm('Replace the displayed packets with the quarantine lab? Your registry stays separate.'))return;
+  nacDialog.close();
+  nacState.lab=quarantineRegistry();
+  await openCapture(quarantineFile);
+};
+const reviewReasons={
+  unavailable:'No readable private session feed. Check the exporter, file owner and mode.',
+  wrong_scope:'The signed site or interface differs from the current observation.',
+  clock_error:'The local clock moved backwards. Check time synchronisation.',
+  invalid_signature:'The pinned public key could not verify the export.',
+  invalid_feed:'The signed RADIUS data is incomplete or malformed.',
+  feed_stale:'The signed export is expired or dated in the future.',
+  rollback:'An older or inconsistent export was presented.',
+  duplicate_session:'A session identifier appears more than once.',
+  session_stopped:'The access system reported a stop.',
+  session_expired:'The reported session has expired.',
+  session_stale:'The last accounting update is too old.',
+  session_conflict:'Active sessions share a port, identity or MAC. Resolve the competing claims.',
+  certificate_unknown:'The certificate has no matching registration.',
+  certificate_mismatch:'The observed MAC and enrolled certificate do not match the same active asset.',
+  registration_conflict:'Multiple registrations claim the certificate or MAC.',
+  unverified_auth:'The source did not attest a verified EAP-TLS client certificate.',
+  segment_mismatch:'The packet and session belong to different network segments.',
+  no_observation:'No matching sender was retained on this sensor.',
+  packet_stale:'Packet time is missing, stale or inconsistent.',
+  before_session:'The last observation predates this session.',
+  observation_conflict:'The retained observations cannot identify one sender.',
+  packet_loss:'Drops were reported. Review coverage before drawing a conclusion.',
+  management_required:'This policy also requires evidence of device management.',
+  role_matches:'The reported role agrees with the local rule.',
+  role_differs:'The access system reports a different role from the local rule. Review the policy with the site administrator.',
+  no_session:'No session matches this sender. Traffic alone cannot establish identity.',
+  no_matching_rule:reasons.no_matching_rule,conflicting_rules:reasons.conflicting_rules
+};
+function nacInvalidate(){
+  const s=nacState;
+  if(!s.source?.live)return;
+  s.feed=null;
+  if(s.report)delete s.report.review;
+  clearTimeout(s.expiry);
+  if(nacDialog.open && (s.pane==='sessions' || $('zoneBack')) && s.report){
+    nacPane('sessions');
+    nacNotice('Review expired or capture ended. Refresh Devices for a new comparison.');
+  }
+}
+async function nacReadFeed(){
+  const s=nacState;
+  if(s.lab){
+    const q=capture.quarantineLab,reg=configuration(),asset=q?quarantineRegistry().assets[0]:printerRegistry().assets[0];
+    const now=q?12:5;
+    const match=reg.assets.find(a=>a.id===asset.id && a.site==='Lab' && !a.retired && a.mac===asset.mac && a.fingerprint===asset.fingerprint);
+    s.feed={mode:'training',now,issued:now,sequence:1,nas:'Lab switch',status:reg.site==='Lab'?'ready':'wrong_scope',
+      coverage:{loss:false,scope:'fixture',interface:'Ethernet',queueDrops:null,captureDrops:null,interfaceDrops:null},
+      sessions:[{id:q?'LAB-14':'LAB-01',port:q?'Port 14':'Port 8',mac:asset.mac,segment:'30',
+        state:'active',role:q?'Office':'Onboarding',start:1,updated:now,expires:now+120,managed:q,
+        asset:match?asset.id:null,binding:match?'matched':'certificate_mismatch'}]};
+  }else if(s.source.live && s.persistent){
+    try{
+      const f=await request('sessions',{'X-Censorate-Session':s.source.session});
+      if(!f)return;
+      if(f.version!==configuration().version)throw Error('Registry changed. Refresh Devices.');
+      s.feed=f;
+    }catch(e){nacNotice(e.message)}
+  }
+}
+function nacJump(frame){
+  if(capture.stream?.following)capture.stream.toggle();
+  if(!lookup(frame)){nacNotice('Frame outside this view. Refresh or follow the current stream.');return}
+  nacDialog.close();if(timelineOpen)setTimeline(false);choose(frame);
+}
+function nacSession(row){
+  const s=nacState,r=s.report.review,el=$('nacDetail');
+  if(!r || r.status!=='ready' || !row){
+    el.innerHTML='<h2>Session review</h2><p>'+esc(r?reviewReasons[r.status]||'No current sessions or observations.':
+      s.source.live?'Refresh an active Linux sensor with a private registry and a pinned RADIUS source.':
+      'Live identity requires an active Linux sensor and a signed RADIUS export. A saved capture cannot establish trust. Open either lab for a training comparison.')+'</p>';
+    return;
+  }
+  const d=s.report.items.find(a=>a.id===row.device),training=r.mode==='training';
+  const facts=(k,v)=>'<div><span>'+k+'</span><b>'+esc(String(v??'—'))+'</b></div>';
+  const loss=r.coverage,count=n=>n??'—';
+  const status=training?'Training example':row.verified?'Source attested · EAP-TLS':'Binding needs review';
+  const age=v=>v==null?'—':Math.max(0,r.now-v)+' s ago';
+  el.innerHTML='<div class="cap">'+status+'</div><h2>'+esc(nacAsset(row)?.name||d?.address||'Unknown device')+'</h2>'+
+    '<div class="sub">'+esc(r.nas)+' / '+esc(row.port||'—')+' / VLAN '+esc(row.segment)+' / '+esc(row.session||'No session')+'</div>'+
+    '<div class="facts">'+facts('Reported role',row.current)+facts('Local rule · v'+r.version,row.proposed)+
+    facts('Accounting update',age(row.updated))+facts('Last packet',age(row.lastSeen))+
+    facts('Sensor / scope',loss.interface+' / '+loss.scope)+facts('Drops · capture / interface / queue',
+      [loss.captureDrops,loss.interfaceDrops,loss.queueDrops].map(count).join(' / '))+'</div>'+
+    '<div class="decision'+(row.comparison==='agree'?' good':'')+'"><strong>'+
+    (row.comparison==='agree'?'Roles agree':row.comparison==='differ'?'Roles differ':'Review required')+'</strong><p>'+
+    esc(reviewReasons[row.reason]||'Review the evidence.')+'</p><div class="sub">'+
+    (training?'Synthetic session · no credential verified':'Signed export #'+r.sequence+' · '+age(r.issued))+' · 0 network changes</div></div>'+
+    '<div class="sub">As of '+(training?'replay time':new Date(r.now*1000).toISOString())+' · — means unreported</div>'+
+    '<div class="evidence">'+(row.frame?'<button id="sessionPacket">Frame #'+pad(row.frame)+'</button>':'')+
+    (d?.alert?'<button class="signal" id="sessionAlert">Inspect DNS alert →</button>':'')+'</div>';
+  if(row.frame)$('sessionPacket').onclick=()=>nacJump(row.frame);
+  if(d?.alert)$('sessionAlert').onclick=()=>nacAlert(d);
+}
+function nacAlert(row){
+  const el=$('nacDetail'),pairs=row.alert.pairs;
+  const links=pairs.map(h=>'<button data-nx="'+h.response+'">#'+pad(h.query)+' → #'+pad(h.response)+'</button>').join('');
+  el.innerHTML='<div class="cap signal">Suspicious activity · investigate</div><h2>'+esc(nacAsset(row)?.name||row.address||row.mac)+'</h2>'+
+    '<div class="sub">'+esc(row.mac)+' / VLAN '+esc(row.segment)+' / '+esc(row.address)+'</div>'+
+    '<div class="decision"><strong>'+pairs.length+' failed DNS lookups</strong><p>At least 5 matched NXDOMAIN replies in 60 seconds. A broken configuration can also cause this pattern.</p></div>'+
+    '<div class="cap">Query → reply · select to inspect</div><div class="evidence">'+links+'</div>'+
+    '<p>Confirm the device and session. Check the resolver, recent configuration changes and endpoint telemetry before containment.</p>'+
+    '<div class="nacLine"><button id="alertSession">Check session</button><button id="previewZone" class="primary">Preview quarantine</button></div>';
+  for(const b of el.querySelectorAll('[data-nx]'))b.onclick=()=>nacJump(Number(b.dataset.nx));
+  $('alertSession').onclick=()=>nacAction(async()=>{
+    await openDevices('sessions');
+    const i=nacState.report.review?.items.findIndex(x=>x.device===row.id);
+    if(i>=0)nacPane('sessions',i);
+  });
+  $('previewZone').onclick=()=>nacZone(row,false);
+}
+function nacZone(row,release){
+  const s=nacState,el=$('nacDetail');
+  const session=s.report.review?.items.find(r=>r.device===row.id && (r.verified || s.lab));
+  const asset=nacAsset(row)?.name||row.address||row.mac;
+  const role=session?.current||'Unconfirmed role';
+  $('nacMode').textContent='SIMULATION ONLY';
+  el.innerHTML='<div class="cap">Quarantine zone · exercise only</div><h2>'+esc(asset)+'</h2>'+
+    '<div class="sub">One endpoint · '+esc(session?.port||'Port unconfirmed')+' · '+esc(session?.session||'Session unconfirmed')+'</div>'+
+    (release?
+      '<div class="decision"><strong>Return to service · pending review</strong><p>Restore '+esc(role)+' only after independent checks and approval.</p></div>'+
+      '<p>1. Investigate the DNS failures. Repair the configuration or remediate the endpoint, then verify its health.</p>'+
+      '<p>2. Reauthenticate the device. Confirm the new session, owner, port and current policy.</p>'+
+      '<p>3. Obtain approval, verify the restored role on the controller and test both permitted and restricted services.</p>':
+      '<div class="decision"><strong>'+esc(role)+' → Quarantine</strong><p>Proposed scope for investigation. A network administrator must confirm the session and approve any change separately.</p></div>'+
+      '<div class="zone"><div><b>KEEP AVAILABLE</b>Approved DNS and DHCP<br>Remediation server</div><div><b>RESTRICT</b>Business applications<br>Peer devices and Internet</div></div>'+
+      '<p>Verify the role on the controller. Test remediation access and business restrictions independently.</p>')+
+    '<div class="sub">No controller connected · 0 network changes</div><div class="evidence"><button id="zoneBack">Back to evidence</button>'+
+    (release?'':'<button id="releasePlan">Review release criteria →</button>')+'</div>';
+  $('zoneBack').onclick=()=>nacAlert(row);
+  if(!release)$('releasePlan').onclick=()=>nacZone(row,true);
+}

@@ -34,7 +34,7 @@ The [v1 JSON Schema](snapshot-v1.json) records the supported schema, producer ve
 
 | Field | Meaning |
 |---|---|
-| `schema`, `decoder`, `ftlc` | `censorate.snapshot.v1`, decoder version and compiler revision. The 0.10 host emits decoder 0.10.0 metadata. It reads decoder 0.5.0, 0.6.0 and 0.10.0 files from the two reviewed FTLC builds (0.4.24 and 0.5.0). Re-export keeps the original decoder and compiler revision. Older readers can reject new files. The footer identifies the reported compiler on import. |
+| `schema`, `decoder`, `ftlc` | `censorate.snapshot.v1`, decoder version and compiler revision. The 0.11 host emits decoder 0.11.0 metadata. It reads decoder 0.5.0, 0.6.0, 0.10.0 and 0.11.0 files from the two reviewed FTLC builds (0.4.24 and 0.5.0). Re-export keeps the original decoder and compiler revision. Older readers can reject new files. The footer identifies the reported compiler on import. |
 | `captureId` | Random 128-bit ID as 32 lowercase hexadecimal characters. Created per viewer input session. Pins from one session share it. It is independent of the private launch key. |
 | `focus` | Original one-based frame ID, also the last included frame. |
 | `mode` | `redacted` or `details`. |

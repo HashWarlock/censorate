@@ -29,6 +29,9 @@
 *.png
 !/sample/traffic.pcap
 !/sample/printer.pcap
+!/sample/quarantine.pcap
+*.radius
+*.radius.json
 !/sample/printer.nac.json
 !/sample/streams.pcap
 !/sample/events.jsonl

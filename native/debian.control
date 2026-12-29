@@ -1,10 +1,10 @@
 Package: censorate
-Version: 0.10.0~beta1
+Version: 0.11.0~beta1
 Architecture: amd64
 Section: net
 Priority: optional
 Maintainer: Censorate local evaluation build <censorate@localhost.invalid>
-Depends: libc6 (>= 2.38), libgcc-s1, libstdc++6 (>= 13), libpcap0.8t64 (>= 1.10)
+Depends: libc6 (>= 2.38), libgcc-s1, libstdc++6 (>= 13), libpcap0.8t64 (>= 1.10), libssl3t64 (>= 3.0)
 Recommends: libcap2-bin
 Homepage: https://github.com/HashWarlock/censorate
 Description: Local FTLC packet analysis and network access simulation

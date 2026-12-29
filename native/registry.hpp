@@ -21,7 +21,7 @@ struct ConfigFile {
         if(fd<0) throw Error("Cannot open the selected local file.");
     }
     ~ConfigFile() { close(fd); }
-    Json read(bool writable=false) const {
+    string bytes(bool writable=false) const {
 #ifdef _WIN32
         struct _stat64 info{};
         if(_fstat64(fd,&info) || (info.st_mode&_S_IFMT)!=_S_IFREG)
@@ -44,7 +44,10 @@ struct ConfigFile {
             if(!count) break;
             raw.append(buf,count);
         }
-        return Json::parse(raw,[](int depth,Json::parse_event_t,Json&){nac::require(depth<=10);return true;});
+        return raw;
+    }
+    Json read(bool writable=false) const {
+        return Json::parse(bytes(writable),[](int depth,Json::parse_event_t,Json&){nac::require(depth<=10);return true;});
     }
 };
 inline Json configuration(const string& path,bool decision=false,bool writable=false) {

@@ -52,9 +52,15 @@ The viewer uses a worker and one WASM instance per stream. The native CLI reads 
 
 [[component:Decoder]] emits an optional `observation` with Ethernet source MAC, VLAN stack, ARP or IP source address and a flag for disagreement between the ARP and link senders. The viewer assigns a distinct input ordinal per PCAPNG interface, including across sections. The initial ordinal defaults to one. The viewer removes observations for normalized non-Ethernet records. Snapshots have no observation field.
 
-The [NAC decision](decisions/ADR-0014-passive-nac.md) separates discovery from the operator's site-scoped inventory. [[component:Access simulator]] consumes the current event window in the C++ host after releasing the graph lock. The viewer projects only frame number, timestamp, sender observation, operation and timing availability into a short-lived WASI worker. This module has a 128 MiB linear-memory ceiling. It shares `native/nac.hpp` with native MCP. See [limits and decision semantics](nac.md#limits-and-interpretation).
+The [NAC decision](decisions/ADR-0014-passive-nac.md) separates discovery from the operator's site-scoped inventory. [[component:Access simulator]] consumes the current event window in the C++ host after releasing the graph lock. The viewer projects only frame number, timestamp, sender observation, operation, related frame and timing availability into a short-lived WASI worker. This module has a 128 MiB linear-memory ceiling. It shares `native/nac.hpp` with native MCP. See [limits and decision semantics](nac.md#limits-and-interpretation).
 
 The Linux UI can read and replace one explicit private file. The authenticated registry POST accepts a maximum 256 KiB, with an empty body for reads. Other routes still require empty requests. The offline viewer performs no requests and uses explicit import and export. Only one simulation appears in a given result. An agent has no write route and can read a reported decision in isolation without any decoder or capture process.
+
+## Session review
+
+The [signed session decision](decisions/ADR-0015-signed-sessions.md) keeps the issuer pin and private files in the Linux host. The protected `/sessions` endpoint requires an active capture. The host verifies the [snapshot contract](identity.md) using OpenSSL before returning session facts. [[component:Session review]] uses `native/review.hpp` for both the local WASI view and native MCP. It compares current packets, enrolled device fingerprints and one scoped session. Conflicting claims suspend comparison. Labs use a separate, labelled synthetic source. File replays, simulation proofs and imported decisions cannot establish a live identity.
+
+The access simulator groups recent DNS name errors by the initiating sender, using the decoder’s response links and times. Packet citations let the operator check the evidence. The quarantine preview describes a fixed plan. There is no controller connection or enforcement path.
 
 ## Flow interpretation
 

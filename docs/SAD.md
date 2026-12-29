@@ -2,6 +2,8 @@
 
 An operator needs to know what a packet shows, which asset might be connected and what access policy would apply. The viewer and a read-only agent can follow original evidence and inspect a hypothetical role.
 
+- The Linux [[component:Session review]] reads [[data:Signed sessions]] from the site’s RADIUS exporter. A reviewer can compare reported and proposed roles with the observed sender, inspect a DNS alert and plan a response. [Identity review](identity.md) describes the trust boundary and limits.
+
 - The [network access preview](nac.md) groups passive senders per input and VLAN. An administrator maintains the [[data:Device registry]] separately. [[component:Access simulator]] compares an explicit test session with one policy version. No network controller is connected.
 
 - The operator selects one input before analysis. Only [[component:Capture helper]] needs adapter access. It uses system libpcap on Linux or macOS and an existing Npcap installation on Windows. The host and decoder run as ordinary processes. A saved file can be analyzed without device privileges.

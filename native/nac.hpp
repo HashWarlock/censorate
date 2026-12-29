@@ -32,6 +32,10 @@ inline bool mac(const string& s) {
         if(i%3==2 ? s[i]!=':' : string("0123456789abcdef").find(s[i])==string::npos) return false;
     return true;
 }
+inline bool hex64(const string& s) {
+    return s.size()==64 && s.find_first_not_of("0123456789abcdef")==string::npos &&
+           s.find_first_not_of('0')!=string::npos;
+}
 inline Json empty() {
     return {{"schema","censorate.nac.v1"},{"site","Lab"},{"version",1u},
             {"assets",Json::array()},{"rules",Json::array()}};
@@ -47,7 +51,10 @@ inline void validate(const Json& cfg) {
             "Limit the registry to 512 assets and 64 rules.");
     std::set<string> ids;
     for(const auto& a:assets) {
-        shape(a,{"id","name","site","owner","group","mac","retired"});
+        if(a.contains("fingerprint")) {
+            shape(a,{"id","name","site","owner","group","mac","retired","fingerprint"});
+            require(hex64(a.at("fingerprint")),"Use the SHA-256 fingerprint of the enrolled device certificate.");
+        } else shape(a,{"id","name","site","owner","group","mac","retired"});
         string id=a.at("id");
         require(id.size()==32 && id.find_first_not_of("0123456789abcdef")==string::npos && ids.insert(id).second,
                 "Expected distinct, stable asset IDs.");
@@ -105,6 +112,11 @@ inline Json review(const Json& doc) {
     return {{"reported",true},{"simulationOnly",true},{"enforced",false},{"report",doc}};
 }
 
+struct Lookup {
+    string sender;
+    unsigned query,reply;
+    uint64_t sent;
+};
 struct Device {
     string id,segment,mac,address;
     unsigned first=0,last=0,frames=0,source=1;
@@ -115,11 +127,18 @@ struct Device {
 };
 class Inventory {
     std::map<string,Device> devices;
+    // Keep only short-lived query references. No DNS names or packet text.
+    std::map<unsigned,Lookup> queries;
+    std::map<string,std::vector<Lookup>> failures;
     uint64_t now=0;
     unsigned discontinuity=0,omitted=0;
 public:
-    void observe(unsigned frame,uint64_t us,const Json& obs,const string& op,bool untimed=false) {
-        if(untimed || us<now) discontinuity=frame;
+    void observe(unsigned frame,uint64_t us,const Json& obs,const string& op,bool untimed=false,unsigned related=0) {
+        if(untimed || us<now) {
+            discontinuity=frame;
+            queries.clear();
+            failures.clear();
+        }
         now=us;
         if(obs.is_null()) return;
         string sender=obs.at("mac"),segment=obs.at("segment");
@@ -127,6 +146,25 @@ public:
         unsigned source=obs.value("source",1u);
         string key=to_string(source)+"."+segment+"."+sender;
         if(devices.size()>=1024 && !devices.contains(key)) {++omitted;return;}
+        if(!untimed && !obs.at("mismatch").get<bool>()) {
+            if(op=="DNS_A" || op=="DNS_AAAA") {
+                if(queries.size()>=4096) queries.erase(queries.begin());
+                queries[frame]={key,frame,0,us};
+            } else if(op=="DNS_NX" && related) {
+                auto it=queries.find(related);
+                if(it!=queries.end()) {
+                    Lookup hit=it->second;
+                    queries.erase(it);
+                    if(hit.sender.starts_with(to_string(source)+"."+segment+".") && hit.sender!=key &&
+                       us>=hit.sent && us-hit.sent<=10000000) {
+                        hit.reply=frame;
+                        auto& recent=failures[hit.sender];
+                        if(recent.size()==16) recent.erase(recent.begin());
+                        recent.push_back(hit);
+                    }
+                }
+            }
+        }
         auto& d=devices[key];
         if(!d.frames) {
             d.first=frame;
@@ -172,7 +210,7 @@ public:
         for(auto& [_,d]:devices) if(!stale(d)) ++active[d.mac];
         Json rows=Json::array();
         bool scoped=false;
-        for(auto& [_,d]:devices) {
+        for(auto& [senderKey,d]:devices) {
             unsigned claims=0;
             const Json* asset=nullptr;
             auto& registered_here=registered[d.mac];
@@ -210,6 +248,14 @@ public:
                       {"current",simulate?session.at("current"):Json(nullptr)},
                       {"rule",matches==1?*rule:Json(nullptr)},
                       {"proposed",decision.at("result")=="propose"?rule->at("role"):Json(nullptr)}};
+            if(auto hits=failures.find(senderKey);hits!=failures.end()) {
+                Json pairs=Json::array();
+                for(const auto& hit:hits->second)
+                    if(now-hit.sent+idleUs<=60000000)
+                        pairs.push_back({{"query",hit.query},{"response",hit.reply},{"sentUs",hit.sent}});
+                if(pairs.size()>=5)
+                    row["alert"]={{"kind","dns_nxdomain_burst"},{"minimum",5},{"windowSeconds",60},{"pairs",std::move(pairs)}};
+            }
             rows.push_back(std::move(row));
         }
         require(session.empty() || scoped,"Device has left this observation window.");

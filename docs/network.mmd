@@ -18,7 +18,10 @@ flowchart LR
     registry[Manual registry and policies] --> preview
     registry -->|Read once| sim
     sim --> tools
-    preview -->|Simulation only| ui
+    exporter[Signed RADIUS export] --> verify[Linux issuer verification]
+    verify -->|Session facts| preview
+    verify -->|Session facts| sim
+    preview -->|Read-only role review| ui
     ui -->|Operator edits| registry
     ui -->|Redacted export| decision[Reported simulation]
     decision -->|Review only| tools
