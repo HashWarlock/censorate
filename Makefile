@@ -48,18 +48,19 @@ design-review: catalog
 # Linux host and isolated capture helper. The decoder still uses the pinned
 # FTLC provider. No Python or Wireshark executable participates in this build.
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
-HOST_FILES = native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp native/host.hpp native/device.hpp native/process.hpp
+HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
+SESSION_FILES = native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
 .PHONY: native native-test native-live nac-test dist-native
 native: build/censorate build/censorate-capture
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
 build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
-build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
+build/ui.o: native/ui.cpp $(HOST_FILES) $(SESSION_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) $(SESSION_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
-build/controllers.o: native/controllers.cpp controller/profile.hpp controller/recovery.hpp controller/services.hpp native/segmentation.hpp native/digest.hpp $(HOST_FILES) | build
+build/controllers.o: native/controllers.cpp native/registry.hpp native/nac.hpp controller/profile.hpp controller/recovery.hpp controller/services.hpp native/segmentation.hpp native/digest.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/censorate: build/main.o build/ui.o build/mcp.o build/controllers.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@ $(if $(filter Linux,$(shell uname -s)),-lcrypto)
@@ -129,6 +130,11 @@ recovery-lab: build/recovery-worker build/censorate build/analyze
 controller-test: viewer build/censorate-plan
 	python3 -m unittest discover -s tests -p test_controller.py
 	python3 tests/profile_browser.py
+.PHONY: pilot-test pilot-lab
+pilot-test: build/censorate build/capture-fixture
+	node tests/pilot.mjs --browser
+pilot-lab: controller-lab build/capture-fixture
+	node tests/pilot.mjs --lab --browser
 controller-plan: build/censorate-plan
 build/censorate-plan: controller/plan.cpp controller/profile.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@

@@ -8,7 +8,7 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 | **Endpoint detection** · Who sent the traffic? | Compare [passive senders and registered assets](docs/nac.md) with [signed RADIUS sessions](docs/identity.md). |
 | **Endpoint control** · Would quarantine work? | Preview a policy, check a [controller profile](docs/controllers.md) and exercise [admission](docs/admission.md) and [rollback](docs/recovery.md) in the private lab. |
 
-**0.13.0** adds [six service scenarios](docs/segmentation.md) that connect controller decisions, HTTP results and packets. Enforcement runs only in the isolated lab. Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
+**0.14.1** compares [signed switch readback](docs/pilot.md), RADIUS, packet evidence and local policy in the Linux TUI and MCP. Try the [six service scenarios](docs/segmentation.md) offline. Enforcement runs only in the isolated lab. Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
 
 ## Run the demo
 
@@ -46,6 +46,7 @@ The [decoder](docs/TAD.md) describes observed operations. Encrypted payloads sta
 | Question | Read-only server |
 | --- | --- |
 | Why did packet 20 fail? | [Packet MCP](docs/mcp.md) · Launch `./build/censorate mcp` and call `diagnose_flow` with `{"id":"packet:20"}`. Select a different source at startup. |
+| Do the switch and RADIUS agree about this device? | [Read-only pilot](docs/pilot.md) · Call `identity_review` on an operator-configured Linux sensor. Check `pilot.status` and the row’s `controller.reason`. |
 | What changed in 0.13, and where would I change receipt checks? | [Hashstack code memory](docs/agent.md) · Follow the [0.13.0 entry](docs/changes/0.13.0.md) to the code, design constraints and tests. This catalog contains no captures. |
 
 ## Develop
@@ -53,7 +54,7 @@ The [decoder](docs/TAD.md) describes observed operations. Encrypted payloads sta
 Read the [contributor guide](AGENTS.md), [architecture](docs/SAD.md) and [design principles](standards.json). Use Node 24 to find the code, constraints and tests for a change.
 
 ```sh
-node tools/ask.mjs "What changed in 0.13?"
+node tools/ask.mjs "What changed in 0.14.1?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
 node tools/review.mjs "Add a vendor profile"
 node tools/review.mjs --changed

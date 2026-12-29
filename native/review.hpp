@@ -4,9 +4,66 @@
 // Shared by the WASI viewer and native MCP. Only the Linux launcher's
 // authenticated source supplies live records. No simulation input is read.
 namespace nac {
+// Reconcile the effective switch role only after the existing identity checks.
+// The identity verdict and the local policy are distinct from the switch state.
+inline void reconcile(Json& out,const Json& feed) {
+    auto& summary=out.at("pilot");
+    const auto& signedRows=feed.at("sessions");
+    const bool available=summary.at("readback")=="ready";
+    const Json empty=Json::array();
+    const auto& observed=available?feed.at("readback").at("sessions"):empty;
+    size_t matched=0,drift=0;
+    size_t bound=0; // Verified RADIUS ids and matched switch rows are both unique.
+    for(size_t i=0;i<signedRows.size();++i) {
+        const auto& s=signedRows[i];
+        auto& row=out.at("items")[i];
+        Json check={{"role",nullptr},{"status","review"}};
+        auto reason=[&]()->string {
+            if(!available)return summary.at("readback");
+            if(!row.at("verified").get<bool>())return "identity_unverified";
+            const Json* found=nullptr;
+            for(const auto& candidate:observed) {
+                if(candidate.at("id")!=s.at("id") && candidate.at("port")!=s.at("port") &&
+                   candidate.at("mac")!=s.at("mac"))continue;
+                if(found)return "switch_conflict";
+                found=&candidate;
+            }
+            if(!found)return "switch_missing";
+            for(auto key:{"id","port","mac","segment","start"})
+                if(found->at(key)!=s.at(key))return "attachment_mismatch";
+            ++bound;
+            if(summary.at("issued")<s.at("updated"))return "before_accounting";
+            if(found->at("role").is_null())return "unmapped_role";
+            check["role"]=found->at("role");
+            if(found->at("role")!=s.at("role"))return "role_mismatch";
+            if(row.at("proposed").is_null())return "policy_unresolved";
+            const auto& pair=feed.at("readback");
+            if((s.at("role")!=pair.at("prior") && s.at("role")!=pair.at("requested")) ||
+               row.at("proposed")!=pair.at("requested"))return "outside_profile";
+            ++matched;
+            if(row.at("comparison")=="differ")++drift;
+            check["status"]="matched";
+            return "role_confirmed";
+        };
+        check["reason"]=reason();
+        if(check.at("status")!="matched" && !row.at("proposed").is_null()) {
+            row["proposed"]=nullptr;
+            row["comparison"]="review";
+            row["reason"]="readback_required";
+        }
+        row["controller"]=std::move(check);
+    }
+    summary["matched"]=matched;
+    summary["policyDifferences"]=drift;
+    summary["sessions"]=signedRows.size();
+    summary["unmatchedSwitch"]=available?Json(observed.size()-bound):Json(nullptr);
+    if(matched && matched==signedRows.size() && matched==observed.size())
+        summary["status"]=drift?"policy_drift":"aligned";
+}
 inline Json compare(const Json& cfg,const Json& inventory,const Json& feed) {
     Json out=feed;
     out.erase("sessions");
+    out.erase("readback");
     out["enforced"]=false;
     out["version"]=cfg.at("version");
     out["site"]=cfg.at("site");
@@ -77,6 +134,7 @@ inline Json compare(const Json& cfg,const Json& inventory,const Json& feed) {
             {"verified",false},{"session",nullptr},{"current",nullptr},{"proposed",nullptr},
             {"comparison","review"},{"reason","no_session"},{"segment",d.at("segment")}});
     }
+    if(!lab && feed.contains("pilot"))reconcile(out,feed);
     return out;
 }
 } // namespace nac

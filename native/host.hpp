@@ -74,9 +74,27 @@ public:
     }
 };
 
-void ui(const string& registry={},const string& radius={},const string& issuer={});
+struct PilotOptions {
+    string profile,target,readback,issuer;
+    bool enabled() const { return !readback.empty(); }
+    bool option(const string& flag,const string& value) {
+        if(flag=="--controller" && profile.empty())profile=value;
+        else if(flag=="--target" && target.empty())target=value;
+        else if(flag=="--readback" && readback.empty())readback=value;
+        else if(flag=="--readback-issuer" && issuer.empty())issuer=value;
+        else return false;
+        return true;
+    }
+    void validate(const string& radius,const string& pin) const {
+        if(profile.empty() && target.empty() && readback.empty() && issuer.empty())return;
+        if(profile.empty() || target.empty() || readback.empty() || issuer.empty() ||
+           radius.empty() || pin.empty() || issuer==pin || radius==readback)
+            throw Error("Use --controller PROFILE --target TARGET --readback FILE --readback-issuer HEX with a separate signed RADIUS source and distinct issuer.");
+    }
+};
+void ui(const string& registry={},const string& radius={},const string& issuer={},const PilotOptions& pilot={});
 string viewer(bool live);
-void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& radius,const string& issuer);
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& radius,const string& issuer,const PilotOptions& pilot);
 void admission_review(const string& report);
 int controllers(int argc,char** argv);
 Json controller_examples();

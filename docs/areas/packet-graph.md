@@ -2,7 +2,7 @@
 
 ## Change
 
-Change the [tool schemas](../mcp-tools.json) and `Session` in [native/mcp.cpp](../../native/mcp.cpp) together. [native/graph.hpp](../../native/graph.hpp) owns `Graph` and the rolling `Window`. Check source selection in [native/main.cpp](../../native/main.cpp) and the [MCP guide](../mcp.md). For application evidence follow `segmentation_review` to [native/segmentation.hpp](../../native/segmentation.hpp). Development questions go to [Hashstack](../agent.md).
+Change the [tool schemas](../mcp-tools.json) and `Session` in [native/mcp.cpp](../../native/mcp.cpp) together. [native/graph.hpp](../../native/graph.hpp) owns `Graph` and the rolling `Window`. Check source selection in [native/main.cpp](../../native/main.cpp) and the [MCP guide](../mcp.md). For application evidence follow `segmentation_review` to [native/segmentation.hpp](../../native/segmentation.hpp). For `identity_review` follow the [session comparison](identity.md) and the [controller pilot guide](../pilot.md). Development questions go to [Hashstack](../agent.md).
 
 ## Preserve
 
@@ -14,4 +14,4 @@ Run `make test`, `make native-test` and `make native-live`. Exercise [tests/test
 
 ## Graph
 
-[[philosophy:design]] [[rule:capture-isolation]] [[rule:native-runtime]] [[component:Packet graph]] [[mcp:exposes:Censorate]] [[rule:mcp-contract]] [[rule:evidence]] [[data:Event]] [[adr:0003-native-host]] [[ddr:0007-snapshot-disclosure]] [[adr:0022-segmentation-review]] [[document:docs/mcp-tools.json]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]
+[[philosophy:design]] [[adr:0025-controller-readback]] [[document:docs/areas/identity.md]] [[rule:capture-isolation]] [[rule:native-runtime]] [[component:Packet graph]] [[mcp:exposes:Censorate]] [[rule:mcp-contract]] [[rule:evidence]] [[data:Event]] [[adr:0003-native-host]] [[ddr:0007-snapshot-disclosure]] [[adr:0022-segmentation-review]] [[document:docs/mcp-tools.json]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]

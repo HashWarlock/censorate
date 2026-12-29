@@ -4,6 +4,8 @@ Review proposals and Git changes against active Hashstack rules. Flag potential 
 
 **Where to change it** · [catalog](../areas/catalog.md)
 
+See the [controller pilot](../pilot.md) for the read-only session comparison introduced in 0.14.1.
+
 **Why** · [ADR 0023](../decisions/ADR-0023-code-memory.md)
 
 [Design review guide](../design-review.md) · [ADR 0024](../decisions/ADR-0024-design-review.md)

@@ -294,7 +294,7 @@ async function openDevices(pane="observed"){
     const live=capture.stream,review=s.report.review;
     if(!s.feed || !live || live.id!==s.source.session)nacInvalidate();
     else if(review?.status==='ready'){
-      const deadlines=[review.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90,r.roleChange?.until])]
+      const deadlines=[review.issued+30,review.pilot?.issued+30,...review.items.flatMap(r=>[r.updated+90,r.expires,r.lastSeen+90,r.roleChange?.until])]
         .filter(t=>Number.isFinite(t) && t>review.now);
       s.validUntil=Math.min(...deadlines)*1000;
       s.expiry=setTimeout(nacInvalidate,Math.max(0,s.validUntil-Date.now()));
@@ -394,6 +394,7 @@ const reviewReasons={
   before_session:'The last observation predates this session.',
   observation_conflict:'The retained observations cannot identify one sender.',
   packet_loss:'Drops were reported. Review coverage before drawing a conclusion.',
+  readback_required:'The controller evidence needs review. The local proposal is withheld.',
   management_required:'This policy also requires evidence of device management.',
   role_matches:'The reported role agrees with the local rule.',
   role_differs:'The access system reports a different role from the local rule. Review the policy with the site administrator.',
@@ -436,10 +437,49 @@ function nacJump(frame){
   if(!lookup(frame)){nacNotice('Frame outside this view. Refresh or follow the current stream.');return}
   nacDialog.close();if(timelineOpen)setTimeline(false);choose(frame);
 }
+function pilotStatus(pilot,row){
+  if(!pilot)return '';
+  const reason=row?.controller?.reason||pilot.readback;
+  const why={
+    role_confirmed:'Switch and RADIUS report the same role for this attachment.',
+    role_mismatch:'The switch and RADIUS disagree. Check the effective role on the switch.',
+    attachment_mismatch:'Attachment changed. Check session start, port, VLAN and sender.',
+    before_accounting:'Refresh switch state after the latest accounting update.',
+    switch_conflict:'Several switch records claim this session, port or sender.',
+    switch_missing:'The switch did not report this session.',
+    identity_unverified:'Resolve the identity evidence before comparing switch state.',
+    policy_unresolved:'No single eligible policy for this session.',
+    outside_profile:'Review the policy and the approved role pair.',
+    unmapped_role:'Switch role is absent from this profile.',
+    identity_unavailable:'Refresh the signed accounting feed.',
+    profile_blocked:'Profile check failed. '+pilot.issues.map(i=>i.code+' / '+i.field).join(', '),
+    profile_changed:'Profile or inventory changed. Check both and restart the review.',
+    profile_unavailable:'Check the local profile and inventory files.',
+    target_mismatch:'Switch model, software or inventory digest differs.',
+    wrong_switch:'The two sources report different switches.',
+    wrong_scope:'Check the switch export site and sensor.',
+    invalid_signature:'Switch export signature failed. Check the pinned issuer.',
+    invalid_feed:'Switch export format is invalid.',
+    feed_stale:'Switch export expired or is dated in the future.',
+    rollback:'The switch sequence went backwards or was reused with different data.',
+    clock_error:'The local clock moved backwards.',
+    unavailable:'Check the switch export, owner and file permissions.',
+    ready:'No signed identity for this sender.'
+  };
+  const aligned=row?.controller?.status==='matched';
+  const label=aligned?(row.comparison==='agree'?'Evidence aligned':'Policy differs'):'Review required';
+  const count=pilot.sessions==null?'':pilot.matched+'/'+pilot.sessions+' roles confirmed'+
+    (pilot.unmatchedSwitch?' · '+pilot.unmatchedSwitch+' unpaired on switch':'');
+  return '<section id="pilotStatus" class="decision'+(aligned && row.comparison==='agree'?' good':'')+'">'+
+    '<div class="cap">Controller pilot · '+esc(pilot.model)+' / '+esc(pilot.software)+'</div>'+
+    '<strong>'+label+'</strong><p>'+esc(why[reason]||'Check the switch evidence.')+'</p>'+
+    '<div class="sub">'+esc(pilot.profile)+' v'+pilot.revision+(pilot.sequence?' · readback #'+pilot.sequence:'')+
+    (count?'<br>'+count:'')+' · Read only · Hardware unverified</div></section>';
+}
 function nacSession(row){
   const s=nacState,r=s.report.review,el=$('nacDetail');
   if(!r || r.status!=='ready' || !row){
-    el.innerHTML='<h2>Session review</h2><p>'+esc(r?reviewReasons[r.status]||'No current sessions or observations.':
+    el.innerHTML=pilotStatus(r?.pilot,row)+'<h2>Session review</h2><p>'+esc(r?reviewReasons[r.status]||'No current sessions or observations.':
       s.source.live?'Refresh an active Linux sensor with a private registry and a pinned RADIUS source.':
       'Live identity requires an active Linux sensor and a signed RADIUS export. A saved capture cannot establish trust. Open either lab for a training comparison.')+'</p>';
     return;
@@ -451,14 +491,19 @@ function nacSession(row){
   const age=v=>v==null?'—':Math.max(0,r.now-v)+' s ago';
   el.innerHTML='<div class="cap">'+status+'</div><h2>'+esc(nacAsset(row)?.name||d?.address||'Unknown device')+'</h2>'+
     '<div class="sub">'+esc(r.nas)+' / '+esc(row.port||'—')+' / VLAN '+esc(row.segment)+' / '+esc(row.session||'No session')+'</div>'+
-    '<div class="facts">'+facts('Reported role',row.current)+facts('Local rule · v'+r.version,row.proposed)+
+    pilotStatus(r.pilot,row)+
+    '<div class="facts">'+facts(r.pilot?'RADIUS role':'Reported role',row.current)+
+    (r.pilot?facts('Effective switch role',row.controller?.role):'')+facts('Local rule · v'+r.version,row.proposed)+
+    (r.pilot?facts('Switch readback',age(r.pilot.issued)):'')+
     facts('Accounting update',age(row.updated))+facts('Last packet',age(row.lastSeen))+
     facts('Sensor / scope',loss.interface+' / '+loss.scope)+facts('Drops · capture / interface / queue',
       [loss.captureDrops,loss.interfaceDrops,loss.queueDrops].map(count).join(' / '))+'</div>'+
-    '<div class="decision'+(row.comparison==='agree'?' good':'')+'"><strong>'+
-    (row.comparison==='agree'?'Roles agree':row.comparison==='differ'?'Roles differ':'Review required')+'</strong><p>'+
-    esc(reviewReasons[row.reason]||'Review the evidence.')+'</p><div class="sub">'+
-    (training?'Synthetic session · no credential verified':'Signed export #'+r.sequence+' · '+age(r.issued))+' · 0 network changes</div></div>'+
+    (r.pilot?'<p>'+esc(reviewReasons[row.reason]||'Review the evidence.')+'</p>':
+      '<div class="decision'+(row.comparison==='agree'?' good':'')+'"><strong>'+
+      (row.comparison==='agree'?'Roles agree':row.comparison==='differ'?'Roles differ':'Review required')+'</strong><p>'+
+      esc(reviewReasons[row.reason]||'Review the evidence.')+'</p></div>')+
+    '<div class="sub">'+(training?'Synthetic session · no credential verified':'Signed export #'+r.sequence+' · '+age(r.issued))+
+    ' · 0 network changes</div>'+
     (row.roleChange?'<div class="alertbar" id="roleChange"><b>Reported role change · exports #'+row.roleChange.previousSequence+
       ' → #'+r.sequence+'</b><br>'+esc(row.roleChange.from)+' → '+esc(row.roleChange.to)+
       ' · Same session and port. Service access remains untested.</div>':'')+

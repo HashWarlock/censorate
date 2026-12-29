@@ -8,7 +8,7 @@ For [design review](../design-review.md), map new effects in [design-review.json
 
 ## Preserve
 
-Cite reviewed paths and decisions. Treat recommendations as a starting point for source review. Restrict development memory to the declared catalog. Never index packet captures, controller credentials, private exports, working diffs or conversations. Keep runtime MCP independent of Hashstack.
+Cite reviewed paths and decisions. Treat recommendations as a starting point for source review. Restrict development memory to the declared catalog. Never index packet captures, controller credentials, private exports, working diffs or conversations. Keep private file patterns in [.gitignore](../../.gitignore) with the associated data contracts. Keep runtime MCP independent of Hashstack.
 
 ## Verify
 

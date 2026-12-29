@@ -6,6 +6,8 @@ Use x86-64 Linux, GCC 14+, the static C++ development libraries, Git, Make, curl
 
 On Linux the host uses OpenSSL 3 libcrypto to verify signed accounting exports. `make nac-test` uses the `openssl` CLI to generate an ephemeral issuer for isolated tests. The browser labs and cross-compiled previews do not require that CLI.
 
+Use `make pilot-test` on Linux to compare the signed fixtures through the native MCP host and the WASI viewer. The test needs Node 24, Chromium and Playwright from Node or the pinned test environment. `make pilot-lab` adds fresh [private controller lab](controllers.md) measurements. See the [readback guide](pilot.md).
+
 ## Switch to the native commands
 
 Censorate 0.13 retires the Python and dumpcap launcher and the duplicate viewer builder. Run the native tools as a normal user. Keep capture privileges confined to the separate capture helper. From the source root use these commands after `make native`. For a native ZIP substitute `bin/` for `build/`.
@@ -230,7 +232,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 Use [code questions and change review](agent.md) to inspect the changelog and plan edits. Run `mise run catalog-test` after syncing Hashstack. Follow [design review](design-review.md) to check a proposal and compare the resulting diff with its target branch. Packet analysis has no Hashstack dependency.
 
-- `make dist-deb` creates `censorate_0.13.0_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
+- `make dist-deb` creates `censorate_0.14.1_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
 - For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `make dist-demo` from a Git checkout with FFprobe, ZIP and unzip. The archive includes committed sources from `HEAD` and the named demo inputs. Review all recordings before sharing.

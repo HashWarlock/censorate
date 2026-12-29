@@ -236,9 +236,9 @@ static bool matches(const Request& req, const string& key, const string& expecte
 static volatile std::sig_atomic_t interrupted = 0;
 static void interrupt(int) { interrupted = 1; }
 
-void ui(const string& registry,const string& radius,const string& issuer) {
+void ui(const string& registry,const string& radius,const string& issuer,const PilotOptions& pilot) {
     Radius sessions;
-    sessions.configure(radius,issuer);
+    sessions.configure(radius,issuer,pilot);
     string sensor,scopeName;
     Json workspace;
 #ifdef __linux__

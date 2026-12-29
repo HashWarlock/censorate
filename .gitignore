@@ -36,6 +36,8 @@
 *.recovery-review.json
 *.radius
 *.radius.json
+*.readback
+*.readback.json
 !/sample/printer.nac.json
 !/sample/streams.pcap
 !/sample/events.jsonl

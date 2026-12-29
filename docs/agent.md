@@ -14,6 +14,7 @@ Use the pinned Node 24.22.3 from the project root. No package install, network, 
 node tools/ask.mjs "What is our design philosophy?"
 node tools/ask.mjs "What changed in 0.13?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
+node tools/ask.mjs "native/readback.hpp"
 node tools/ask.mjs "When did HTTP retry matching change?"
 node tools/ask.mjs native/segmentation.hpp
 node tools/ask.mjs --changed

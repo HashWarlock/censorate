@@ -1,4 +1,4 @@
-# Device identity review · Censorate 0.13.0
+# Device identity review · Censorate 0.14.1
 
 ## Start with the two identity labs
 
@@ -29,6 +29,8 @@ For an independent agent session, use this launch command. Replace `enp1s0` with
 ```
 
 Call `identity_review` with `{}`. Inspect `status`, `coverage`, `sequence`, `version` and the rows. Each row includes the reported session and role, the proposed role if any, and a reason. Use `memory_get` on a returned `citation` for the retained packet. Pagination accepts `offset` and `limit`. Check the sequence and capture ID across pages. Registry changes require a new MCP process. File and snapshot mode cannot request signed identity. Tools cannot supply a path, pin, session or action.
+
+To compare the signed role with effective switch state, add the [read-only pilot options](pilot.md). The two sources must use separate issuer keys. Without these options the original accounting comparison works as before.
 
 ## Compare reported roles
 

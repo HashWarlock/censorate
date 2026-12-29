@@ -1,12 +1,30 @@
 # Censorate network access roadmap
 
-## Where 0.13.0 stands
+## Where 0.14.1 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
 | Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
-| Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
-| Device and endpoint control | A durable lab journal, independent service checks and a recovery queue cover quarantine, restart and restoration. The admission exercise covers fresh join and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
+| Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
+| Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The private lab covers admission, quarantine, restart, restoration and withdrawal. | Prove the complete sequence against one supported controller on an isolated site port. |
+
+## Delivery plan
+
+| Milestone | Outcome | Evidence required to advance |
+| --- | --- | --- |
+| **0.14.1 · Implemented in cloud** | [Read-only controller reconciliation](pilot.md) in the TUI and MCP | Compare signed fixtures with virtual switch records. Withhold proposals for unresolved sessions. |
+| **0.14.2 · Next** | Reference exporter and continuous observation of identity changes | Reconcile authentication and accounting with a separate readback. Test renewal, revocation, loss, stale data and device movement across refreshes. |
+| **0.14.3** | Separate native controller adapter and approval workflow in the isolated lab | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
+| **0.14.4** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
+| **0.15** | Continuous endpoint intelligence | Track an endpoint across address changes and reauthentication. Show why trust changed and expire uncertain recommendations. |
+| **0.16** | Supervised policy enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |
+| **0.17** | Operational resilience | Test controller outage, host failure, operator separation and audit recovery. Measure sensor loss against a site capacity target. |
+| **0.18** | Multivendor validation | Qualify a second physical vendor. Reuse declarative mappings for the same driver and review any new transport separately. |
+| **1.0** | Controlled site pilot | A second operator installs, reproduces and safely recovers the supported configuration. |
+
+The later milestones describe planned outcomes. No date or equipment approval is implied. Keep the agent read-only. Review proposed changes and their diffs against the active Hashstack rules throughout the cycle.
+
+## Evidence from earlier milestones
 
 ### 0.12.1 · Vendor-neutral profile checks and cloud lab
 
@@ -26,7 +44,7 @@ The [service lab](segmentation.md) now covers verified restoration, a service ou
 
 Operators and agents can review the same recorded run offline. The native reviewer checks the journal, re-decodes the capture and links application results, switch counters and packet references. The lab is the only component that can dispatch changes. The [validation record](verification.md) describes the remaining limits of software evidence.
 
-### 0.14 · Supervised controller pilot
+## Hardware checklist for 0.14.4
 
 Start with HPE Aruba Networking CX 6200 as the proposed wired pilot. The 10.13 profile is a candidate based on documentation. Confirm the exact installed model and software build, its supported API for changing a single active session, how it returns the assigned role during authentication and how to read effective state independently. Obtain lab approval, a dedicated test port, an adjacent control, preconfigured Onboarding and Print only roles, a rollback owner and the site's outage policy. Keep credentials outside the viewer, agent, capture helper and repository.
 
@@ -35,6 +53,6 @@ Start with HPE Aruba Networking CX 6200 as the proposed wired pilot. The 10.13 p
 3. Change one active connection and restore it. Test a fresh connection with the approved policy, withdraw the rule and reconnect. Prove admission precedes general connectivity with independent controller and service evidence. Test an unapproved device on the former address. Require zero unintended changes.
 4. Repeat expiry, attachment change, role drift, controller outage and failed rollback. A second operator must reconcile state and recover the lab using the documented fallback. Keep production writes disabled until these checks pass.
 
-### 1.0 · Site pilot
+## 1.0 · Site pilot
 
 Validate registrar, author, viewer and approver separation, audit retention, recovery, revocation and exception expiry. Measure sensor loss and failure handling on supported equipment. Have a second site operator reproduce the run from the installation guide. Physical throughput work remains on hold until a deployment has a concrete capacity target.

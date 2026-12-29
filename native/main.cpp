@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.13.0\n"
+    "Censorate 0.14.1\n"
     "  censorate controllers segmentation DIR       Verify a service lab report and capture\n"
     "  censorate mcp --segmentation DIR             Review applications, controller and packets\n"
     "  censorate controllers recovery FILE          Review a lab recovery journal offline\n"
@@ -26,6 +26,7 @@ static constexpr char usage[] =
 #ifdef __linux__
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
     "  ui or mcp --registry FILE --radius FILE --issuer HEX   Read signed RADIUS sessions (Linux)\n"
+    "      [--controller PROFILE --target TARGET --readback FILE --readback-issuer HEX]\n"
     "  censorate doctor                  Check local files and permissions offline\n"
 #endif
     "  censorate interfaces              List local adapters\n"
@@ -197,16 +198,17 @@ int main(int argc,char** argv) {
 #ifdef __linux__
         else if (mode=="ui") {
             string registry,radius,issuer;
+            PilotOptions pilot;
             for(int i=2;i<argc;i+=2) {
                 if(i+1>=argc || !*argv[i+1])throw Error(usage);
                 string flag=argv[i];
                 if(flag=="--registry" && registry.empty()) registry=argv[i+1];
                 else if(flag=="--radius" && radius.empty()) radius=argv[i+1];
                 else if(flag=="--issuer" && issuer.empty()) issuer=argv[i+1];
-                else throw Error(usage);
+                else if(!pilot.option(flag,argv[i+1]))throw Error(usage);
             }
             if(registry.empty())throw Error("Use --registry FILE for session review.");
-            ui(registry,radius,issuer);
+            ui(registry,radius,issuer,pilot);
         }
 #endif
         else if (mode=="viewer" && argc==2) std::cout<<viewer(false);
@@ -232,6 +234,7 @@ int main(int argc,char** argv) {
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
             string live,file,scope,registry,radius,issuer;
+            PilotOptions pilot;
             bool decision=false;
             bool snapshot=false,progress=false,keep=false;
             unsigned seconds=0;
@@ -245,6 +248,7 @@ int main(int argc,char** argv) {
 #ifdef __linux__
                 else if (mode=="mcp" && flag=="--radius" && radius.empty()) radius=argv[i];
                 else if (mode=="mcp" && flag=="--issuer" && issuer.empty()) issuer=argv[i];
+                else if (mode=="mcp" && pilot.option(flag,argv[i]))continue;
 #endif
                 else if (mode=="mcp" && flag=="--decision" && argc==4) {file=argv[i];decision=true;}
                 else if ((flag=="--pcap" || flag=="--snapshot") && mode=="mcp" && file.empty() && live.empty()) {
@@ -286,7 +290,7 @@ int main(int argc,char** argv) {
                 if(snapshot && !registry.empty()) throw Error("Snapshots have no discovery data.");
                 if((!radius.empty() || !issuer.empty()) && (live.empty() || registry.empty()))
                     throw Error("RADIUS review requires --live DEVICE and --registry FILE.");
-                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer);
+                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer,pilot);
             }
         } else throw Error(usage);
         return 0;
