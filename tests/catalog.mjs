@@ -83,6 +83,12 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(assessment.guidance['rule:mcp-contract'], standards.rules['mcp-contract'].statement);
   assert.ok(assessment.matches[0].history.includes('docs/changes/0.13.0.md'));
   assert.deepEqual(first('What is our design philosophy?').principles, standards.philosophy);
+  assert.equal(first('What changed in 0.14.3?').path, 'docs/changes/0.14.3.md');
+  const approval=first('Where do we validate signed approvals for rollback?');
+  assert.equal(approval.path, 'docs/areas/recovery.md');
+  assert.match(approval.change, /controller\/approval.hpp/);
+  assert.match(approval.verify, /make approval-check/);
+  assert(approval.refs.includes('adr:0027-supervised-approval'));
   assert.equal(first('What changed in 0.14.2?').path, 'docs/changes/0.14.2.md');
   assert.equal(first('Where do we handle certificate revocation and session movement?').path, 'docs/areas/identity.md');
   assert.equal(first('What changed in 0.14.1?').path, 'docs/changes/0.14.1.md');
