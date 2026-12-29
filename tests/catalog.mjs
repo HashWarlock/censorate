@@ -83,6 +83,7 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(assessment.guidance['rule:mcp-contract'], standards.rules['mcp-contract'].statement);
   assert.ok(assessment.matches[0].history.includes('docs/changes/0.13.0.md'));
   assert.deepEqual(first('What is our design philosophy?').principles, standards.philosophy);
+  assert.equal(first('What changed in 0.14.1?').path, 'docs/changes/0.14.1.md');
   assert.equal(first('What changed in 0.13?').path, 'docs/changes/0.13.0.md');
   assert.equal(first('When did HTTP retry matching change?').path, 'docs/changes/0.9.1.md');
   assert.equal(first('FTLC 0.5.3').path, 'docs/changes/0.11.0.md');

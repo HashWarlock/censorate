@@ -326,3 +326,18 @@ The monitor issued 890 SYN probes in 178 five-path rounds across seven role chan
 The initial tests exposed a timing assumption during command dispatch, delayed switch egress and a four-socket lwIP limit. The monitor now distinguishes command start from confirmed readback, attributes batched egress to the originating round and allows room for idle peers after revocation. The reviewer reconciles the capture, individual counters and journal before exposing packet links. An earlier build returned numeric citations on application rows. The final integration test uses the returned packet IDs directly in MCP.
 
 The 81 native service checks, 82 unit tests, 6,614 short frames, Scapy comparison, viewer, NAC and live fixture checks passed. The earlier profile and recovery suites passed 120 profile tests and 225 probes across 15 worker restarts. The isolated Linux installation matched the ZIP and Debian payloads. The disconnected browser followed all 118 links in the six-case replay and checked five viewport widths. Both source and packaged Linux reviewers passed the six-case CLI and MCP tests, including mixed captures, modified evidence, failed initialization and invalid arguments. Windows x64 and macOS arm64 previews were cross-built only.
+
+## Censorate 0.14.1 · Read-only controller pilot
+
+On cloud Linux x86-64 with FTLC 0.5.3, FreeRADIUS 3.2.7 and private Open vSwitch 3.5.0 dummy ports, `make pilot-lab` ran 40 service checks for each of three mappings. Each recorded 72 Ethernet frames, 16 replies and 24 counted drops. The [pilot test](../tests/pilot.mjs) then compared ten states per mapping. It replayed the selected printer frames with adjusted timestamps through the isolated capture fixture. Independent test keys signed a simulated accounting view based on the latest Access-Accept or CoA-ACK and a switch view based on sampled OpenFlow rules.
+
+| Result over 30 comparisons | Count | Evidence |
+| --- | ---: | --- |
+| Aligned | 9 | Active role, fresh join and rejection of the obsolete session |
+| Policy differs | 9 | Initial onboarding, restoration and recovery had the same role on both feeds, with a different local rule |
+| Conflicting role | 6 | After a lost reply and a rejected restore the switch still forwarded print traffic. The last acknowledged role remained Onboarding. Censorate withheld the proposal. |
+| Policy unavailable | 6 | Withdrawal and the subsequent reconnect had no eligible rule. No role was proposed. |
+
+The Linux host and WASI viewer agreed on signed refresh, conflict, policy difference and expiry. Chromium checked desktop and mobile layouts, an unregistered neighbour and automatic expiry of switch evidence before accounting. MCP checks covered different pins, tampered and replayed exports, stale sessions, packet loss, unknown roles, profile changes, pagination, citations and privacy. The ZIP and Debian payloads matched in a disposable installation. The extracted binary passed the signed fixture checks. Windows x64 and macOS arm64 builds were cross-compiled only.
+
+The [pilot workflow](pilot.md) reads operator-supplied exports. No physical switch, real certificate enrolment, real site exporter, sustained NIC load or production access change was tested. An acknowledgement-based fixture models a possible reporting gap. It cannot establish the behaviour of a site's accounting service.
