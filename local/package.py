@@ -15,7 +15,9 @@ else:
     archive = base/'Censorate-Local.zip'
     files = (
         'censorate.py', 'Start.cmd', 'viewer/__init__.py', 'viewer/build.py',
-        'viewer/index.html', 'viewer/nac.js','viewer/admission.js', 'viewer/nac.wasm', 'sample/printer.pcap','sample/quarantine.pcap','sample/admission.pcap', 'viewer/analyze.wasm', 'viewer/decode.js', 'viewer/view.js', 'viewer/snapshot.js', 'viewer/timeline.js', 'viewer/incidents.js', 'viewer/failures.js',
+        'viewer/index.html', 'viewer/nac.js','viewer/admission.js','viewer/controllers.js',
+        'profiles/aruba-cx-6200.v1.json', 'profiles/catalog.json', 'profiles/example-32473.v1.json', 'profiles/filter-id.v1.json', 'profiles/targets/aruba-cx-6200.json', 'profiles/targets/example-32473.json', 'profiles/targets/filter-id.json',
+        'viewer/nac.wasm', 'sample/printer.pcap','sample/quarantine.pcap','sample/admission.pcap', 'viewer/analyze.wasm', 'viewer/decode.js', 'viewer/view.js', 'viewer/snapshot.js', 'viewer/timeline.js', 'viewer/incidents.js', 'viewer/failures.js',
         'docs/snapshot-v1.json','docs/flow-rules.json',
         'local/controls.html', 'local/capture.css', 'local/capture.js', 'local/stream.js',
         'sample/traffic.pcap', 'sample/events.jsonl'

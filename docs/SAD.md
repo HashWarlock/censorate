@@ -2,7 +2,7 @@
 
 An operator needs to know what a packet shows, which asset might be connected and what access policy would apply. The viewer and a read-only agent can follow original evidence and inspect a hypothetical role.
 
-- The [controller development lab](controllers.md) checks one versioned mapping per virtual device. [[component:Controller planner]] generates typed RADIUS fields. Independent Open vSwitch counters and private test clients verify which services the virtual endpoints can actually reach. This path stays outside the installed product.
+- The local [[component:Controller planner]] compares a versioned mapping with a separate target inventory. The CLI, viewer and read-only agent can inspect both role values or the reasons a plan was withheld. Only the [development lab](controllers.md) exercises the mapping against virtual devices. Open vSwitch counters and private test clients verify which services each endpoint can reach.
 
 - The [admission exercise](admission.md) keeps a virtual printer session and a guest on separate ports. [[component:Admission lab]] evaluates active-session and fresh-join approvals in training. The read-only agent can independently reconstruct the [[data:Admission audit]]. See [the deployment gates](roadmap.md).
 

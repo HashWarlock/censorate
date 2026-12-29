@@ -18,20 +18,40 @@ An approved operation targets one authenticated session. The profile translates 
 
 The wire identifier for Aruba is enterprise 14823, type 1. The driver derives a local dictionary alias from the numbers. Independent virtual NAS fixtures decode them with their own attribute names. Enterprise 32473 is [reserved for examples](https://www.rfc-editor.org/rfc/rfc5612). It demonstrates a new single-string role attribute with the same adapter. No physical product uses the example profile in this lab.
 
-Use `make controller-plan` and run the offline compiler against an independently supplied target from the repository root.
+## Check a profile in 0.12.1
+
+In **Devices → Controller profiles**, choose a mapping and try **Matching target**, **Firmware drift**, **No session readback**, **Rollback role missing** and **Edited profile**. Only the match should produce a plan. Expand **SHA-256** to compare the reviewed pin with the current file. **Save profile** and **Save target** preserve the original bytes. **Save report** includes both inputs as parsed JSON and both digests. Treat exports as inventory data.
+
+For your own equipment, use **Load profile** followed by **Load target**. Replacing a profile clears the old target. The viewer checks files in a disposable local worker and discards the review on close. The terminal and read-only MCP server use the same C++ checks. From the extracted native ZIP run these commands. In a source checkout use `build/censorate` after `make native`.
 
 ```sh
-build/censorate-plan profiles/aruba-cx-6200.v1.json "HPE Aruba Networking" "CX 6200" "10.13"
+./bin/censorate controllers list
+./bin/censorate controllers inspect profiles/aruba-cx-6200.v1.json
+./bin/censorate controllers check profiles/aruba-cx-6200.v1.json profiles/targets/aruba-cx-6200.json
+./bin/censorate mcp --controller profiles/aruba-cx-6200.v1.json --target profiles/targets/aruba-cx-6200.json
 ```
 
-The tool emits a lab-only JSON plan to stdout, without opening a network connection. Its versioned contract is intentionally small.
+`list` checks the installed catalog. `inspect` and `check` accept arbitrary local files, including profiles absent from the catalog. The MCP command waits for a client on stdio. It exposes only `controller_get` with `{}`. The legacy development command `make controller-plan` checks a training profile against three labels. Only the full two-file checker feeds the lab.
 
-- `schema` selects the file syntax. `id` and `revision` identify the mapping. Increment the revision when role values or behavior change. `driver` selects the reviewed protocol implementation.
-- `target` requires exact subtype, vendor, model and software labels. There is no prefix or nearest-version selection. The lab pins a revision and logs the profile digest. A digest alone cannot authenticate a publisher.
-- `capabilities` must include join authorization, session change, session readback and prior-role restoration. These declarations must be proven independently. The current exercise rejects missing capabilities.
-- `roleAttribute` is `Filter-Id` or a numeric enterprise and type for a single string VSA using the standard one-byte type and length encoding. `roles` maps logical names to distinct local values. The lab exercises two roles. The planner rejects unknown fields, duplicate keys, malformed types and unsafe tokens. Profiles cannot choose hosts, credentials, shell commands, templates or privileges.
+| Command and result | Exit | Meaning |
+| --- | --- | --- |
+| `inspect` → `unchecked` | 0 | Structural review only. The report has no plan. |
+| `check` → `compatible` | 0 | A typed lab plan names both role values and both digests. |
+| `check` → `blocked` | 2 | Read each issue’s code, field and message. The plan is null. |
+| Invalid input or usage | 1 | Diagnostic on stderr. No report or plan is returned. |
 
-For compatible equipment, copy a profile and update the target, revision, identifiers and role values. That file supplies all vendor translation data. Separately add the expected inventory, attribute number and preinstalled role names to `lab/controllers.json` to test it. The fixture represents the other end of the wire. A profile typo must fail against the independently provisioned switch. The lab runs each profile in a separate process.
+`censorate.compatibility.v1` always reports `labOnly: true`, `hardwareVerified: false` and `enforced: false`. A match means the declarations agree. It cannot establish the current session, ownership of the device, physical capability or permission to make a change.
+
+## Add a mapping for another vendor
+
+1. Copy a `censorate.controller.v1` profile. Set `id`, positive `revision`, exact `target` labels, `roleAttribute` and logical `roles`. Keep the driver `radius-role.v1` and subtype `wired-access-switch`. Increment the revision whenever the mapping changes. No rebuild or catalog entry is required to review a new file.
+2. Independently review the profile and use `controllers inspect` to record its exact SHA-256. A `censorate.target.v1` inventory record pins that ID, revision and lowercase digest in `profile`. The hash covers every byte, including whitespace, line endings and an optional UTF-8 BOM. Obtain the reviewed pin through a trusted process. Anyone able to change both files can replace it.
+3. Record the observed subtype, vendor, model, software build, role attribute, installed roles and capabilities in the target. Use a separate inventory or operator review for these facts. Set `priorRole` from independent session readback and `requestedRole` from the proposed decision. The examples in `profiles/targets` are synthetic. Their version labels are test values.
+4. Run `controllers check`. Resolve any drift at the source. A missing or incorrect mapping for **any** profile role blocks planning. Extra installed roles are allowed. Both selected roles must be mapped and distinct. Join, change, session readback and prior-role restoration must all be declared true on both sides.
+
+The [JSON Schema](controller-v1.json) describes both inputs. The runtime also checks byte limits, integer encoding, nesting, duplicate keys, unique role values and cross-file consistency. Use a regular UTF-8 JSON file of 1–16,384 bytes per input. A profile has 2–32 logical roles. A target can describe 0–32. The role attribute is either `Filter-Id` or an enterprise number and type for one string-valued RADIUS VSA. Files have no commands, host addresses, expressions, credentials or privileges.
+
+In a development checkout, add a matching pair to `profiles/catalog.json` to expose a bundled example. To exercise the fixed Onboarding and Print only scenario on the wire, also provision the virtual switch's **independent** expected identifiers, attribute and role values in `lab/controllers.json`. The lab compares the native plan with those expectations before starting each switch. Never treat a self-consistent pair of files as switch evidence.
 
 If a device can only force reauthentication, apply a port-wide VLAN, use multiple authorization attributes, or expose a different readback API, it needs a corresponding capability and driver. For REST, NETCONF or gNMI equipment, extend the driver library only when a concrete pilot needs it. Keep the planner, state checks, policy and audit semantics shared. Avoid arbitrary vendor scripts in a configuration file.
 
@@ -51,7 +71,7 @@ make controller-lab FTLC_DIR=../ftlc LWIP_DIR=../lwip
 
 Alternatively, provide the Open vSwitch tools, FreeRADIUS 3 server and client, and Python PyRAD on PATH with the distribution dictionaries. The native product and capture helper do not depend on this test environment. Each invocation builds fresh disposable switches, starts a loopback-only server for each join, runs the probes, saves results and stops the processes. No daemon or cloud resource is kept running after completion.
 
-Open `build/controller-lab/Replay.html` locally. Select a profile and a stage, then a request or reply to inspect the FTLC packet. **Lab results** returns to the same stage. Run `python3 tests/controller_browser.py` with Chromium and Playwright installed for the bundled three-profile replay. `make test` includes offline profile validation.
+Open `build/controller-lab/Replay.html` locally. Select a mapping and use **Check profile** to inspect the pair behind that recording. Close it to return to the same stage. Select a request or reply to inspect the FTLC packet. **Lab results** returns to the same stage. Run `python3 tests/controller_browser.py` with Chromium and Playwright installed for the bundled three-profile replay. `make test` includes offline profile validation. `make controller-test` runs the focused native and Chromium tests.
 
 ## Evidence and recovery
 
@@ -72,7 +92,7 @@ The 3-profile run produced 216 service-trace frames, 120 requests, 48 replies an
 | Policy withdrawal | Existing session retains its role |
 | Reconnect | Onboarding resumes without the grant |
 
-Each profile directory contains `plan.json`, `journal.jsonl`, `rules.json`, `results.json`, `services.pcap` and `events.jsonl`. The journal flushes intent to disk before the exchange. A switch rule counter must advance exactly once for each request. The harness checks the egress frame, application response and FTLC packet references. For a drop it checks the matching drop rule, absence of egress and an empty receiving socket. The service PCAP omits AAA traffic and secrets. The journal records selected outcomes only.
+Each profile directory contains `compatibility.json`, `plan.json`, `journal.jsonl`, `rules.json`, `results.json`, `services.pcap` and `events.jsonl`. The replay builder matches the profile and inventory digests against the recorded plan and journal. The journal flushes intent to disk before the exchange. A switch rule counter must advance exactly once for each request. The harness checks the egress frame, application response and FTLC packet references. For a drop it checks the matching drop rule, absence of egress and an empty receiving socket. The service PCAP omits AAA traffic and secrets. The journal records selected outcomes only.
 
 ## Before enabling a site adapter
 

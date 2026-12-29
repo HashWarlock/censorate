@@ -1,4 +1,4 @@
-# Censorate 0.12 beta 1 · native runtime
+# Censorate 0.12.1 · native runtime
 
 Extract the entire ZIP into a new folder. Keep the sibling folders together. From the extracted `censorate` directory, run as a normal user. On Windows use `.\bin\censorate.exe ui` in PowerShell. For the remaining examples substitute `.\bin\censorate.exe` for `./bin/censorate`. On Linux and macOS use the following command.
 
@@ -7,6 +7,13 @@ Extract the entire ZIP into a new folder. Keep the sibling folders together. Fro
 ```
 
 Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
+
+**Controller profiles** — Open **Devices → Controller profiles**. Select an example and a scenario or load your own profile and target JSON files. A match shows the RADIUS value for a change and the value needed to restore the prior role. [Controller guide](docs/controllers.md) covers the CLI, file limits and read-only agent. All examples use synthetic inventory.
+
+```sh
+./bin/censorate controllers list
+./bin/censorate controllers check profiles/aruba-cx-6200.v1.json profiles/targets/aruba-cx-6200.json
+```
 
 **Admission lab** — Choose **Devices → Admission lab**. Change one simulated session, check the result, restore it and repeat on a fresh join. The [guide](docs/admission.md) covers the training audit and read-only agent review. The [roadmap](docs/roadmap.md) describes the remaining site pilot checks.
 
@@ -19,7 +26,7 @@ File analysis, the offline viewer and the MCP server on saved files work without
 | Target | Verification and requirements |
 | --- | --- |
 | Linux x86-64 | Built on Debian 13 for glibc 2.38 or later. 0.12 tested with an isolated lwIP fixture stream and offline captures. |
-| Windows x64 preview | Targets Windows 10/11. The 0.12 beta executable has been cross-compiled. Native Windows and Npcap testing is pending. |
+| Windows x64 preview | Targets Windows 10/11. The 0.12.1 executable has been cross-compiled. Native Windows and Npcap testing is pending. |
 | Apple Silicon preview | Targets macOS 13 or later. Cross-compiled and checked for arm64 format. Execution and capture on a Mac are pending. |
 
 The previews are unsigned by a publisher. Follow your organization's software trust policy. No physical adapter performance has been verified.

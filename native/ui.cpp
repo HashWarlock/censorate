@@ -90,14 +90,21 @@ string viewer(bool live) {
     }
     insert("/* CONTRACT */", snapshot_schema().dump(-1,' ',true));
     insert("/* FLOW_RULES */", Json::parse(asset("docs/flow-rules.json")).dump(-1,' ',true));
-    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js") + "\n" + asset("viewer/nac.js") + "\n" + asset("viewer/admission.js"));
+    insert("/* BUNDLE */", asset("viewer/snapshot.js") + "\n" + asset("viewer/timeline.js") + "\n" + asset("viewer/incidents.js") + "\n" + asset("viewer/failures.js") + "\n" + asset("viewer/view.js") + "\n" + asset("viewer/nac.js") + "\n" + asset("viewer/admission.js") + "\n" + asset("viewer/controllers.js"));
     insert("/* WORKER */", asset("viewer/decode.js"));
     insert("/* WASM */", httplib::detail::base64_encode(asset("viewer/analyze.wasm")));
     insert("/* NAC_WASM */", httplib::detail::base64_encode(asset("viewer/nac.wasm")));
     insert("/* QUARANTINE_LAB */", httplib::detail::base64_encode(asset("sample/quarantine.pcap")));
     insert("/* ADMISSION_LAB */", httplib::detail::base64_encode(asset("sample/admission.pcap")));
     insert("/* NAC_LAB */", httplib::detail::base64_encode(asset("sample/printer.pcap")));
+    // Insert last so document contents never become a substitution marker.
     insert("/* DATA */", sample());
+    string examples;
+    try { examples=controller_examples().dump(-1,' ',true); }
+    catch(const std::exception&) { examples="[]"; }
+    for(auto i=examples.find('<');i!=string::npos;i=examples.find('<',i+6))
+        examples.replace(i,1,"\\u003c");
+    insert("/* CONTROLLERS */",examples);
     return page;
 }
 

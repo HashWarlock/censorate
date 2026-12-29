@@ -20,7 +20,7 @@ def sign(payload,key):
 class Lab:
     def __init__(self,tmp):
         self.root=tmp
-        for name in ['local','viewer','docs','sample']:(tmp/name).symlink_to(ROOT/name)
+        for name in ['local','viewer','docs','sample','profiles']:(tmp/name).symlink_to(ROOT/name)
         (tmp/'bin').mkdir()
         self.bin=tmp/'bin/censorate'
         for name,src in [('censorate','censorate'),('analyze','analyze'),('censorate-capture','capture-fixture')]:

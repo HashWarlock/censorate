@@ -20,5 +20,5 @@ compile() {
 }
 "build/ftlc-censorate-$1" -std=c++23 -O3 analyzer.cpp -o "$dir/analyze$ext"
 compile native/capture.cpp $libs -o "$dir/censorate-capture$ext"
-compile native/main.cpp native/ui.cpp native/mcp.cpp $libs -o "$dir/censorate$ext"
+compile native/main.cpp native/ui.cpp native/mcp.cpp native/controllers.cpp $libs -o "$dir/censorate$ext"
 file "$dir/analyze$ext" "$dir/censorate$ext" "$dir/censorate-capture$ext"

@@ -1,4 +1,4 @@
-# Device identity review · Censorate 0.12 beta 1
+# Device identity review · Censorate 0.12.1
 
 ## Start with the two identity labs
 

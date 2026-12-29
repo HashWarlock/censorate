@@ -40,6 +40,17 @@ def check_package(work,with_device):
     preflight=doctor(2)
     assert preflight['offlineChecksPassed'] and not preflight['captureChecksPassed']
     assert 'cap_net_raw=ep is absent' in ' '.join(preflight['captureIssues'])
+    listed=json.loads(sp.check_output([app,'controllers','list'],env=env))
+    assert len(listed)==3
+    for entry in listed:
+        name=entry['id']
+        profile=base/f'profiles/{name}.v1.json'
+        target=base/f'profiles/targets/{name}.json'
+        report=json.loads(sp.check_output([app,'controllers','check',profile,target],env=env))
+        assert report['status']=='compatible' and entry['sha256']==report['plan']['sha256']
+    target.rename(work/'target')
+    assert 'controller profile' in ' '.join(doctor(1)['offlineIssues'])
+    (work/'target').rename(target)
     bad=base/'viewer/analyze.wasm'
     bad.rename(work/'missing')
     assert 'viewer/analyze.wasm' in ' '.join(doctor(1)['offlineIssues'])

@@ -22,6 +22,11 @@ def check(page):
     page.set_viewport_size(dict(width=1360, height=875))
     for profile in range(3):
         page.locator('#profiles button').nth(profile).click()
+        page.click('#rProfile')
+        page.wait_for_selector('#ctrlState[data-state=compatible]')
+        assert page.input_value('#ctrlExample') == page.evaluate('controllerExamples[%d].id' % profile)
+        page.click('#ctrlClose')
+        assert page.is_visible('#runs')
         for stage in range(10):
             page.locator('#phases button').nth(stage).click()
             frame = page.locator('#rDetail [data-frame]').first

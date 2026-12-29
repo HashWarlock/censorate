@@ -378,6 +378,21 @@
         "destructiveHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "controller_get",
+      "description": "Read the compatibility report for the controller profile and independent target selected at launch. Local declarations only. No hardware verification or writes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }

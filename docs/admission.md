@@ -1,4 +1,4 @@
-# Admission lab · Censorate 0.12 beta 1
+# Admission lab · Censorate 0.12.1
 
 **One device, two approvals.** Change a printer’s role for its existing session, reverse it, then test a separate approval for a new connection. The exercise uses a small in-memory controller, a fixed training policy and a seven-frame Ethernet capture. The live viewer and [MCP server](mcp.md) have no network write adapter. An exercise cannot be submitted to a controller.
 

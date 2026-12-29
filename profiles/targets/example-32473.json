@@ -1,0 +1,30 @@
+{
+  "schema": "censorate.target.v1",
+  "profile": {
+    "id": "example-32473",
+    "revision": 1,
+    "sha256": "bfba08f67d70e3b0dbaa09cc843ce05a9011107ee169d443cf16db9d4ece128f"
+  },
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "Example",
+    "model": "Virtual Edge",
+    "software": "2.0"
+  },
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": {
+    "enterprise": 32473,
+    "type": 7
+  },
+  "roles": {
+    "Onboarding": "restricted",
+    "Print only": "print-group"
+  },
+  "priorRole": "Onboarding",
+  "requestedRole": "Print only"
+}

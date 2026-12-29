@@ -1,6 +1,6 @@
 # Censorate network access roadmap
 
-## Where 0.12 beta 1 stands
+## Where 0.12.1 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
@@ -8,11 +8,23 @@
 | Device and endpoint detection | Site inventory, passive observations, signed session comparison and a before-and-after view of a reported role change on the same binding. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | In-memory role assignment, separate readback, verified rollback, a fresh-join policy, withdrawal and a bounded audit. Virtual Ethernet service checks cover the printer, guest and an independent control. | Prove the complete sequence against one supported controller on an isolated site port. |
 
-### 0.12 development · Vendor-neutral controller lab
+### 0.12.1 · Vendor-neutral profile checks and cloud lab
 
-The development checkout now tests a standard RADIUS filter, an Aruba role and an example vendor attribute on independent Open vSwitch instances. The 120 service requests across ten stages per profile included a lost acknowledgment, rejection of rollback, verified recovery and an obsolete session request. FreeRADIUS made login decisions and a simulated NAS handled active-session changes. The software switch forwarded and dropped actual lab frames.
+The CLI and TUI check the profile against a separately reviewed target. The read-only MCP reviewer exposes the same decision. Missing readback, a changed digest, an unknown rollback role or a target mismatch prevents planning. New string-role mappings for the same driver can be reviewed from local files.
 
-### 0.12 follow-up · Controller pilot
+The development checkout tests a standard RADIUS filter, an Aruba role and an example vendor attribute on independent Open vSwitch instances. The 120 service requests across ten stages per profile included a lost acknowledgment, rejection of rollback, verified recovery and an obsolete session request. FreeRADIUS made login decisions and a simulated NAS handled active-session changes. The software switch forwarded and dropped actual lab frames.
+
+### 0.12.2 · Recover a controller operation after restart
+
+Keep this milestone inside the private cloud lab. Bind one approval to the session, site, port, policy version, profile and target digests, previous role and expiry. Persist intent before the exchange. After a restart, read the effective session and check the service path before allowing another change. Carry uncertain and failed restorations into a visible operator queue.
+
+Exercise crashes before send, after send, after readback and during rollback. Also test stale sessions, profile drift, expiry and duplicate requests. Pass when the runner can reconcile each recorded intent without a blind retry, protect the adjacent client and either verify recovery or identify a specific action for the operator.
+
+### 0.13 · Service segmentation
+
+The 0.12 development check uses UDP echo fixtures for print and finance, with an explicit virtual switch decision for every request. It provides a repeatable baseline. Next, use the actual lab print and finance services, verify an independent permitted client, check permitted and restricted paths before and after reversal, and show the supporting controller event and packet pair in the TUI. Missing evidence stays inconclusive. Extend quarantine only once remediation access and return to service are tested.
+
+### 0.14 · Supervised controller pilot
 
 Start with HPE Aruba Networking CX 6200 as the proposed wired pilot. The 10.13 profile is a candidate based on documentation. Confirm the exact installed model and software build, its supported API for changing a single active session, how it returns the assigned role during authentication and how to read effective state independently. Obtain lab approval, a dedicated test port, an adjacent control, preconfigured Onboarding and Print only roles, a rollback owner and the site's outage policy. Keep credentials outside the viewer, agent, capture helper and repository.
 
@@ -20,10 +32,6 @@ Start with HPE Aruba Networking CX 6200 as the proposed wired pilot. The 10.13 p
 2. Introduce a separate controller adapter limited to that site, port and role pair. Require a named operator, explicit approval, expiry, durable intent before the write and independently verified readback. Refuse a changed session or stale policy. Investigate ambiguous responses before retrying.
 3. Change one active connection and restore it. Test a fresh connection with the approved policy, withdraw the rule and reconnect. Prove admission precedes general connectivity with independent controller and service evidence. Test an unapproved device on the former address. Require zero unintended changes.
 4. Repeat expiry, attachment change, role drift, controller outage and failed rollback. A second operator must reconcile state and recover the lab using the documented fallback. Keep production writes disabled until these checks pass.
-
-### 0.13 · Service segmentation
-
-The 0.12 development check uses UDP echo fixtures for print and finance, with an explicit virtual switch decision for every request. It provides a repeatable baseline. Next, use the actual lab print and finance services, verify an independent permitted client, check permitted and restricted paths before and after reversal, and show the supporting controller event and packet pair in the TUI. Missing evidence stays inconclusive. Extend quarantine only once remediation access and return to service are tested.
 
 ### 1.0 · Site pilot
 

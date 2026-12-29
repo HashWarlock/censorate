@@ -1,0 +1,30 @@
+{
+  "schema": "censorate.target.v1",
+  "profile": {
+    "id": "aruba-cx-6200",
+    "revision": 1,
+    "sha256": "d808c907db9a1a4fec12a0335f13aac0f3144393094433e290b4e0cccf297295"
+  },
+  "target": {
+    "subtype": "wired-access-switch",
+    "vendor": "HPE Aruba Networking",
+    "model": "CX 6200",
+    "software": "10.13"
+  },
+  "capabilities": {
+    "authorizeJoin": true,
+    "changeSession": true,
+    "readSessionRole": true,
+    "restorePriorRole": true
+  },
+  "roleAttribute": {
+    "enterprise": 14823,
+    "type": 1
+  },
+  "roles": {
+    "Onboarding": "lab-onboarding",
+    "Print only": "lab-print-only"
+  },
+  "priorRole": "Onboarding",
+  "requestedRole": "Print only"
+}

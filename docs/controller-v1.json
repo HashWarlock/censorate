@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate wired-access controller profile or target inventory v1",
+  "description": "Use one local UTF-8 JSON document per input. The C++ reader additionally checks byte limits, nesting, duplicate keys, integer tokens, distinct role values and cross-file compatibility.",
+  "oneOf": [{"$ref":"#/$defs/profile"}, {"$ref":"#/$defs/inventory"}],
+  "$defs": {
+    "id": {"type":"string", "maxLength":48, "pattern":"^[a-z0-9][a-z0-9-]*$"},
+    "revision": {"type":"integer", "minimum":1, "maximum":1000000},
+    "label": {"type":"string", "maxLength":64, "pattern":"^[A-Za-z0-9._-](?:[A-Za-z0-9 ._-]*[A-Za-z0-9._-])?$"},
+    "role": {"$ref":"#/$defs/label", "maxLength":48},
+    "target": {
+      "type":"object", "additionalProperties":false,
+      "required":["subtype","vendor","model","software"],
+      "properties": {
+        "subtype":{"$ref":"#/$defs/label"},
+        "vendor":{"$ref":"#/$defs/label"},
+        "model":{"$ref":"#/$defs/label"},
+        "software":{"$ref":"#/$defs/label"}
+      }
+    },
+    "capabilities": {
+      "type":"object", "additionalProperties":false,
+      "required":["authorizeJoin","changeSession","readSessionRole","restorePriorRole"],
+      "properties": {
+        "authorizeJoin":{"type":"boolean"},
+        "changeSession":{"type":"boolean"},
+        "readSessionRole":{"type":"boolean"},
+        "restorePriorRole":{"type":"boolean"}
+      }
+    },
+    "attribute": {
+      "oneOf":[
+        {"const":"Filter-Id"},
+        {
+          "type":"object", "additionalProperties":false, "required":["enterprise","type"],
+          "properties":{
+            "enterprise":{"type":"integer","minimum":1,"maximum":16777215},
+            "type":{"type":"integer","minimum":1,"maximum":255}
+          }
+        }
+      ]
+    },
+    "roles": {
+      "type":"object", "maxProperties":32, "propertyNames":{"$ref":"#/$defs/role"},
+      "additionalProperties":{"type":"string", "maxLength":63, "pattern":"^[a-zA-Z0-9][a-zA-Z0-9._-]*$"}
+    },
+    "profile": {
+      "type":"object", "additionalProperties":false,
+      "required":["schema","id","revision","target","driver","capabilities","roleAttribute","roles"],
+      "properties": {
+        "schema":{"const":"censorate.controller.v1"},
+        "id":{"$ref":"#/$defs/id"},
+        "revision":{"$ref":"#/$defs/revision"},
+        "target":{"$ref":"#/$defs/target", "properties":{"subtype":{"const":"wired-access-switch"}}},
+        "driver":{"const":"radius-role.v1"},
+        "capabilities":{"$ref":"#/$defs/capabilities"},
+        "roleAttribute":{"$ref":"#/$defs/attribute"},
+        "roles":{"$ref":"#/$defs/roles","minProperties":2}
+      }
+    },
+    "inventory": {
+      "type":"object", "additionalProperties":false,
+      "required":["schema","profile","target","capabilities","roleAttribute","roles","priorRole","requestedRole"],
+      "properties": {
+        "schema":{"const":"censorate.target.v1"},
+        "profile":{
+          "type":"object", "additionalProperties":false,
+          "required":["id","revision","sha256"],
+          "properties":{
+            "id":{"$ref":"#/$defs/id"},
+            "revision":{"$ref":"#/$defs/revision"},
+            "sha256":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[a-f0-9]{64}$"}
+          }
+        },
+        "target":{"$ref":"#/$defs/target"},
+        "capabilities":{"$ref":"#/$defs/capabilities"},
+        "roleAttribute":{"$ref":"#/$defs/attribute"},
+        "roles":{"$ref":"#/$defs/roles"},
+        "priorRole":{"$ref":"#/$defs/role"},
+        "requestedRole":{"$ref":"#/$defs/role"}
+      }
+    }
+  }
+}

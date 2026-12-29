@@ -356,7 +356,7 @@ def main():
     with tempfile.TemporaryDirectory(dir='build') as temp:
         work = Path(temp).resolve()
         (work/'bin').mkdir()
-        for folder in ('local','viewer','sample','docs'):
+        for folder in ('local','viewer','sample','docs','profiles'):
             (work/folder).symlink_to(ROOT/folder)
         app = work/'bin/censorate'
         shutil.copy('build/censorate', app)

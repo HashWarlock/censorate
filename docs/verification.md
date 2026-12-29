@@ -1,6 +1,6 @@
 # Lab walkthrough and test results
 
-The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-012-beta-1) to inspect the evidence.
+The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-censorate-0121) to inspect the evidence.
 
 ## What the run demonstrates
 
@@ -284,3 +284,11 @@ The Linux run covered 53 unit tests, 6,614 short-frame checks, the native replay
 - Under Wine the Windows preview matched five Linux replays, the offline viewer and the DNS alert, and reviewed a lab audit. Linux ARM64 checks ran under QEMU, including an admission replay on the emulated Cortex-A53. The macOS ARM64 preview was cross-compiled only. Physical NIC throughput and native Windows and macOS operation remain untested.
 
 See the [admission exercise](admission.md) and [pilot criteria](roadmap.md) before assessing readiness for a site trial.
+
+## Censorate 0.12.1 · Controller compatibility
+
+- On Linux x86-64, `make test` passed 69 unit tests, including 16 controller tests, plus the FTLC provider, Scapy comparison and 6,614 short-frame cases. The native, fresh-stream, NAC and offline viewer suites also passed. FTLC stays at 0.5.3. Snapshot decoder metadata stays at 0.12.0 because this change affects controller review only.
+- The [native suite](../tests/test_controller.py) checks the independent virtual switch fixture, missing capabilities, software and role drift, invalid inputs, custom roles, exact pins and the restricted MCP tool. [Chromium](../tests/profile_browser.py) compared 15 reports with the native CLI, including blocked cases. File import, export, invalidation and five screen widths passed. All six bundled input files also passed the [JSON Schema](controller-v1.json).
+- The [private lab](controllers.md) tested Filter-Id, the candidate Aruba VSA and the example VSA through FreeRADIUS 3.2.7 and Open vSwitch 3.5.0. Across three runs, 120 probes produced 48 replies and 72 counted drops. Each run checked 10 phases, including a lost acknowledgment, rejected restore, verified retry, stale session and reconnect. The TUI linked all 30 recorded states to packet evidence and each profile to its checked input pair.
+- The Linux ZIP matched the Debian payload. Installation, missing target detection and removal passed in a private dpkg root. The Windows preview under Wine matched the three native reports, five decoder replays and offline viewer. ARM64 Linux decoder replay passed under QEMU. The macOS ARM64 build was cross-compiled only.
+- This exercise used private virtual interfaces, an emulated NAS and UDP service fixtures. It establishes no physical switch capability, site authorization, crash recovery guarantee or throughput rating.

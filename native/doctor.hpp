@@ -59,11 +59,13 @@ inline int doctor() {
             issue(path,"process policy blocks capture privileges");
     }
     for (auto file:{"local/controls.html","local/capture.css","local/capture.js","local/stream.js",
-                    "viewer/index.html","viewer/nac.wasm","viewer/nac.js","viewer/admission.js","sample/admission.pcap","sample/printer.pcap","sample/quarantine.pcap","viewer/view.js","viewer/decode.js","viewer/analyze.wasm",
+                    "viewer/index.html","viewer/nac.wasm","viewer/nac.js","viewer/admission.js","viewer/controllers.js","sample/admission.pcap","sample/printer.pcap","sample/quarantine.pcap","viewer/view.js","viewer/decode.js","viewer/analyze.wasm",
                     "viewer/snapshot.js","viewer/timeline.js","viewer/incidents.js","viewer/failures.js",
                     "docs/flow-rules.json","docs/snapshot-v1.json","docs/mcp-tools.json","sample/traffic.pcap","sample/events.jsonl"}) {
         if (access((root/file).c_str(),R_OK)) offline.push_back(string("Cannot read ")+file);
     }
+    try { controller_examples(); }
+    catch(const std::exception&) { offline.push_back("Missing or incompatible controller profile examples."); }
     Json report={{"offlineChecksPassed",offline.empty()},{"captureChecksPassed",live.empty() && offline.empty()},
                  {"offlineIssues",offline},{"captureIssues",live},
                  {"scope","Static file and permission checks only. Verify libpcap and the authorized adapter with profile."}};

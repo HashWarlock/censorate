@@ -3,12 +3,14 @@ import json
 from pathlib import Path
 import subprocess
 
+from lab.compatibility import recorded_plan, validate_name
 from viewer.build import packet_rows, render
 
 root = Path('build/controller-lab')
 profiles = json.loads(Path('lab/controllers.json').read_text())
 sessions = []
 for name in profiles:
+    validate_name(name)
     directory = root/name
     pcap = directory/'services.pcap'
     data = directory/'events.jsonl'
@@ -16,6 +18,7 @@ for name in profiles:
     results = json.loads((directory/'results.json').read_text())
     assert results['profile'] == name and results['siteEnforcement'] is False
     assert results['transactions'] == [json.loads(s) for s in (directory/'journal.jsonl').read_text().splitlines()]
+    plan = recorded_plan(name, directory, results)
     frames = packet_rows(pcap, data)
     assert results['frames'] == len(frames)
     reads = [e for e in results['transactions'] if e['action'] == 'readback']
@@ -28,7 +31,7 @@ for name in profiles:
                         if 'result' in e or e['action'] == 'withdraw')
         event['response'] = response.get('result', 'Policy v2')
         event['checks'] = trials
-    sessions.append(dict(plan=json.loads((directory/'plan.json').read_text()), phases=reads,
+    sessions.append(dict(plan=plan, phases=reads,
                          label=profiles[name]['attribute'], rows=frames))
     if len(sessions) == 1:
         html = render(pcap, data)

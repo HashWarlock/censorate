@@ -63,11 +63,11 @@ header .local{display:none}header .actions{gap:6px}}
 #runs .r-footer{font-size:11px}}
 </style>
 <dialog id="runs" aria-labelledby="runTitle">
-<div class="r-top">CENSORATE / VIRTUAL LAB <button id="toFrames">Packet view ↗</button></div>
+<div class="r-top">CENSORATE / VIRTUAL LAB <div><button id="rProfile">Check profile</button> <button id="toFrames">Packet view ↗</button></div></div>
 <div class="r-head"><div class="r-bar">
 <h1 id="runTitle">One printer, ten access stages</h1>
 <div class="r-counts" id="totals"></div></div>
-<p>Compare the same policy across three RADIUS profiles. Select a frame to inspect the captured packet. Use <b>Lab results</b> to return.</p>
+<p>Compare one policy across RADIUS profiles. Select a frame to inspect the captured packet. Use <b>Lab results</b> to return.</p>
 <div id="profiles" role="group" aria-label="Recorded profile"></div></div>
 <div class="r-body">
 <div id="phases" role="group" aria-label="Select a stage"></div>
@@ -141,6 +141,7 @@ header .local{display:none}header .actions{gap:6px}}
   $('rDetail').onclick=e=>{const b=e.target.closest('[data-frame]');if(b)inspect(+b.dataset.frame)};
   $('rBack').onclick=()=>{stage=Math.max(0,stage-1);render()};
   $('rNext').onclick=()=>{stage=(stage+1)%phases.length;render()};
+  $('rProfile').onclick=()=>openController(runs[index].plan.profile);
   $('toFrames').onclick=()=>inspect(runs[index].phases[stage].checks[0].frame);
   entry.onclick=()=>{stop();dialog.showModal();render()};
   entry.click();

@@ -28,9 +28,12 @@ flowchart LR
     drill -->|Lab readback| ui
     drill -->|Explicit export| audit[Training audit]
     audit -->|Reconstruct and compare| tools
+    profile[Versioned device profile] --> plan[Offline controller planner]
+    inventoryFile[Independent target record] --> plan
+    plan -->|Compatibility and role values| ui
+    plan -->|Fixed report only| tools
     subgraph Development_only
-        profile[Versioned device profile] --> plan[Offline controller planner]
-        plan --> radius[FreeRADIUS and session test driver]
+        plan -->|Checked fixture pair only| radius[FreeRADIUS and session test driver]
         radius -->|Access response or CoA| nas[Emulated access switch]
         nas -->|Scoped rule| ovs[Private Open vSwitch]
         hosts[lwIP test clients] <-->|Ethernet| ovs

@@ -1,5 +1,4 @@
 """Repeatable cloud controller test. Only the packaged fixtures are inputs."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,28 +7,13 @@ import sys
 from tempfile import TemporaryDirectory
 
 import admission as traffic
+from compatibility import compile_profile, validate_name
 from radius_fixture import LabRadius
 from virtual_switch import FALLBACK, GRANT, Switch
 
 
 def save(path, obj):
     path.write_text(json.dumps(obj, indent=2) + '\n')
-
-
-def compile_profile(name, fixture):
-    path = Path('profiles') / f'{name}.v1.json'
-    raw = path.read_bytes()
-    plan = json.loads(subprocess.check_output(['build/censorate-plan', path, *fixture['inventory']]))
-    assert path.read_bytes() == raw
-    assert plan['profile'] == name and plan['revision'] == fixture['revision']
-    if 'enterprise' in fixture:
-        assert plan['roleAttribute'] == dict(enterprise=fixture['enterprise'], type=fixture['type'])
-    else:
-        assert plan['roleAttribute'] == fixture['attribute'] == 'Filter-Id'
-    assert all(plan['mappings'][canonical]['value'] == value
-               for value, canonical in fixture['provisioned'].items())
-    plan['sha256'] = hashlib.sha256(raw).hexdigest()
-    return plan
 
 
 class Scenario:
@@ -136,13 +120,16 @@ class Scenario:
 
 
 def run(name, fixture):
+    validate_name(name)
     root = Path('build/controller-lab') / name
     root.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a previous successful report alongside
     # its incomplete journal.
-    for artifact in ('results.json', 'plan.json', 'services.pcap', 'rules.json'):
+    for artifact in ('results.json', 'plan.json', 'compatibility.json', 'journal.jsonl', 'services.pcap', 'rules.json'):
         (root/artifact).unlink(missing_ok=True)
-    plan = compile_profile(name, fixture)
+    report = compile_profile(name, fixture)
+    save(root/'compatibility.json', report)
+    plan = report['plan']
     states = {row['stage']: row for row in traffic.fixture()['events']}
     trace = subprocess.check_output(['build/analyze', 'sample/admission.pcap'])
     recovery = json.loads(subprocess.check_output(['build/admission-driver', '--recovery'], input=trace))
@@ -151,7 +138,8 @@ def run(name, fixture):
         with Switch(path).running() as switch:
             radius = LabRadius(path, plan, switch, fixture)
             run = Scenario(radius, log)
-            run.record('profile', profile=name, revision=plan['revision'], sha256=plan['sha256'])
+            run.record('profile', profile=name, revision=plan['revision'], sha256=plan['sha256'],
+                       targetSha256=plan['targetSha256'])
             traffic.start(tmp, switch)
             try:
                 run.exercise(states, {row['stage']: row for row in recovery['events']})

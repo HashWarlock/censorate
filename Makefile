@@ -54,7 +54,9 @@ build/ui.o: native/ui.cpp $(HOST_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
 build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
-build/censorate: build/main.o build/ui.o build/mcp.o | build/analyze
+build/controllers.o: native/controllers.cpp controller/profile.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
+build/censorate: build/main.o build/ui.o build/mcp.o build/controllers.o | build/analyze
 	$(CXX) $(LDFLAGS) -pthread -static-libstdc++ -static-libgcc $^ -o $@ $(if $(filter Linux,$(shell uname -s)),-lcrypto)
 build/censorate-capture: native/capture.cpp native/device.hpp native/pcap_api.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lpcap -o $@
@@ -64,6 +66,7 @@ native-test: native build/capture-fixture build/censorate-plan
 	python3 -m unittest discover -s tests
 	python3 tests/native.py
 nac-test: viewer build/capture-fixture
+	python3 tests/profile_browser.py
 	python3 -m unittest discover -s tests -p test_nac.py
 	python3 tests/nac_browser.py
 	python3 tests/radius_live.py
@@ -110,11 +113,14 @@ dist-windows: cross-windows
 dist-macos: cross-macos
 	sh native/package.sh a64-macos
 
-.PHONY: controller-plan controller-lab admission-wire
+.PHONY: controller-plan controller-test controller-lab admission-wire
+controller-test: viewer build/censorate-plan
+	python3 -m unittest discover -s tests -p test_controller.py
+	python3 tests/profile_browser.py
 controller-plan: build/censorate-plan
-build/censorate-plan: controller/plan.cpp | build
+build/censorate-plan: controller/plan.cpp controller/profile.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
-controller-lab: build/analyze build/admission-driver build/censorate-plan
+controller-lab: build/analyze build/admission-driver build/censorate
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh
 LWIP_DIR ?= ../lwip

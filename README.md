@@ -2,7 +2,9 @@
 
 Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23 packet analyzer with a terminal-style browser viewer and a read-only MCP server. Inspect live traffic or replay a PCAP. Select a packet to see its endpoints, protocol layers, byte ranges and place in the exchange. The explanation describes what the packet did and which bytes support that reading.
 
-**New in 0.12** — Choose **Devices → Admission lab**. Approve one printer session, check the role on the lab controller, restore it, then try a fresh join and withdraw the policy. The [walkthrough](docs/admission.md) includes failure and recovery cases and a read-only MCP audit. The [roadmap](docs/roadmap.md) lists the remaining controller tests.
+**New in 0.12.1** — Open **Devices → Controller profiles**. Select the Aruba CX 6200 example. Compare **Matching target** with **Rollback role missing**. The second case blocks planning before any session can change. Bring your own versioned profile and independent inventory to the [offline checker](docs/controllers.md#check-a-profile-in-0121) or use `censorate controllers check PROFILE TARGET`. A read-only agent can review the same result. A match describes the files and carries no hardware approval.
+
+**Admission lab** — Choose **Devices → Admission lab**. Approve one printer session, check the role on the lab controller, restore it, then try a fresh join and withdraw the policy. The [walkthrough](docs/admission.md) includes failure and recovery cases and a read-only MCP audit. The [roadmap](docs/roadmap.md) lists the remaining controller tests.
 
 **Controller development** — The [cloud lab](docs/controllers.md) runs the same policy through versioned RADIUS profiles, FreeRADIUS and a private Open vSwitch instance. Compare the recorded sessions and open their packet evidence with `make controller-lab`. The [CX 6200 profile](profiles/aruba-cx-6200.v1.json) is a candidate for hardware testing.
 
@@ -12,7 +14,7 @@ On Linux, [signed session review](docs/identity.md) now shows a reported role ch
 
 *An isolated lab run. Frame 20 shows that the server received the request and returned a 404. The TCP connection succeeded.*
 
-## Run Censorate 0.12 beta 1
+## Run Censorate 0.12.1
 
 On Debian 13 x86-64, `make dist-deb` builds an installable package. See the [Linux guide](docs/linux.md) for installation, capture permissions, data handling and removal. The default installation supports saved files. `censorate doctor` checks files and permissions without opening a network adapter. Exit 2 is expected before the administrator enables capture.
 
@@ -62,7 +64,7 @@ Choose **Failures → Scan capture → Incidents** on a PCAP, or **Failures → 
 
 Select any failure for its evidence. **Save report** keeps the grouped redacted cases and retry for reopening in the viewer. Matching is limited to a [60-second window and the fields Censorate can see](docs/failures.md#follow-an-incident). With `--keep-failures`, agents can query `incident_list`, `incident_get` and the individual `failure_get` citations.
 
-This beta uses [FTLC 0.5.3](docs/build.md#ftlc-053). The Linux decoder uses static PIE. Build-time checks now verify fixed state sizes and emit an inspectable layout diagram. An experimental Linux ARM64 decoder supports offline evaluation.
+Censorate uses [FTLC 0.5.3](docs/build.md#ftlc-053). The Linux decoder uses static PIE. Build-time checks now verify fixed state sizes and emit an inspectable layout diagram. An experimental Linux ARM64 decoder supports offline evaluation.
 
 ## Pin evidence for an agent
 

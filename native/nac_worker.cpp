@@ -1,5 +1,7 @@
 // One bounded request per isolated WASI invocation. No file or network APIs.
 #include "admission.hpp"
+#include "../controller/profile.hpp"
+#include <ftl/sha256.h>
 #include <cstdio>
 
 int main() {
@@ -13,6 +15,16 @@ int main() {
             if(input.back()=='\n') break;
         }
         auto request=Json::parse(input,[](int depth,Json::parse_event_t,Json&){require(depth<10);return true;});
+        if(request.contains("controller")) {
+            shape(request,{"controller","target"});
+            const string raw=request.at("controller");
+            const auto& target=request.at("target");
+            string record=target.is_null()?string():target.get<string>();
+            auto result=controller::review(raw,target.is_null()?nullptr:&record,
+                [](const string& bytes) -> string {return ftl::sha256_hex(bytes);});
+            std::puts(result.dump().c_str());
+            return 0;
+        }
         if(request.contains("exercise")) {
             shape(request,{"exercise","captureId"});
             admission::Evidence evidence;

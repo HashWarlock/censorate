@@ -13,7 +13,11 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.12 beta 1\n"
+    "Censorate 0.12.1\n"
+    "  censorate controllers list                   Show packaged controller examples\n"
+    "  censorate controllers inspect PROFILE        Inspect one mapping offline\n"
+    "  censorate controllers check PROFILE TARGET   Compare with independent target facts\n"
+    "  censorate mcp --controller PROFILE --target TARGET   Read-only compatibility report\n"
     "  censorate ui                      Local packet viewer (default)\n"
 #ifdef __linux__
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
@@ -167,6 +171,12 @@ int main(int argc,char** argv) {
 #ifdef __linux__
         if (mode=="doctor" && argc==2) return doctor();
 #endif
+        if(mode=="controllers") return controllers(argc,argv);
+        if(mode=="mcp" && argc==6 && string_view(argv[2])=="--controller" && *argv[3] &&
+           string_view(argv[4])=="--target" && *argv[5]) {
+            controller_review(controller_check(argv[3],argv[5]));
+            return 0;
+        }
         if(mode=="mcp" && argc==4 && string_view(argv[2])=="--admission" && *argv[3]) {
             admission_review(argv[3]);
             return 0;

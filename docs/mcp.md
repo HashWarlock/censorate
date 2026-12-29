@@ -19,6 +19,12 @@ Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build f
 
 The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. Older source configurations that invoke `censorate_mcp.py` forward to the native server once built.
 
+## Check a controller mapping
+
+Use `["mcp","--controller","/absolute/profiles/aruba-cx-6200.v1.json","--target","/absolute/profiles/targets/aruba-cx-6200.json"]`. The process validates both documents once at launch. Call `controller_get` with `{}`. It is the only tool in this mode. The client cannot replace a path, select a session, apply a role or initiate a lab run.
+
+Ask which capability or mapping blocks restoration and which record supplied the previous role. On `blocked`, the report contains all issues and a null plan. On `compatible`, cite the declared role values and both digests. The files contain device metadata. A compatibility report supplies no observations from a physical switch. See the [profile guide](controllers.md).
+
 ## Ask about a failed request
 
 > Find the HTTP 404 in this capture. Follow its evidence back to the request. Which layer failed, and what shows that the connection worked?
