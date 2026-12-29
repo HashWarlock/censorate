@@ -99,7 +99,7 @@ header .local{display:none}header .actions{gap:6px}}
   $('totals').innerHTML='<span><b>'+all.length+'</b> probes</span><span><b>'+replies+'</b> replies</span><span><b>'+(all.length-replies)+'</b> drops</span>';
   let index=runs.findIndex(r=>r.plan.profile==='aruba-cx-6200'), stage=0;
   if(index<0)index=0;
-  const traces=runs.map((run,i)=>i?{name:run.plan.profile+'.pcap',format:'LAB',rows:run.rows}:demo);
+  const traces=runs.map(run=>({name:run.plan.profile+'.pcap',format:'LAB',rows:run.rows}));
   function buttons(id,values,selected,fn) {
     const root=$(id);root.replaceChildren();
     values.forEach((value,i)=>{

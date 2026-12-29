@@ -203,12 +203,16 @@ class Run:
     def verify(self):
         return self.step('verify',evidence=self.evidence('verify'))
 
-    def exercise(self):
-        self.radius.join('LAB-01',GRANT)
+    def begin(self):
+        join=self.radius.join('LAB-01',GRANT)
         assert self.switch.read('initial-session')==GRANT
         approval=dict(id=self.name+'-quarantine',actor='Lab operator',binding=self.identity(),
                       previous=GRANT,requested=QUARANTINE,issued=self.clock,until=self.clock+60)
         self.start(approval)
+        return join,approval
+
+    def exercise(self):
+        _,approval=self.begin()
         if self.name in ('rollback','retry','rejected'):
             assert self.dispatch('quarantine')['state']=='contained'
             if self.name=='rollback':
@@ -272,7 +276,6 @@ def run(name):
                 test.stop()
                 traffic.stop()
     events=traffic.verify(root)
-    (root/'events.jsonl').write_text(''.join(json.dumps(e,separators=(',',':'))+'\n' for e in events))
     checked=subprocess.run(['build/censorate','controllers','recovery',root/'transaction.json'],
                            capture_output=True,check=False)
     assert checked.returncode==(2 if result['attention'] else 0), checked.stderr

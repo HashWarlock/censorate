@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from viewer.build import packet_rows, render
+from lab.compatibility import packet_rows
 
 
 def check(path):
@@ -75,9 +75,7 @@ def collect(directory):
 
 def build(directory):
     rows=collect(directory)
-    first=directory/rows[0]['name']
-    html=render(first/'services.pcap',first/'events.jsonl')
-    del rows[0]['packets']
+    html=subprocess.check_output(['build/censorate','viewer'],text=True)
     queue=dict(schema='censorate.recovery-queue.v1',labOnly=True,hardwareVerified=False,enforced=False,
                cases=[dict(case=r['name'],point=r['point'],dispatches=len(r['dispatches']),
                            journal=r['name']+'/transaction.json',**{k:r['review'][k] for k in

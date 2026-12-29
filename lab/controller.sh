@@ -17,6 +17,10 @@ for binary in ovs-vswitchd ovsdb-server ovs-vsctl ovs-ofctl ovsdb-tool freeradiu
 done
 ovs-vswitchd --version
 freeradius -v 2>&1 | head -n 1
+if [ "${1:-}" = segmentation ]; then
+    shift
+    exec python3 lab/segmentation.py "$@"
+fi
 if [ "${1:-}" = recovery ]; then
     exec python3 lab/recovery.py
 fi

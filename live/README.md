@@ -1,6 +1,6 @@
 # Censorate live lab
 
-Generate a fresh DNS, HTTP and TLS exchange on an isolated virtual Ethernet link. To monitor your own adapter, use the [local capture launcher](../local/README.md).
+Generate a fresh DNS, HTTP and TLS exchange on an isolated virtual Ethernet link. To monitor your own adapter, use the [native capture helper](../README.md#capture-on-your-computer).
 
 ## Start a new live session
 
@@ -9,7 +9,7 @@ From a source checkout, [build the native FTLC decoder](../docs/build.md#build-t
 ```sh
 git clone --depth 1 --branch STABLE-2_2_1_RELEASE https://github.com/lwip-tcpip/lwip.git ../lwip
 sh lab/build.sh ../lwip
-python3 viewer/build.py
+make viewer
 python3 live/serve.py
 ```
 

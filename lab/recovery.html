@@ -108,7 +108,7 @@ header .actions{flex-wrap:wrap}
     replaced:['New session','The port now has a different session','A fresh RADIUS login reused the port and MAC. The previous approval could not change the replacement session.']
   };
   const names=['Printer → print','Printer → finance','Guest → print','Control → finance','Printer → remediation'];
-  const traces=cases.map((c,i)=>i?{name:c.name+'.pcap',rows:c.packets,format:'LAB'}:demo);
+  const traces=cases.map(c=>({name:c.name+'.pcap',rows:c.packets,format:'LAB'}));
   const dialog=$('recoveries'),back=document.createElement('button');
   back.id='recoveryBack';back.textContent='Recovery';back.setAttribute('aria-haspopup','dialog');
   $('devices').before(back);

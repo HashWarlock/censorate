@@ -3,8 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from lab.compatibility import recorded_plan, validate_name
-from viewer.build import packet_rows, render
+from lab.compatibility import packet_rows, recorded_plan, validate_name
 
 root = Path('build/controller-lab')
 profiles = json.loads(Path('lab/controllers.json').read_text())
@@ -33,10 +32,8 @@ for name in profiles:
         event['checks'] = trials
     sessions.append(dict(plan=plan, phases=reads,
                          label=profiles[name]['attribute'], rows=frames))
-    if len(sessions) == 1:
-        html = render(pcap, data)
-        del sessions[0]['rows']  # Reuse the viewer's built-in trace.
 
+html = subprocess.check_output(['build/censorate', 'viewer'], text=True)
 panel = Path('lab/report.html').read_text()
 panel = panel.replace('/* RUNS */', json.dumps(sessions, separators=(',', ':')).replace('<', '\\u003c'))
 assert html.count('</body>') == 1

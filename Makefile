@@ -17,8 +17,8 @@ build/ftlc-censorate-wasm: $(PLUGIN) build/ftlc-censorate | build
 	sh plugin/build.sh "$(FTLC_DIR)" wasm
 build/analyze: $(SOURCES) build/ftlc-censorate
 	build/ftlc-censorate $(FLAGS) $(if $(filter Linux,$(shell uname -s)),-pie) analyzer.cpp -o $@
-build/intents.inc: intents.csv | build
-	python3 -c 'import csv,json; [print("{"+",".join(map(json.dumps,row.values()))+"},") for row in csv.DictReader(open("intents.csv"))]' > $@
+build/intents.inc: intents.csv plugin/intents.awk | build
+	LC_ALL=C awk -f plugin/intents.awk $< > $@
 build/wire.inc: plugin/censorate.cpp wire.censorate | build
 	$(CXX) -std=c++23 -DCENSORATE_TOOL plugin/censorate.cpp -o build/layout
 	build/layout < wire.censorate > $@
@@ -27,7 +27,7 @@ build/portable: $(SOURCES) build/intents.inc build/wire.inc
 	$(CXX) $(FLAGS) -DCENSORATE_PORTABLE analyzer.cpp -o $@
 demo: build/analyze
 	python3 lab/run.py
-test: build/analyze build/portable build/censorate build/censorate-plan build/recovery-worker
+test: build/analyze build/portable build/censorate build/censorate-plan build/recovery-worker services-test
 	python3 lab/test.py
 	python3 tests/plugin.py
 	python3 -m unittest discover -s tests
@@ -166,3 +166,24 @@ native-retention: dist-native build/net-peer build/ui-poll
 .PHONY: native-incidents
 native-incidents: dist-native build/net-peer build/ui-poll
 	python3 tests/incidents.py --record
+
+.PHONY: segmentation-lab segmentation-test services-test
+SERVICE_HEADERS = lab/services.hpp controller/recovery.hpp native/nac.hpp
+build/services-test: tests/services.cpp $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+services-test: build/services-test
+	build/services-test
+build/services: lab/services.cpp $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
+segmentation-lab segmentation-test: build/services build/recovery-worker build/censorate build/analyze
+	sh lab/build.sh "$(LWIP_DIR)"
+	sh lab/controller.sh segmentation $(if $(filter segmentation-test,$@),--test)
+
+.PHONY: smoke dist-demo
+dist-demo: viewer
+	sh lab/package-demo.sh
+smoke: build/analyze build/portable
+	build/analyze sample/traffic.pcap > build/smoke-ftlc.jsonl
+	build/portable sample/traffic.pcap > build/smoke-portable.jsonl
+	cmp sample/events.jsonl build/smoke-ftlc.jsonl
+	cmp sample/events.jsonl build/smoke-portable.jsonl

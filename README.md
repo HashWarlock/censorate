@@ -2,6 +2,8 @@
 
 Censorate is a native [FTLC](https://github.com/rysana-os/ftlc) plugin and C++23 packet analyzer with a terminal-style browser viewer and a read-only MCP server. Inspect live traffic or replay a PCAP. Select a packet to see its endpoints, protocol layers, byte ranges and place in the exchange. The explanation describes what the packet did and which bytes support that reading.
 
+**0.13 in development** — Run `mise run dev` and `mise run segmentation` after [setup](docs/build.md#optional-development-setup-with-mise), or use `make segmentation-lab` with existing lab tools. The [service replay](docs/segmentation.md) follows a printer through quarantine, a repair receipt and a simulated approval. Inspect a counted drop or the HTTP request and reply that prove access. The installed product remains at 0.12.2.
+
 **New in 0.12.2** — Choose **Devices → Recovery journal**. Open `sample/recovery-rejected.json` and compare it with `sample/recovery-restored.json`. Follow a printer through quarantine, a controller crash and a separately approved restore. The [recovery guide](docs/recovery.md) explains the evidence, operator queue and private lab.
 
 **Controller profiles** — Open **Devices → Controller profiles**. Select the Aruba CX 6200 example. Compare **Matching target** with **Rollback role missing**. The second case blocks planning before any session can change. Bring your own versioned profile and independent inventory to the [offline checker](docs/controllers.md#check-a-profile-in-0122) or use `censorate controllers check PROFILE TARGET`. A read-only agent can review the same result. A match describes the files and carries no hardware approval.
@@ -44,7 +46,7 @@ For an out-of-order example, use **Open** to load [sample/streams.pcap](sample/s
 | Start the [read-only agent server](docs/mcp.md) | `./bin/censorate mcp` |
 | Create a self-contained offline viewer | `./bin/censorate viewer > Censorate.html` |
 
-For a source checkout, follow the [build guide](docs/build.md) and run `make native`. Substitute `build/` for `bin/`. The standalone HTML file works offline on all three platforms. The older [compatibility launcher](local/README.md) remains available.
+For a source checkout, follow the [build guide](docs/build.md) and run `make native`. Substitute `build/` for `bin/`. The standalone HTML file works offline on all three platforms. For older Python entry points, see [migration to native commands](docs/build.md#switch-to-the-native-commands).
 
 ## Diagnose a failure
 

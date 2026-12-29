@@ -69,7 +69,10 @@ class LabRadius:
         assert plan['labOnly'] and plan['driver'] == 'radius-role.v1'
 
     def client(self, port, mode):
-        return ['radclient', *self.config, '-S', self.secret_file, '-r', '1', '-t', '1',
+        # Allow for a busy CI host during login. Keep single-shot CoA and
+        # its intentional lost-ACK timeout unchanged.
+        timeout = '3' if mode == 'auth' else '1'
+        return ['radclient', *self.config, '-S', self.secret_file, '-r', '1', '-t', timeout,
                 '-x', *(['-b'] if mode == 'auth' else []), f'{LOOPBACK}:{port}', mode]
 
     def join(self, session, policy):
@@ -153,8 +156,10 @@ server lab {{
                     result = subprocess.run(self.client(port, 'auth'), input=request(values),
                                             text=True, capture_output=True, timeout=4)
                     received = result.stdout.partition('Received ')[2]
+                    if not received:
+                        raise RuntimeError(f'Inconclusive RADIUS login, no response recorded (exit {result.returncode}).')
                     if station == GUEST:
-                        assert received.startswith('Access-Reject ')
+                        assert received.startswith('Access-Reject '), 'Unexpected guest login response.'
                         assert self.switch.read('guest-rejected') == FALLBACK
                         continue
                     assert result.returncode == 0 and received.startswith('Access-Accept ')

@@ -74,6 +74,12 @@ The command `mcp --admission FILE` loads only the packaged training PCAP and the
 
 The [controller lab](controllers.md) runs its own FreeRADIUS, emulated NAS and Open vSwitch processes. Its test harness takes an approved lab scenario from the native exercise, writes an intent record, checks readback and links each rule counter to an actual test frame. A separate fixture defines the installed roles. The lab has no site connection. No agent input, captured packet, saved report or viewer action can start it.
 
+## Application segmentation
+
+In the [0.13 development lab](segmentation.md), the Python test supervisor connects four lwIP stacks to a private Open vSwitch. TCP replaces UDP for this scenario only. [[component:Service fixtures]] implement a fixed HTTP/1.1 queue, a read-only invoice and a session-specific repair receipt in a C++23 process with standard I/O only. The supervisor sends only bytes received by each virtual service to the fixture. A separate check in that process requires the client result, decoded request, linked reply, exact payloads and a one-hit SYN counter. A rejection requires one counted dropped SYN with no egress. The native worker sees the same proof format as in recovery. The [decision](decisions/ADR-0021-application-evidence.md) explains why production writes remain disabled.
+
+All three private controller replays use `censorate viewer`. The harness embeds the trusted run in a separate lab panel. Operator imports still remain in the browser. The developer tool pins in `mise.toml` and isolated test packages have no role in the installed product.
+
 ## Durable quarantine recovery
 
 The Linux [[component:Recovery worker]] owns one private directory per synthetic approval. It commits a bounded [[data:Recovery journal]] before authorizing an exchange through its parent pipe. Only a newly persisted intent can return a dispatch instruction. A resumed worker can only report the saved state and request independent verification of an outstanding operation. Each new intent carries a unique ID, a named lab actor, fresh binding, role readback and five path checks.

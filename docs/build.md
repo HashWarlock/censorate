@@ -6,6 +6,39 @@ Use x86-64 Linux, GCC 14+, the static C++ development libraries, Git, Make, curl
 
 On Linux the host uses OpenSSL 3 libcrypto to verify signed accounting exports. `make nac-test` uses the `openssl` CLI to generate an ephemeral issuer for isolated tests. The browser labs and cross-compiled previews do not require that CLI.
 
+## Switch to the native commands
+
+The 0.13 development branch retires the Python and dumpcap launcher and the duplicate viewer builder. Run the native tools as a normal user. Keep capture privileges confined to the separate capture helper. From the source root use these commands after `make native`. For a native ZIP substitute `bin/` for `build/`.
+
+| Previous workflow | Current command |
+| --- | --- |
+| `python3 censorate.py` | `build/censorate ui` and select an authorized interface |
+| `python3 censorate_mcp.py …` | `build/censorate mcp …` with the existing arguments |
+| `python3 viewer/build.py` | `make viewer` for the sample, then **Open** for a local capture |
+| `python3 local/package.py` | `make dist-native`, `make dist-windows` or `make dist-macos` |
+| `python3 package.py` | `make dist-demo` after recording both demos |
+
+The Windows preview includes `Start.cmd` for the native executable. The [platform instructions](../native/README.md) cover capture libraries and permissions. The old compatibility launcher remains available from the 0.12.2 source revision for migration.
+
+## Optional development setup with mise
+
+Make remains the build entry point. The optional [mise configuration](../mise.toml) pins Node for Hashstack and uv for the development sandbox. On Debian 13 x86-64 install the native packages above, the [lab runtime libraries](controllers.md#reproduce-in-a-cloud-checkout) and Chromium. Review the tasks before trusting a checkout.
+
+```sh
+mise trust
+mise install
+mise run dev
+mise run build
+mise run check
+mise run test
+mise run segmentation
+```
+
+- `mise run sources` prepares FTLC and lwIP if absent. It checks the revisions in `plugin/ftlc.rev` and `lab/lwip.rev`. It never switches an existing checkout. Override `FTLC_DIR` and `LWIP_DIR` to use other locations. Use clean trees.
+- `mise run dev` includes the source check. It creates a dedicated Python 3.12.14 environment in `build/checks` and syncs the [hash-locked test packages](../lab/checks.lock) using uv. It verifies and unpacks the [Debian lab packages](../lab/controller-debs.sha256), including PyRAD, under `build/cloud-deps`. It does not install system services. The first setup needs network access or populated caches. After changing `lab/checks.in`, regenerate the lock with the command in its header and review the diff.
+- `mise run build` runs `make native viewer`. `mise run check` runs `make smoke`, which compares the FTLC and portable decoders against the 48-frame public fixture. `make services-test` runs the C++23 service and evidence tests. None of those Make targets needs Python. For a minimal native installation skip mise and follow the FTLC instructions below.
+- `mise run test` adds independent checks including Scapy. `mise run segmentation` includes the fresh TCP service lab and browser tests. The test-only harness still uses Python for PyRAD, virtual Ethernet callbacks, automation and test oracles. For other development tasks prepend `$PWD/build/checks/bin` to `PATH`. Set `HASHSTACK` to the installed CLI for `mise run catalog`.
+
 ## Build the FTLC plugin
 
 ```sh
@@ -110,6 +143,10 @@ Run `make nac-test` after the native and WebAssembly builds. This checks sender 
 
 `make recovery-test` exercises the Linux C++23 worker, storage rules, malformed inputs, native review and restricted MCP interface. Regenerate the NAC worker with `make wasm` after changing `controller/recovery.hpp`. Run `make recovery-lab LWIP_DIR=../lwip` with the [controller prerequisites](controllers.md). The supervisor prints the unique evidence directory. Run `python3 tests/recovery_browser.py DIRECTORY` against that run for replay, mobile layout, malformed input and WASI comparisons. [Recovery guide](recovery.md) describes the outcomes and service fixtures. Native packages include two recorded journals and the read-only reviewer. The write-capable test harness stays in the source checkout.
 
+## Test application access
+
+See the [segmentation guide](segmentation.md) for the four-stage lab. `make segmentation-lab` generates a private recording. `make segmentation-test` also checks the offline replay. `make services-test` covers the native application fixtures and their evidence rules without any network access.
+
 ## Portable comparison
 
 ```sh
@@ -117,7 +154,7 @@ make portable
 build/portable sample/traffic.pcap | cmp - sample/events.jsonl
 ```
 
-This GCC build runs the same layout generator as a standalone tool and generates the intent table from the CSV with Python. It is a useful comparison for compiler differences. The [Scapy checks](../lab/test.py) independently verify selected fields if Scapy is installed.
+This GCC build runs the same layout generator as a standalone tool and generates the intent table from the CSV with POSIX awk. The comparison reader checks the four columns and accepts one CSV record per line. It is a useful comparison for compiler differences. The [Scapy checks](../lab/test.py) independently verify selected fields if Scapy is installed.
 
 ## Test fresh traffic without a device
 
@@ -130,7 +167,7 @@ python3 lab/traffic.py | build/analyze -
 make native-live
 ```
 
-The [integration test](../tests/native.py) streams fresh PCAP through libpcap over a named pipe, checks the agent graph while input is open, then verifies the TUI and re-exported bytes. The separate `python3 -m local.test_live` compatibility suite requires dumpcap. See [verification](verification.md) and the [live lab](../live/README.md). To regenerate the reference PCAP, use `make demo` in a working copy. This replaces the files in `sample/`. The benchmark script updates `sample/benchmark.json`. Exact packet timing and TLS segmentation vary.
+The [integration test](../tests/native.py) streams fresh PCAP through libpcap over a named pipe, checks the agent graph while input is open, then verifies the TUI and re-exported bytes. See [verification](verification.md) and the [live lab](../live/README.md). To regenerate the reference PCAP, use `make demo` in a working copy. This replaces the files in `sample/`. The benchmark script updates `sample/benchmark.json`. Exact packet timing and TLS segmentation vary.
 
 ## Profile the native pipeline
 
@@ -196,5 +233,4 @@ Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check developmen
 - `make dist-deb` creates `censorate_0.12.2_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.
 - `make dist-windows` creates **Censorate-Windows-x64-preview.zip**. `make dist-macos` creates **Censorate-macOS-arm64-preview.zip**. All three native packages contain the same demo and viewer.
-- `python3 local/package.py` creates **Censorate-Local.zip** for the compatibility launcher on Windows, macOS and Linux.
-- For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `python3 package.py`. Review all recordings before sharing.
+- For a demonstration bundle, run `python3 viewer/export.py` and `python3 viewer/movie.py` with the generated HTML, Playwright, Chromium and FFmpeg with libx264. Follow [the live recording instructions](../live/README.md#verify-or-record) and run `make dist-demo` from a Git checkout with FFprobe, ZIP and unzip. The archive includes committed sources from `HEAD` and the named demo inputs. Review all recordings before sharing.

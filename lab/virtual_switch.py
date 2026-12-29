@@ -22,8 +22,8 @@ GRANT = 'Print only'
 QUARANTINE = 'Quarantine'
 
 
-def match(station, service):
-    return (f'priority=300,udp,in_port={PORT[station]},dl_src=02:00:00:00:00:{station:02x},'
+def match(station, service, protocol="udp"):
+    return (f'priority=300,{protocol},in_port={PORT[station]},dl_src=02:00:00:00:00:{station:02x},'
             f'nw_dst=192.0.2.20,tp_dst={service}')
 
 
@@ -48,7 +48,8 @@ def receive(sock):
 
 
 class Switch:
-    def __init__(self, directory, *, remediation=False):
+    def __init__(self, directory, *, remediation=False, tcp=False):
+        self.protocol = 'tcp' if tcp else 'udp'
         self.checks = dict(CHECKS)
         if remediation:
             self.checks[PRINTER, REMEDIATION] = 105
@@ -104,11 +105,11 @@ class Switch:
             self._of('add-flow', 'priority=0,actions=drop')
             self._of('add-flow', 'priority=100,arp,actions=flood')
             for station in (PRINTER, GUEST, CONTROL):
-                self._of('add-flow', f'priority=200,udp,in_port=20,dl_dst=02:00:00:00:00:{station:02x},'
+                self._of('add-flow', f'priority=200,{self.protocol},in_port=20,dl_dst=02:00:00:00:00:{station:02x},'
                          f'actions=output:{PORT[station]}')
             for (station, service), cookie in self.checks.items():
                 action = ALLOW if station == CONTROL else 'drop'
-                self._of('add-flow', f'cookie={cookie},' + match(station, service) + ',actions=' + action)
+                self._of('add-flow', f'cookie={cookie},' + match(station, service, self.protocol) + ',actions=' + action)
             self.initial = self.read('initial')
             assert self.initial == FALLBACK
             yield self
@@ -124,7 +125,7 @@ class Switch:
                     results[cookie] = (int(row[2]), row[3], row[4])
         assert set(results) == set(self.checks.values()), 'Missing or unexpected rule'
         for key, cookie in self.checks.items():
-            assert results[cookie][1] == match(*key), results
+            assert results[cookie][1] == match(*key, self.protocol), results
         return results
 
     def read(self, phase):
@@ -144,11 +145,11 @@ class Switch:
             for service in ([REMEDIATION, PRINT] if role == GRANT else [PRINT, REMEDIATION]):
                 cookie = self.checks[PRINTER, service]
                 permit = (role,service) in ((GRANT,PRINT),(QUARANTINE,REMEDIATION))
-                self._of('mod-flows', f'cookie={cookie}/-1,' + match(PRINTER,service) +
+                self._of('mod-flows', f'cookie={cookie}/-1,' + match(PRINTER,service, self.protocol) +
                          ',actions=' + (ALLOW if permit else 'drop'))
         else:
             action = {FALLBACK: 'drop', GRANT: ALLOW}[role]
-            self._of('mod-flows', 'cookie=101/-1,' + match(PRINTER, PRINT) + ',actions=' + action)
+            self._of('mod-flows', 'cookie=101/-1,' + match(PRINTER, PRINT, self.protocol) + ',actions=' + action)
 
     def transmit(self, station, data):
         """Read the actual egress frames. A denial requires a switch counter

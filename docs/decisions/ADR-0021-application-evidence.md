@@ -1,0 +1,9 @@
+# Require service evidence before a simulated restore
+
+The [recovery worker](ADR-0020-recovery-journal.md) can reconcile controller intent and a counted service probe. A successful login or a TCP handshake alone cannot establish whether an application completed an operation. For the [0.13 lab](../segmentation.md), run three fixed HTTP fixtures on the existing isolated network. Keep the earlier UDP scenarios as regression tests of recovery and controller profiles.
+
+Use the same [[component:Decoder]] as the product to read the captured ingress frames. The native [[component:Service fixtures]] compare the received response, request and response bytes, paired frame IDs, endpoints and flow against the expected outcome. Require a counted drop of the exact SYN on denied paths. Report missing evidence as inconclusive. An operator approval for the same binding and a separately retrieved completion receipt must both precede a simulated restore. Keep the independent finance client and guest in each set of checks.
+
+The [[component:Recovery worker]] keeps its bounded journal and existing review format. The development report links those probes to HTTP evidence and opens the corresponding packets in the native viewer bundle. The read-only MCP interface stays unchanged. The controller, test operator, ordinary receipt text and switch share a lab trust boundary. These results cannot establish a physical enforcement guarantee, durable application state after a crash, or a trusted real-world attestation.
+
+Keep one native user entry point and one viewer builder. Retire the Python live launcher, server shim and duplicate packagers. Keep Python in the test harness for PyRAD, lwIP callbacks, independent decoding checks and browser automation. Use optional mise tasks to pin development tools and uv to isolate test packages. Make continues to own the native build, with the FTLC revision read from its existing pin.

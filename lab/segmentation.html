@@ -1,0 +1,133 @@
+<style>
+#seg{width:min(1116px,96vw);max-width:96vw;max-height:96dvh;background:#0c1419;border-color:#42616c;overflow:auto;font:14px/1.5 var(--mono)}
+#seg::backdrop{background:#040a0ef5}
+#seg button{border:1px solid var(--line);background:#101d24;font-size:13px}
+#seg button:hover,#seg button:focus-visible{background:#1b3540;color:var(--bright);border-color:var(--green)}
+#seg .sgBar,#seg .sgFoot,#seg .sgRead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#seg .sgBar,#seg .sgFoot{background:#101d24;padding:12px 22px}
+#seg .sgBar{letter-spacing:1.3px;color:var(--green);font-size:13px;font-weight:bold}
+#seg .sgBar small{color:var(--mute);font-size:12px;letter-spacing:.4px}
+#seg .sgFoot{border-top:1px solid var(--line);color:#a7bdc6;font-size:12px}
+#seg .sgFoot div{display:flex;gap:8px}
+#seg #sgNext{background:var(--green);border-color:var(--green);font-weight:bold;color:#081914}
+#seg .sgBody{padding:20px 24px 18px}
+#seg #sgPhases{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}
+#sgPhases button{display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-bottom:2px solid transparent;background:transparent;height:52px;font-size:14px;color:#b8cbd1}
+#sgPhases button b{font-weight:400;color:#7595a2}
+#sgPhases button[aria-pressed=true]{border-bottom-color:var(--green);background:#102a29;color:var(--bright)}
+#sgPhases button[aria-pressed=true] b{color:var(--green)}
+#seg h1{font-size:clamp(18px,2vw,25px);letter-spacing:-.7px;margin:0 0 4px;color:#eff6f7;line-height:1.3}
+#seg p{color:#afc4cf;margin:0 0 17px}
+#seg .sgRead{border:1px solid #294952;background:#0d1d24;padding:12px 16px;justify-content:flex-start;gap:0;margin-bottom:19px}
+#seg .sgRead>div{display:grid;gap:4px;border-left:1px solid #2c444d;flex:1;padding:0 20px}
+#seg .sgRead>div:first-child{padding-left:0;border:0}
+#seg .sgRead>div:last-child{padding-right:0}
+#seg .sgRead span,#seg .sgCols{font-size:11px;letter-spacing:1.1px;color:#90aab6}
+#seg .sgRead b{font-weight:500;color:#c9e5fb;white-space:nowrap}
+#seg .sgRead>div:last-child b{color:var(--green);font-weight:bold}
+#seg .sgCols,#seg .sgTrial{display:grid;align-items:center;gap:12px;grid-template-columns:1.05fr 1.28fr 1.07fr 2.05fr 1.6fr}
+#seg .sgCols{padding:0 12px 8px}
+#seg .sgTrial{border-top:1px solid #2a3b43;padding:12px;min-height:65px}
+#seg .sgTrial.control{background:#101b21}
+#seg .sgTrial>div{min-width:0}
+#seg .sgTrial small{display:block;font-size:12px;color:#91a9b3;overflow-wrap:anywhere}
+#seg .sgClient b{font-size:15px;color:#dceef7}
+#seg .sgCounter{color:#b4ccd7}
+#seg .sgOutcome{color:var(--green)}
+#seg .sgBlocked{color:var(--gold)}
+#seg .sgPackets{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#seg .sgPackets button{font-size:13px;padding:0 6px;height:29px;color:#9dd6ff;background:#10202b;border-color:#294656}
+#seg .sgPackets:has(button:only-child) button{color:var(--gold);border-color:#534332;background:#271f18}
+#seg .sgPackets span{color:#7592a0}
+#seg .sgHint{margin-top:12px;color:#9fb7c1;font-size:12px}
+#segEntry{color:var(--green)}
+@media(max-width:1080px){header .local{display:none}header .actions{gap:5px;flex-wrap:wrap}#seg .sgBody{padding:15px}#seg .sgRead>div{padding:0 10px}#seg .sgTrial,#seg .sgCols{grid-template-columns:.96fr 1.2fr .98fr 1.7fr 1.52fr;gap:7px}#seg .sgTrial{font-size:13px}}
+@media(max-width:850px){#seg .sgRead{display:grid;grid-template-columns:1fr 1fr;gap:10px}#seg .sgRead>div{padding:0;border:none}
+#seg .sgCols{display:none}#seg .sgTrial{grid-template-columns:1fr 1fr 1fr;gap:8px}#seg .sgOutcome{grid-column:1/3}#seg .sgFoot{gap:10px}#seg .sgFoot div{margin-left:auto}
+#seg .sgBar,#seg .sgFoot{padding:12px 15px}#seg .sgBar small{display:none}#seg #sgPhases button{gap:5px;font-size:13px}}
+@media(max-width:610px){#seg{font-size:13px}#seg .sgBody{padding:13px 10px}#seg #sgPhases{grid-template-columns:1fr 1fr}#seg #sgPhases button{height:37px;justify-content:flex-start}
+#seg .sgBar{font-size:11px;letter-spacing:.5px;padding:9px 10px;gap:4px}#seg .sgRead{padding:10px 8px;gap:10px 4px;margin-bottom:12px}
+#seg .sgRead span{font-size:10px;letter-spacing:.3px}#seg .sgRead b{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#seg .sgTrial{padding:10px 5px;grid-template-columns:.9fr 1.28fr .87fr;font-size:12px;gap:6px}
+#seg .sgClient b{font-size:13px}#seg .sgTrial small{font-size:11px}#seg .sgPackets{gap:3px;justify-content:end}
+#seg .sgPackets button{font-size:12px;height:28px;padding:0 4px}#seg .sgPackets span{display:none}#seg .sgFoot{padding:11px 12px}
+#segEntry{padding:0 4px}}
+</style>
+<dialog id="seg" aria-labelledby="sgTitle">
+<div class="sgBar">CENSORATE / ACCESS LAB <small id="sgTotal"></small><button id="sgOpen">Packets ↗</button></div>
+<div id="sgPhases" role="group" aria-label="Recorded stage"></div>
+<div class="sgBody" aria-live="polite">
+<h1 id="sgTitle"></h1>
+<p id="sgStory"></p>
+<div class="sgRead" id="sgRead"></div>
+<div class="sgCols"><div>ENDPOINT</div><div>SERVICE</div><div>RULE HITS</div><div>APPLICATION RESULT</div><div>PACKETS</div></div>
+<div id="sgTrials"></div>
+<div class="sgHint">Open a request and its reply, or inspect a dropped SYN. Each counter shows the switch rule immediately before and after the SYN.</div>
+</div>
+<div class="sgFoot"><span>Private Open vSwitch · Simulated NAS and operator · No site changes</span>
+<div><button id="sgBack">← Back</button><button id="sgNext">Next stage →</button></div></div>
+</dialog>
+<script>
+(()=>{
+  const {report,rows:packets}=/* SESSION */;
+  const trace={name:'services.pcap',format:'LAB',rows:packets};
+  const {binding}=report.approval, dialog=$('seg');
+  const entry=document.createElement('button');
+  entry.textContent='Access lab';entry.id='segEntry';entry.setAttribute('aria-haspopup','dialog');
+  $('devices').before(entry);
+  const stages=[
+    ['Baseline','PR-01 can print a test page','The first job enters the queue. Finance replies to the control client only. The guest cannot print.'],
+    ['Quarantine','PR-01 can reach only remediation','PR-01 completes the repair. The switch blocks print and finance. The control client can still read the invoice.'],
+    ['Approval','The same session returns the repair receipt','The lab operator approves one restore. A fresh request verifies the receipt while print access is still blocked.'],
+    ['Restored','PR-01 regains print-only access','The second job enters the queue. The printer can no longer reach remediation and still cannot read finance data.']
+  ];
+  const all=report.phases.flatMap(p=>p.rows);
+  $('sgTotal').textContent=report.frames+' FRAMES  /  '+all.filter(r=>r.reply).length+' EXCHANGES  /  '+all.filter(r=>!r.reply).length+' DROPS';
+  let index=0;
+  function show(i){
+    index=i;
+    const phase=report.phases[i], event=[report.join,report.dispatches[0],report.approval,report.dispatches[1]][i];
+    const status=i===2?event.actor:event.result;
+    const read=[['SESSION',binding.session+' · PORT '+binding.port],
+      [i===2?'SIMULATED APPROVAL':'RADIUS',status],
+      [i===2?'RECEIPT':event.attribute.toUpperCase(),i===2?event.receipt.split('/').pop():event.value],
+      ['SWITCH READBACK',phase.role]];
+    $('sgRead').innerHTML=read.map(([a,b])=>'<div><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('');
+    $('sgTitle').textContent=stages[i][1];$('sgStory').textContent=stages[i][2];
+    const link=(id,label)=>'<button data-frame="'+id+'" aria-label="'+label+' frame '+id+'">'+(label==='SYN'?'SYN ':'')+pad(id)+'</button>';
+    const ports={'PR-01':binding.port,Guest:9,Control:10};
+    $('sgTrials').innerHTML=[0,1,4,2,3].map(n=>{
+      const t=phase.rows[n],c=t.counter;
+      const result=t.reply?esc(t.status.slice(9)):'SYN dropped';
+      const detail=t.reply?esc(t.result):'No HTTP request';
+      const frames=t.reply?link(t.request,'Request')+'<span>→</span>'+link(t.reply,'Reply'):link(t.syn,'SYN');
+      return '<div class="sgTrial'+(t.client==='PR-01'?'':' control')+'">'+
+        '<div class="sgClient"><b>'+esc(t.client)+'</b><small>Port '+ports[t.client]+'</small></div>'+
+        '<div>'+esc(t.service)+'<small>TCP '+t.port+'</small></div>'+
+        '<div class="sgCounter">'+c.before+' → '+c.after+'<small>Rule '+c.cookie+'</small></div>'+
+        '<div class="sgOutcome'+(t.reply?'':' sgBlocked')+'">'+result+'<small>'+detail+'</small></div>'+
+        '<div class="sgPackets">'+frames+'</div></div>';
+    }).join('');
+    [...$('sgPhases').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+    $('sgBack').disabled=i===0;
+    $('sgNext').textContent=i===3?'Start again ↺':'Next stage →';
+    dialog.scrollTop=0;
+  }
+  stages.forEach(([name],i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<b>0'+(i+1)+'</b>'+name;
+    b.onclick=()=>show(i);$('sgPhases').append(b);
+  });
+  function inspect(id){
+    dialog.close();dismiss();
+    if(capture!==trace)loadCapture(trace);
+    $('filter').value='';filter('all',id);window.scrollTo(0,0);
+  }
+  $('sgTrials').onclick=e=>{const b=e.target.closest('button[data-frame]');if(b)inspect(+b.dataset.frame)};
+  $('sgOpen').onclick=()=>inspect(report.phases[index].rows[0].syn);
+  $('sgNext').onclick=()=>show((index+1)%stages.length);
+  $('sgBack').onclick=()=>show(Math.max(0,index-1));
+  entry.onclick=()=>{stop();dialog.showModal();show(index)};
+  loadCapture(trace);entry.click();
+})();
+</script>

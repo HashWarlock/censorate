@@ -1,0 +1,38 @@
+# Optional developer commands. The native build needs only Make and the
+# documented native packages. Keep test dependencies in an isolated venv.
+[tools]
+node = "24.22.3" # Hashstack
+uv = "0.13.9"
+
+[tasks.sources]
+description = "Prepare the reviewed FTLC and lwIP source trees"
+run = "sh lab/sources.sh"
+
+[tasks.build]
+description = "Build the native tools and offline viewer"
+run = "make native viewer"
+
+[tasks.check]
+description = "Compare the FTLC decoder and native reference on the public capture"
+run = "make smoke"
+
+[tasks.dev]
+description = "Prepare the optional test environment and private Debian 13 lab tools"
+depends = ["sources"]
+run = """
+uv venv --allow-existing --python 3.12.14 build/checks
+uv pip sync --require-hashes --python build/checks/bin/python lab/checks.lock
+sh lab/controller-deps.sh
+"""
+
+[tasks.test]
+description = "Run the decoder, plugin, application and native unit checks"
+run = "PATH=$PWD/build/checks/bin:$PATH make test"
+
+[tasks.segmentation]
+description = "Run the isolated 0.13 service lab and inspect the offline replay"
+run = "PATH=$PWD/build/checks/bin:$PATH make segmentation-test"
+
+[tasks.catalog]
+description = "Check the Hashstack catalog"
+run = "make catalog"

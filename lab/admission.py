@@ -158,13 +158,17 @@ def fixture():
     return run
 
 
-def start(directory,switch=None,*,remediation=False):
+def stations(directory,switch):
     global datapath,server,tmp
     tmp=directory
     datapath=switch
     for attachment,ip in [(SERVER,20),(PRINTER,41),(GUEST,10),(CONTROL,35)]:
         connect(tmp,attachment,ip)
     server=endpoints[SERVER]
+
+
+def start(directory,switch=None,*,remediation=False):
+    stations(directory,switch)
     for port in ((PRINT,FINANCE,REMEDIATION) if remediation else (PRINT,FINANCE)):
         fd=server.open_fd(1)
         assert fd>=0 and server.address_fd(fd,port,1)==0 and server.nonblocking(fd)==0
@@ -175,12 +179,18 @@ def stop():
     for fd in listeners.values():server.lwip_close(fd)
 
 
-def verify(root):
+def capture(root):
     pcap=root/'services.pcap'
     pcap.write_bytes(struct.pack('<IHHIIII',0xa1b2c3d4,2,4,0,0,65535,1)+b''.join(frames))
     decoder=subprocess.check_output(['build/analyze',pcap])
     events=list(map(json.loads,decoder.splitlines()))
     assert len(events)==len(frames)
+    (root/'events.jsonl').write_bytes(decoder)
+    return events
+
+
+def verify(root):
+    events=capture(root)
     for row in records:
         event=events[row['frame']-1]
         assert event['op']=='UDP_DATA' and event['dst']=='192.0.2.20:'+str(row['service'])

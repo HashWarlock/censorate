@@ -22,7 +22,9 @@ These runs preserve the emulated NAS and private switch across worker restarts. 
 
 ### 0.13 · Service segmentation
 
-Replace the UDP echo fixtures with isolated application services for printing, finance and remediation. Verify that a quarantined endpoint can complete remediation, cannot print or reach finance, and regains only its prior access after approval. Show the service result, controller event and packet pair together. Keep a permitted client and guest active throughout. Missing evidence must remain inconclusive.
+The [first development run](segmentation.md) uses three isolated HTTP services and the existing RADIUS controller lab. The printer queues one job, loses print access, completes remediation, retrieves its receipt and regains only print access after a simulated approval. A permitted finance client and a denied guest stay attached. The TUI pairs the application outcome with the controller event, switch counter and packets. The earlier UDP suites continue to test controller mappings and crash recovery.
+
+Before a 0.13 release, exercise application outages, late or missing replies and a failed restore on the wire. Preserve a reviewable inconclusive result for interrupted runs. Test existing connections across a role change and probe continuously for transient access. Correlate the report and capture in a read-only agent review. Keep all dispatch inside the isolated lab.
 
 ### 0.14 · Supervised controller pilot
 

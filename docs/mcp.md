@@ -17,7 +17,7 @@ Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build f
 }
 ```
 
-The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. Older source configurations that invoke `censorate_mcp.py` forward to the native server once built.
+The default input is the checked-in two-host fixture. The server uses stdin and stdout for JSON-RPC messages. It waits for a client when run in a terminal. For a quick file check, run `./bin/censorate analyze sample/traffic.pcap`. For old `censorate_mcp.py` configurations, set the executable to the absolute path to `build/censorate` and put `mcp` before the existing arguments.
 
 ## Review quarantine recovery
 

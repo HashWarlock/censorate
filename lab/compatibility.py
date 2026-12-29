@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 
 
@@ -57,3 +58,17 @@ def recorded_plan(name, directory, results):
         if not first[key] == plan[key] == compatibility[key] == digest:
             raise ValueError('Profile or inventory changed. Rerun the lab before creating a replay.')
     return plan
+
+
+def packet_rows(pcap, events):
+    rows = list(map(json.loads, events.read_text(encoding='utf-8').splitlines()))
+    data = pcap.read_bytes()
+    fmt = '<' if data[0] in (0xd4, 0x4d) else '>'
+    i = 24
+    for n, row in enumerate(rows, 1):
+        size = struct.unpack_from(fmt+'I', data, i+8)[0]
+        assert row['size'] == size and row['id'] == n and sum(l['n'] for l in row['layers']) == size
+        row['hex'] = data[i+16:i+16+size].hex()
+        i += size+16
+    assert rows and i == len(data)
+    return rows
