@@ -246,8 +246,34 @@ export async function watchView({page,run,sources}){
     await page.click('#nacList button');
     await page.setViewportSize({width:1380,height:980});
     await page.screenshot({path:'build/watch-recovered.png'});
+    // A stalled response must clear the last proposal. A delayed result
+    // cannot reinstall a review after the operator leaves Sessions.
+    await page.evaluate(()=>{
+      const requestNow=request;
+      const pending=new Promise(resolve=>{window.resumeSession=resolve});
+      request=async(...args)=>{
+        const response=await requestNow(...args);
+        if(args[0]==='sessions'){
+          window.sessionPending=true;
+          await pending;
+          window.sessionReleased=true;
+        }
+        return response;
+      };
+    });
+    try{
+      await page.waitForFunction(()=>window.sessionPending);
+      await page.waitForFunction(()=>!nacState.report?.review && !document.querySelector('#pilotStatus'));
+      assert.match(await page.innerText('#nacNotice'),/expired/);
+      await page.click('[data-pane=observed]');
+      assert(await page.evaluate(()=>!nacState.watch && nacState.pane==='observed'));
+    }finally{
+      await page.evaluate(()=>window.resumeSession());
+    }
+    await page.waitForFunction(()=>window.sessionReleased);
+    assert(await page.evaluate(()=>nacState.pane==='observed' && !nacState.report.review));
     await page.click('#closeNac');
     await page.waitForFunction(()=>!nacState.watch && !nacState.report);
   },{ui:true,watch:true});
-  console.log('PASS  Watch refresh without clicks, revocation, fresh admission, filter retention, mobile layout and teardown');
+  console.log('PASS  Watch refresh without clicks, revocation, fresh admission, filter retention, mobile layout, stalled response, pane change and teardown');
 }

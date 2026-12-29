@@ -5,6 +5,7 @@ This history tracks [project milestones](roadmap.md) on the current branch. Only
 | Milestone | Change |
 | --- | --- |
 | [Unreleased](changes/unreleased.md) | Code questions and automated design review |
+| [0.14.2](changes/0.14.2.md) | Reference exporters and continuous session monitoring in the TUI and MCP |
 | [0.14.1](changes/0.14.1.md) | Read-only controller pilot and signed switch reconciliation |
 | [0.13.0](changes/0.13.0.md) | Service segmentation and packet evidence |
 | [0.12.2](changes/0.12.2.md) | Quarantine recovery after restart |
@@ -29,7 +30,7 @@ Try `node tools/ask.mjs "What changed in 0.13?"` from the project root. To compa
 <details>
 <summary>Hashstack links</summary>
 
-[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
+[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.14.2.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
 [[document:docs/agent.md]] [[rule:traceability]]
 
 </details>
