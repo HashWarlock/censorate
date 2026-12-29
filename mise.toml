@@ -1,7 +1,7 @@
 # Optional developer commands. The native build needs only Make and the
 # documented native packages. Keep test dependencies in an isolated venv.
 [tools]
-node = "24.22.3" # Hashstack
+node = "24.22.3" # Code questions, catalog and segmentation tests
 uv = "0.13.9"
 
 [tasks.sources]
@@ -36,3 +36,11 @@ run = "PATH=$PWD/build/checks/bin:$PATH make segmentation-test"
 [tasks.catalog]
 description = "Check the Hashstack catalog"
 run = "make catalog"
+
+[tasks.catalog-test]
+description = "Verify change history, code maps and the local Hashstack MCP server"
+run = "make catalog-test"
+
+[tasks.ask]
+description = "Look up a design question, source path or --changed in the checkout"
+run = "node tools/ask.mjs"

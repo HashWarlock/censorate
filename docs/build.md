@@ -22,7 +22,7 @@ The Windows preview includes `Start.cmd` for the native executable. The [platfor
 
 ## Optional development setup with mise
 
-Make remains the build entry point. The optional [mise configuration](../mise.toml) pins Node for Hashstack and uv for the development sandbox. On Debian 13 x86-64 install the native packages above, the [lab runtime libraries](controllers.md#reproduce-in-a-cloud-checkout) and Chromium. Review the tasks before trusting a checkout.
+Make remains the build entry point. The optional [mise configuration](../mise.toml) pins Node for code questions and integration tests, and uv for the development sandbox. On Debian 13 x86-64 install the native packages above, the [lab runtime libraries](controllers.md#reproduce-in-a-cloud-checkout) and Chromium. Review the tasks before trusting a checkout.
 
 ```sh
 mise trust
@@ -145,7 +145,7 @@ Run `make nac-test` after the native and WebAssembly builds. This checks sender 
 
 ## Test application access
 
-See the [segmentation guide](segmentation.md) for the six-case lab. `make segmentation-lab` generates a private recording. `make segmentation-test` also checks the offline replay, CLI and MCP results, altered evidence and argument restrictions. The integration tests use the same Node runtime as Hashstack. The C++23 fixture owns four virtual stacks, TCP clients, transition monitoring, packet recording, application verification and offline replay generation. `make services-test` covers the native application fixtures and their evidence rules without any network access.
+See the [segmentation guide](segmentation.md) for the six-case lab. `make segmentation-lab` generates a private recording. `make segmentation-test` also checks the offline replay, CLI and MCP results, altered evidence and argument restrictions. The integration tests use the same Node runtime as the local code assistant. The C++23 fixture owns four virtual stacks, TCP clients, transition monitoring, packet recording, application verification and offline replay generation. `make services-test` covers the native application fixtures and their evidence rules without any network access.
 
 ## Portable comparison
 
@@ -228,7 +228,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 ## Catalog and packaging
 
-Follow the [Hashstack guide](../AGENTS.md#hashstack-catalog) to check development records. Packet analysis has no Hashstack dependency.
+Use [code questions and change review](agent.md) to inspect the changelog and plan edits. Run `mise run catalog-test` after syncing Hashstack. Packet analysis has no Hashstack dependency.
 
 - `make dist-deb` creates `censorate_0.13.0_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.

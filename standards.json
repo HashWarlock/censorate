@@ -1,14 +1,18 @@
 {
   "philosophy": [
+    "Connect each change to packet analysis, endpoint detection or endpoint control. Review how a change in evidence affects each downstream decision.",
     "Restrict local device access to the libpcap or Npcap helper. Never compile a capture or execute its contents.",
     "Generate checked C++23 wire readers at build time. Parse variable lengths and relate packets in one decoder per stream.",
-    "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly.",
+    "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly. Keep TUI and MCP conclusions consistent and agent tools read-only.",
+    "Keep passive senders, registered assets and verified sessions distinct. Stop recommendations when identity evidence is stale, lost or ambiguous.",
+    "Keep vendor mappings declarative and enforcement inside the isolated lab. Bind approval to one session, record intent before a change, verify independently and require a safe rollback path.",
     "Build, package and run the native product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device."
   ],
   "apply": [
     "architecture",
     "ftlc",
-    "evidence"
+    "evidence",
+    "traceability"
   ],
   "rules": {
     "architecture": {
@@ -40,6 +44,14 @@
         "dataObjects",
         "dataObjects.*.classification",
         "dataObjects.*.retention"
+      ]
+    },
+    "traceability": {
+      "statement": "Connect milestones to design decisions, implementation paths, constraints and regression checks. Verify suggestions against the current source.",
+      "requires": [
+        "documents.other",
+        "decisions.location",
+        "components.*.name"
       ]
     },
     "mcp-contract": {

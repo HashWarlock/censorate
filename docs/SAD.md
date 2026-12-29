@@ -21,6 +21,6 @@ An operator needs to know what a packet shows, which asset might be connected an
 - With opt-in [failure retention](failures.md), a linked protocol failure can outlive the packet window. The [[data:Failure history]] keeps redacted observations, relative intervals and a temporary matching index. [Incidents](failures.md#follow-an-incident) connect failures to one later matching retry. Capacity, evidence availability and capture loss limit what can be recovered.
 - The viewer and graph own separate sessions. For the same linked observations, pin an event and supply the saved [[data:Investigation snapshot]] to the server. Citations preserve the session and original frame IDs. Reopening a classic PCAP decodes original bytes with frame numbers starting at one.
 - The [cloud device suite](build.md#validate-a-live-virtual-interface) runs the release binaries on a private virtual Ethernet bridge. Physical hardware verification requires a separately authorized port and independent device inventory.
-- The development catalog contains technical decisions and contracts. It never ingests captures. Its local index can be rebuilt from Git.
+- The [development catalog](agent.md) links [[philosophy:design]], [change history](CHANGELOG.md) and code through [[adr:0023-code-memory]]. It never ingests captures. Its local index can be rebuilt from Git.
 
 The [data path](network.mmd) and [technical contract](TAD.md) describe where privileges and retained data live.

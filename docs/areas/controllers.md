@@ -1,0 +1,17 @@
+# Endpoint control · Vendor profiles, RADIUS mappings and controller compatibility
+
+## Change
+
+For a new vendor using the same driver, start with [controller-v1.json](../controller-v1.json), [profiles/aruba-cx-6200.v1.json](../../profiles/aruba-cx-6200.v1.json) and independent [profiles/targets/aruba-cx-6200.json](../../profiles/targets/aruba-cx-6200.json). Bundled examples also need [profiles/catalog.json](../../profiles/catalog.json) and [native/package.sh](../../native/package.sh). `review` and `plan` in [controller/profile.hpp](../../controller/profile.hpp) serve [controller/plan.cpp](../../controller/plan.cpp), [native/controllers.cpp](../../native/controllers.cpp) and [native/nac_worker.cpp](../../native/nac_worker.cpp). Check [viewer/controllers.js](../../viewer/controllers.js) and the [controller guide](../controllers.md). Compare [profiles/filter-id.v1.json](../../profiles/filter-id.v1.json) with [profiles/targets/filter-id.json](../../profiles/targets/filter-id.json) and [profiles/example-32473.v1.json](../../profiles/example-32473.v1.json) with [profiles/targets/example-32473.json](../../profiles/targets/example-32473.json) before expanding the [pilot scope](../roadmap.md).
+
+## Preserve
+
+Keep mappings declarative. A new transport requires a separate design review. Check exact target and profile, pinned digest, four capabilities, every role and a distinct rollback path. Reject drift before planning. Compatibility gives no authority to change a site. Aruba CX 6200 is a pilot candidate.
+
+## Verify
+
+Run `make wasm viewer` for shared changes and `make controller-test` with [tests/test_controller.py](../../tests/test_controller.py) and [tests/profile_browser.py](../../tests/profile_browser.py). In the private lab run `make controller-lab` with [lab/controllers.json](../../lab/controllers.json) and [lab/controller.py](../../lab/controller.py). Exercise a missing rollback role, mismatched build and lost acknowledgment. Check [lab/compatibility.py](../../lab/compatibility.py) for preflight and [lab/report.py](../../lab/report.py) and [lab/report.html](../../lab/report.html) for replay. Exercise packet links with [tests/controller_browser.py](../../tests/controller_browser.py) in the lab.
+
+## Graph
+
+[[philosophy:design]] [[component:Controller planner]] [[rule:architecture]] [[rule:mcp-contract]] [[adr:0018-controller-profiles]] [[adr:0019-controller-compatibility]] [[document:docs/controller-v1.json]] [[document:docs/areas/recovery.md]] [[document:docs/roadmap.md]]

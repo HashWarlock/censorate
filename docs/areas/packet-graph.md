@@ -1,0 +1,17 @@
+# Packet analysis · Read-only packet MCP tools and citations
+
+## Change
+
+Change the [tool schemas](../mcp-tools.json) and `Session` in [native/mcp.cpp](../../native/mcp.cpp) together. [native/graph.hpp](../../native/graph.hpp) owns `Graph` and the rolling `Window`. Check source selection in [native/main.cpp](../../native/main.cpp) and the [MCP guide](../mcp.md). For application evidence follow `segmentation_review` to [native/segmentation.hpp](../../native/segmentation.hpp). Development questions go to [Hashstack](../agent.md).
+
+## Preserve
+
+The operator selects one source at startup. Advertise only the tools for that mode and validate every argument. Never expose raw bytes, accept a new path or interface, or dispatch a controller action. Preserve capture-scoped citations and mark missing evidence.
+
+## Verify
+
+Run `make test`, `make native-test` and `make native-live`. Exercise [tests/test_graph.py](../../tests/test_graph.py) and [tests/native.py](../../tests/native.py) for valid references and rejected arguments. For segmentation tools also run `make segmentation-test` with [tests/segmentation.mjs](../../tests/segmentation.mjs). Compare the independent [tests/reference_graph.py](../../tests/reference_graph.py) oracle.
+
+## Graph
+
+[[philosophy:design]] [[component:Packet graph]] [[mcp:exposes:Censorate]] [[rule:mcp-contract]] [[rule:evidence]] [[data:Event]] [[adr:0003-native-host]] [[adr:0022-segmentation-review]] [[document:docs/mcp-tools.json]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]

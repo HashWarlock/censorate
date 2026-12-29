@@ -2,6 +2,16 @@
 
 Keep the decoder small enough to run in native Linux, Windows, macOS and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/docs/plugins.md) when changing the build.
 
+## Before changing code
+
+Read the [coding agent guide](docs/agent.md) and [changelog](docs/CHANGELOG.md). Use the **censorate-code** Hashstack server for design questions. The separate Censorate MCP server only handles operator-selected evidence.
+
+1. Identify packet analysis, endpoint detection or endpoint control as the affected pillar. Fetch `philosophy:design` with `memory_get`. Search concise terms with `memory_search`, then use `memory_neighbors` on the relevant milestone or code map. Follow the linked decisions and standards.
+2. For local lookup use `node tools/ask.mjs "What changed in 0.13?"` or supply a repository path. Run `node tools/ask.mjs --changed` during review. Inspect unmapped files and confirm suggested symbols and callers in source.
+3. Explain which paths need edits, which constraints must hold, what prior decision applies and which tests demonstrate the result. Cite paths and decision IDs. Keep unverified assumptions visible.
+
+## Implementation and checks
+
 1. Describe fixed header fields in `wire.censorate`. Keep provider callbacks reentrant. Emit a diagnostic at the offending byte and return. Use `--diagnostics-format=json` and `--plugin-trace` to debug expansions.
 2. Parse dynamic lengths and correlate evidence in `censorate.hpp`. Keep state per decoder. Each byte belongs to one layer. Cover a valid frame, a truncated frame and a misleading or unsupported case. Never infer an encrypted operation from a port number.
 3. Use C++23 and source inputs. Keep device access in the separate `censorate-capture` helper. Only this helper may load libpcap or Npcap. Never give capabilities to the compiler, host, decoder or test fixture. The compiler and agent tools must never open an interface in response to packet text or tool arguments.
@@ -10,15 +20,4 @@ Keep the decoder small enough to run in native Linux, Windows, macOS and WASI bu
 
 ## Hashstack catalog
 
-Use the catalog starter. The [product record](product.json) names the compiler pin, components, data retention and MCP contract. The [standards](standards.json) activate rules for architecture, FTLC, evidence and read-only tools. Hashstack verifies required fields, links and pins. The code tests verify behavior.
-
-With the Hashstack CLI installed, run these commands from the repository root.
-
-```sh
-hashstack check --root .
-hashstack sync --root .
-hashstack search 'wire readers' --root .
-hashstack neighbors adr:0001-compile-readers --root .
-```
-
-Run check before syncing a clean checkout. After changing catalog inputs, sync, review the generated metadata and run check again. Commit the catalog and decisions. Keep `.hashstack/` local. To let a development agent query the catalog, launch `hashstack mcp --root /absolute/censorate` as a separate stdio server. Production packet analysis works without the Hashstack CLI.
+Run `hashstack check --root .` on a clean checkout, then `hashstack sync --root .` for a local index. Update the affected code maps and [unreleased notes](docs/changes/unreleased.md) alongside design changes. Record trade-offs in `docs/decisions` and list new maps and milestones in [product.json](product.json). Follow [catalog maintenance](docs/agent.md#keep-the-graph-current), sync, review the generated metadata and run `make catalog-test`. Keep `.hashstack/` local. The native product needs no Hashstack installation.
