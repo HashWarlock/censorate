@@ -1,9 +1,11 @@
-# Censorate Unreleased · Code questions and change review
+# Censorate Unreleased · Code questions and automated design review
 
-Add a searchable milestone history, code maps and a local question and diff helper. The shorter README starts with the offline packet demo. The coding agent follows design decisions and checks through Hashstack without access to live traffic.
+Review proposals and Git changes against active Hashstack rules. Flag potential conflicts and missing evidence, trace affected code and recommend tests. Add a searchable milestone history, code maps and a local question and diff helper. The shorter README starts with the offline packet demo. The coding agent follows design decisions and checks through Hashstack without access to live traffic.
 
 **Where to change it** · [catalog](../areas/catalog.md)
 
 **Why** · [ADR 0023](../decisions/ADR-0023-code-memory.md)
 
-[[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]
+[Design review guide](../design-review.md) · [ADR 0024](../decisions/ADR-0024-design-review.md)
+
+[[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]

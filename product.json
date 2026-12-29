@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T19:14:28.240Z",
+    "lastGenerated": "2026-12-29T20:21:51.033Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:2e12896f11f3c817d59c6e1aaad9b09510773dc81c5d3528be01d2cceffc102c"
+    "digest": "sha256:7507b2fa9b5ba1346ba0d99e26d964bdf707c476222931c0b8897dc85991f139"
   },
   "identity": {
     "name": "Censorate",
@@ -210,7 +210,9 @@
       "docs/changes/0.9.0.md",
       "docs/changes/0.9.1.md",
       "docs/changes/origins.md",
-      "docs/changes/unreleased.md"
+      "docs/changes/unreleased.md",
+      "docs/design-review.md",
+      "docs/design-review.json"
     ]
   },
   "apis": {
@@ -238,7 +240,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 23,
+    "count": 24,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -252,7 +254,8 @@
   },
   "stack": "catalog",
   "traits": [
-    "mcp"
+    "mcp",
+    "design-review"
   ],
   "technology": [
     {
@@ -277,13 +280,13 @@
       "name": "Node.js",
       "version": "24.22.3",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:7c84a7bee1328386624c8d14db1ad12e41a6b29f1d805d5d1033bc1ee86925b1"
+      "pinHash": "sha256:f0a044e3e877aa554448105da533be6d1a705840466655ccec57a6eadf5ef5c1"
     },
     {
       "name": "uv",
       "version": "0.13.9",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:7c84a7bee1328386624c8d14db1ad12e41a6b29f1d805d5d1033bc1ee86925b1"
+      "pinHash": "sha256:f0a044e3e877aa554448105da533be6d1a705840466655ccec57a6eadf5ef5c1"
     }
   ],
   "hosting": {

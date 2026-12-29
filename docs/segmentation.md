@@ -4,7 +4,7 @@ Does a quarantined device still have a way to complete a repair? Can it get back
 
 ## Run on a disposable Linux x86-64 machine
 
-Use a [source checkout](https://github.com/HashWarlock/censorate/tree/develop/0.13). Install the [native build prerequisites](https://github.com/HashWarlock/censorate/blob/develop/0.13/docs/build.md) and the [Debian 13 lab prerequisites](controllers.md#reproduce-in-a-cloud-checkout), including the shared libraries for Open vSwitch and FreeRADIUS. Install system Chromium for the browser checks. The CLI and MCP integration tests use Node 24, included in the mise setup. No capture privileges, host interface, hardware controller, cloud credentials or external RADIUS server are needed. The initial setup downloads public dependencies. The exercise uses only private Unix sockets, virtual Ethernet and loopback.
+Use a [source checkout](https://github.com/HashWarlock/censorate/tree/main). Install the [native build prerequisites](https://github.com/HashWarlock/censorate/blob/main/docs/build.md) and the [Debian 13 lab prerequisites](controllers.md#reproduce-in-a-cloud-checkout), including the shared libraries for Open vSwitch and FreeRADIUS. Install system Chromium for the browser checks. The CLI and MCP integration tests use Node 24, included in the mise setup. No capture privileges, host interface, hardware controller, cloud credentials or external RADIUS server are needed. The initial setup downloads public dependencies. The exercise uses only private Unix sockets, virtual Ethernet and loopback.
 
 From the project root, review `mise.toml`, then run the following.
 
@@ -15,7 +15,7 @@ mise run dev
 mise run segmentation
 ```
 
-If the toolchain is already present, use `make segmentation-lab LWIP_DIR=/path/to/lwip`. Add `FTLC_DIR=/path/to/ftlc` for a non-default compiler checkout. Use `make segmentation-test` to include CLI, MCP and browser checks. The [build guide](https://github.com/HashWarlock/censorate/blob/develop/0.13/docs/build.md#optional-development-setup-with-mise) explains the dependencies and how to run native tests without Python.
+If the toolchain is already present, use `make segmentation-lab LWIP_DIR=/path/to/lwip`. Add `FTLC_DIR=/path/to/ftlc` for a non-default compiler checkout. Use `make segmentation-test` to include CLI, MCP and browser checks. The [build guide](https://github.com/HashWarlock/censorate/blob/main/docs/build.md#optional-development-setup-with-mise) explains the dependencies and how to run native tests without Python.
 
 ## Follow the run
 

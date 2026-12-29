@@ -14,4 +14,4 @@ Cover a valid, truncated and misleading frame in [lab/test.py](../../lab/test.py
 
 ## Graph
 
-[[philosophy:design]] [[component:Decoder]] [[api:exposes:Decoder]] [[technology:FTLC]] [[rule:ftlc]] [[rule:evidence]] [[data:Packet]] [[adr:0001-compile-readers]] [[ddr:0002-evidence]] [[ddr:0004-capture-evidence]] [[document:docs/areas/timelines.md]] [[document:docs/areas/build.md]]
+[[philosophy:design]] [[rule:capture-isolation]] [[rule:native-runtime]] [[component:Decoder]] [[api:exposes:Decoder]] [[technology:FTLC]] [[rule:ftlc]] [[rule:evidence]] [[data:Packet]] [[adr:0001-compile-readers]] [[ddr:0002-evidence]] [[ddr:0004-capture-evidence]] [[document:docs/areas/timelines.md]] [[document:docs/areas/build.md]]

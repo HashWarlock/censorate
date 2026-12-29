@@ -14,4 +14,4 @@ Run `make test` for the public fixture. Follow the [demo check](../../live/READM
 
 ## Graph
 
-[[philosophy:design]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

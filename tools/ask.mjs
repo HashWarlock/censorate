@@ -5,8 +5,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-function read(path) {
+export const root = dirname(dirname(fileURLToPath(import.meta.url)));
+export function read(path) {
   const file = join(root, path);
   if (realpathSync(file) !== file) throw Error('Unexpected catalog symlink at ' + path);
   return readFileSync(file, 'utf8');
@@ -21,7 +21,7 @@ export function links(file, text) {
 }
 
 const plain = text => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\[\[.*?\]\]/g, '').trim();
-const refPath = ref => ref.replace(/^document:/, '').replace(/^(adr|ddr):(.+)$/, (_, type, name) =>
+export const refPath = ref => ref.replace(/^document:/, '').replace(/^(adr|ddr):(.+)$/, (_, type, name) =>
   'docs/decisions/' + type.toUpperCase() + '-' + name + '.md');
 
 export function catalog() {

@@ -14,4 +14,4 @@ Run `make viewer` and `python3 viewer/test.py` using [viewer/test.py](../../view
 
 ## Graph
 
-[[philosophy:design]] [[component:Viewer]] [[component:Decoder]] [[rule:evidence]] [[rule:architecture]] [[ddr:0002-evidence]] [[adr:0003-native-host]] [[ddr:0004-capture-evidence]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]
+[[philosophy:design]] [[rule:native-runtime]] [[component:Viewer]] [[component:Decoder]] [[rule:evidence]] [[rule:architecture]] [[ddr:0002-evidence]] [[adr:0003-native-host]] [[ddr:0004-capture-evidence]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]

@@ -14,4 +14,4 @@ Run `make services-test` with [tests/services.cpp](../../tests/services.cpp), th
 
 ## Graph
 
-[[philosophy:design]] [[component:Service fixtures]] [[component:Packet graph]] [[component:Recovery worker]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Segmentation recording]] [[adr:0021-application-evidence]] [[adr:0022-segmentation-review]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[document:docs/segmentation.md]]
+[[philosophy:design]] [[rule:reversible-control]] [[component:Service fixtures]] [[component:Packet graph]] [[component:Recovery worker]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Segmentation recording]] [[adr:0021-application-evidence]] [[adr:0022-segmentation-review]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[document:docs/segmentation.md]]

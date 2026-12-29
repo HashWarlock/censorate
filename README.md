@@ -55,7 +55,8 @@ Read the [contributor guide](AGENTS.md), [architecture](docs/SAD.md) and [design
 ```sh
 node tools/ask.mjs "What changed in 0.13?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
-node tools/ask.mjs --changed
+node tools/review.mjs "Add a vendor profile"
+node tools/review.mjs --changed
 ```
 
-[Build and test](docs/build.md) · [Migrate from Python](docs/build.md#switch-to-the-native-commands) · [Run the service lab with mise](docs/segmentation.md) · [Validate virtual Ethernet](docs/build.md#validate-a-live-virtual-interface)
+[Review a proposal](docs/design-review.md) · [Build and test](docs/build.md) · [Migrate from Python](docs/build.md#switch-to-the-native-commands) · [Run the service lab with mise](docs/segmentation.md) · [Validate virtual Ethernet](docs/build.md#validate-a-live-virtual-interface)

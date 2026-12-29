@@ -6,9 +6,11 @@ Keep the decoder small enough to run in native Linux, Windows, macOS and WASI bu
 
 Read the [coding agent guide](docs/agent.md) and [changelog](docs/CHANGELOG.md). Use the **censorate-code** Hashstack server for design questions. The separate Censorate MCP server only handles operator-selected evidence.
 
-1. Identify packet analysis, endpoint detection or endpoint control as the affected pillar. Fetch `philosophy:design` with `memory_get`. Search concise terms with `memory_search`, then use `memory_neighbors` on the relevant milestone or code map. Follow the linked decisions and standards.
-2. For local lookup use `node tools/ask.mjs "What changed in 0.13?"` or supply a repository path. Run `node tools/ask.mjs --changed` during review. Inspect unmapped files and confirm suggested symbols and callers in source.
-3. Explain which paths need edits, which constraints must hold, what prior decision applies and which tests demonstrate the result. Cite paths and decision IDs. Keep unverified assumptions visible.
+1. Before implementation run `node tools/review.mjs "proposal" --path relative/file`. Use additional paths or explicit effects as needed. Resolve conflicts, confirm the scope and review the linked decisions and tests. See [design review](docs/design-review.md).
+2. Identify packet analysis, endpoint detection or endpoint control as the affected pillar. Fetch `philosophy:design` with `memory_get`. Search concise terms with `memory_search`, then use `memory_neighbors` on the relevant milestone or code map. Follow the linked decisions and standards.
+3. For local lookup use `node tools/ask.mjs "What changed in 0.13?"` or supply a repository path. Run `node tools/ask.mjs --changed` during review. Inspect unmapped files and confirm suggested symbols and callers in source.
+4. Explain which paths need edits, which constraints must hold, what prior decision applies and which tests demonstrate the result. Cite paths and decision IDs. Keep unverified assumptions visible.
+5. Before merge run `node tools/review.mjs --graph --changed origin/main` against the actual target. Report any uncovered or skipped paths and inspect them directly. Review rule and policy edits independently. A successful exit never grants approval.
 
 ## Implementation and checks
 

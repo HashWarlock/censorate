@@ -5,7 +5,7 @@ PLUGIN = plugin/build.sh plugin/ftlc.rev plugin/censorate.cpp plugin/ftlc_plugin
 SOURCES = analyzer.cpp censorate.hpp wire.censorate intents.csv
 HASHSTACK ?= hashstack
 
-.PHONY: all compiler portable wasm viewer demo test catalog catalog-test
+.PHONY: all compiler portable wasm viewer demo test catalog catalog-test design-review
 .DELETE_ON_ERROR:
 all: build/analyze
 compiler: build/ftlc-censorate
@@ -41,6 +41,9 @@ catalog:
 	"$(HASHSTACK)" check --root .
 catalog-test: catalog
 	HASHSTACK="$(HASHSTACK)" node tests/catalog.mjs
+	HASHSTACK="$(HASHSTACK)" node tests/review.mjs
+design-review: catalog
+	HASHSTACK="$(HASHSTACK)" node tools/review.mjs --graph --changed
 
 # Linux host and isolated capture helper. The decoder still uses the pinned
 # FTLC provider. No Python or Wireshark executable participates in this build.

@@ -14,4 +14,4 @@ Run `make test`, `make native-test` and `make native-live`. Exercise [tests/test
 
 ## Graph
 
-[[philosophy:design]] [[component:Packet graph]] [[mcp:exposes:Censorate]] [[rule:mcp-contract]] [[rule:evidence]] [[data:Event]] [[adr:0003-native-host]] [[adr:0022-segmentation-review]] [[document:docs/mcp-tools.json]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]
+[[philosophy:design]] [[rule:capture-isolation]] [[rule:native-runtime]] [[component:Packet graph]] [[mcp:exposes:Censorate]] [[rule:mcp-contract]] [[rule:evidence]] [[data:Event]] [[adr:0003-native-host]] [[ddr:0007-snapshot-disclosure]] [[adr:0022-segmentation-review]] [[document:docs/mcp-tools.json]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/snapshots.md]] [[document:docs/areas/timelines.md]]

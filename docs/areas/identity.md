@@ -14,4 +14,4 @@ Run `make test` with [tests/test_review.py](../../tests/test_review.py) and `mak
 
 ## Graph
 
-[[philosophy:design]] [[component:Session review]] [[component:Access simulator]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Signed sessions]] [[data:Device registry]] [[adr:0015-signed-sessions]] [[adr:0017-admission-lab]] [[document:docs/areas/admission.md]]
+[[philosophy:design]] [[rule:trusted-identity]] [[component:Session review]] [[component:Access simulator]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Signed sessions]] [[data:Device registry]] [[adr:0015-signed-sessions]] [[adr:0017-admission-lab]] [[document:docs/areas/admission.md]]

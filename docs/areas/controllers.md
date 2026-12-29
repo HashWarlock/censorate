@@ -14,4 +14,4 @@ Run `make wasm viewer` for shared changes and `make controller-test` with [tests
 
 ## Graph
 
-[[philosophy:design]] [[component:Controller planner]] [[rule:architecture]] [[rule:mcp-contract]] [[adr:0018-controller-profiles]] [[adr:0019-controller-compatibility]] [[document:docs/controller-v1.json]] [[document:docs/areas/recovery.md]] [[document:docs/roadmap.md]]
+[[philosophy:design]] [[rule:reversible-control]] [[component:Controller planner]] [[rule:architecture]] [[rule:mcp-contract]] [[adr:0018-controller-profiles]] [[adr:0019-controller-compatibility]] [[document:docs/controller-v1.json]] [[document:docs/areas/recovery.md]] [[document:docs/roadmap.md]]

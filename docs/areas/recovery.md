@@ -14,4 +14,4 @@ Run `make recovery-test` with [tests/test_recovery.py](../../tests/test_recovery
 
 ## Graph
 
-[[philosophy:design]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]
+[[philosophy:design]] [[rule:reversible-control]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]

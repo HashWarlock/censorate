@@ -4,7 +4,7 @@ This history tracks [project milestones](roadmap.md) on the current branch. Only
 
 | Milestone | Change |
 | --- | --- |
-| [Unreleased](changes/unreleased.md) | Code questions and change review |
+| [Unreleased](changes/unreleased.md) | Code questions and automated design review |
 | [0.13.0](changes/0.13.0.md) | Service segmentation and packet evidence |
 | [0.12.2](changes/0.12.2.md) | Quarantine recovery after restart |
 | [0.12.1](changes/0.12.1.md) | Offline controller compatibility |

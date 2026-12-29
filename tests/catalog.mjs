@@ -1,8 +1,8 @@
 // Development checks only. Use the real local Hashstack stdio server and a disposable Git repo.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {execFile, spawn} from 'node:child_process';
-import {once} from 'node:events';
+import {execFile} from 'node:child_process';
+import {queryGraph} from '../tools/hashstack.mjs';
 import {mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -51,7 +51,8 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
-    'docs/decisions/ADR-0023-code-memory.md', ...entries.map(e => e.path)];
+    'docs/design-review.md', 'docs/decisions/ADR-0023-code-memory.md',
+    'docs/decisions/ADR-0024-design-review.md', ...entries.map(e => e.path)];
   for (const doc of docs) {
     for (const path of links(doc, read(doc))) {
       assert.ok(!path.startsWith('../') && statSync(path, {throwIfNoEntry: false})?.isFile(), doc + ' -> ' + path);
@@ -130,32 +131,7 @@ test('read-only Hashstack MCP connects a milestone to source, decisions and desi
     ['memory_neighbors', {id: 'document:docs/CHANGELOG.md'}],
     ['memory_search', {query: 'native segmentation hpp', kind: 'document', limit: 10}]
   ];
-  const messages = [
-    {method: 'initialize', id: 0, params: {protocolVersion: '2025-11-25', capabilities: {},
-      clientInfo: {name: 'censorate-test', version: '1'}}},
-    {method: 'notifications/initialized'}, {method: 'tools/list', id: 1},
-    ...calls.map(([name, args], i) => ({method: 'tools/call', id: i + 2, params: {name, arguments: args}}))
-  ];
-  const child = spawn(process.env.HASHSTACK || 'hashstack', ['mcp', '--root', process.cwd()], {timeout: 30000});
-  const complete = once(child, 'close');
-  let output = '', errors = '';
-  child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
-  child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
-  child.stdin.end(messages.map(m => JSON.stringify({jsonrpc: '2.0', ...m}) + '\n').join(''));
-  assert.equal((await complete)[0], 0, errors);
-  assert.ok(output.trim(), 'No reply from Hashstack MCP. Check the executable and stdio access. ' + errors);
-  const replies = output.trim().split('\n').map(line => JSON.parse(line));
-  assert.equal(replies.length, calls.length + 2);
-  const [hello, list, ...results] = replies.map((r, i) => {
-    assert.equal(r.id, i);
-    assert.ok(!r.error && !r.result.isError, JSON.stringify(r));
-    return r.result;
-  });
-  assert.equal(hello.serverInfo.name, 'hashstack');
-  assert.deepEqual(list.tools.map(t => t.name).sort(), ['memory_get', 'memory_neighbors', 'memory_search']);
-  assert.ok(list.tools.every(t => t.annotations.readOnlyHint));
-  const [hits, milestone, related, map, edges, philosophy, rule, log, byFile] =
-    results.map(r => JSON.parse(r.content[0].text));
+  const [hits, milestone, related, map, edges, philosophy, rule, log, byFile] = await queryGraph(calls);
   assert.ok(hits.some(hit => hit.id === area) && byFile.some(hit => hit.id === area));
   assert.equal(milestone.data.content, read(milestone.source));
   assert.equal(map.data.content, read(map.source));

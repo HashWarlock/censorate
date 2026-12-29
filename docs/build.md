@@ -228,7 +228,7 @@ The helper loads Npcap from the Windows system directory or the macOS system lib
 
 ## Catalog and packaging
 
-Use [code questions and change review](agent.md) to inspect the changelog and plan edits. Run `mise run catalog-test` after syncing Hashstack. Packet analysis has no Hashstack dependency.
+Use [code questions and change review](agent.md) to inspect the changelog and plan edits. Run `mise run catalog-test` after syncing Hashstack. Follow [design review](design-review.md) to check a proposal and compare the resulting diff with its target branch. Packet analysis has no Hashstack dependency.
 
 - `make dist-deb` creates `censorate_0.13.0_amd64.deb` using `dpkg-deb`. The Debian and ZIP payloads match. Neither grants privileges. Use `make native-rebuild` from a Git checkout to compare two clean builds of **HEAD** using the same pinned FTLC checkout, compiler, system libraries, packaging tools and checked-in viewer WASM. A cached cpp-httplib source archive is reused after checksum verification. The default packaging epoch is 1767225600 (UTC). Set `SOURCE_DATE_EPOCH` consistently for both builds if overriding it. This test does not establish reproducibility across toolchains.
 - `make dist-native` creates **Censorate-Linux-x86_64.zip** with only runtime assets, sample data, documentation and three executables. It does not set file capabilities. The [runtime guide](../native/README.md) covers installation.

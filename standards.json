@@ -6,7 +6,8 @@
     "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly. Keep TUI and MCP conclusions consistent and agent tools read-only.",
     "Keep passive senders, registered assets and verified sessions distinct. Stop recommendations when identity evidence is stale, lost or ambiguous.",
     "Keep vendor mappings declarative and enforcement inside the isolated lab. Bind approval to one session, record intent before a change, verify independently and require a safe rollback path.",
-    "Build, package and run the native product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device."
+    "Build, package and run the native product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device.",
+    "Review a proposal against the active design rules before implementation and check the resulting diff before merge. Cite affected pillars, decisions, risks and checks. Resolve conflicts and investigate unmapped paths."
   ],
   "apply": [
     "architecture",
@@ -55,10 +56,50 @@
       ]
     },
     "mcp-contract": {
-      "statement": "Expose a documented, read-only tool contract. Agent input cannot select a capture source.",
+      "statement": "Keep agent tools read-only. Only the operator may select a capture source at startup. Never return raw bytes, change access or dispatch commands from a tool.",
       "requires": [
         "mcps.exposes",
         "mcps.exposes.*.contract"
+      ]
+    },
+    "design-review": {
+      "statement": "Assess proposed effects and changed paths against the active graph. Report conflicts, assumptions, downstream impact and required tests. Never treat a review as authorization.",
+      "requires": [
+        "traits",
+        "documents.other",
+        "decisions.location",
+        "components.*.name"
+      ]
+    },
+    "capture-isolation": {
+      "statement": "Only the capture helper may open an operator-selected interface or load a capture library. Keep the decoder, host, compiler and agents unprivileged.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.networkDiagram"
+      ]
+    },
+    "trusted-identity": {
+      "statement": "Separate observations, registrations and verified sessions. Require a fresh, unambiguous binding and independent identity evidence before recommending access.",
+      "requires": [
+        "dataObjects.*.classification",
+        "documents.sad"
+      ]
+    },
+    "reversible-control": {
+      "statement": "Use declarative vendor profiles and isolated lab enforcement. Require session-bound approval, durable intent, independent readback, service verification and a viable rollback before restoring access.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "dataObjects.*.retention"
+      ]
+    },
+    "native-runtime": {
+      "statement": "Keep native build, distribution, launch and packet MCP free of Python and Wireshark. Isolate test harness dependencies.",
+      "requires": [
+        "technology.*.pinFile",
+        "technology.*.pinHash",
+        "documents.tad"
       ]
     }
   },
@@ -67,6 +108,16 @@
       "description": "Serve the local packet graph over stdio.",
       "rules": [
         "mcp-contract"
+      ]
+    },
+    "design-review": {
+      "description": "Review proposals and changes against Censorate design decisions before implementation and merge.",
+      "rules": [
+        "design-review",
+        "capture-isolation",
+        "trusted-identity",
+        "reversible-control",
+        "native-runtime"
       ]
     }
   }

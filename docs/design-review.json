@@ -1,0 +1,79 @@
+{
+  "schema": "censorate.design-review.v1",
+  "trait": "[[trait:design-review]]",
+  "rule": "[[rule:design-review]]",
+  "principles": "[[philosophy:design]]",
+  "decision": "[[adr:0024-design-review]]",
+  "effects": {
+    "mcp-write": {
+      "rule": "[[rule:mcp-contract]]",
+      "area": "[[document:docs/areas/packet-graph.md]]",
+      "also": ["[[document:docs/areas/controllers.md]]"],
+      "decision": "[[adr:0022-segmentation-review]]",
+      "action": "Return verified evidence to the operator. Keep network and policy writes outside agent tools."
+    },
+    "mcp-source": {
+      "rule": "[[rule:mcp-contract]]",
+      "area": "[[document:docs/areas/packet-graph.md]]",
+      "also": ["[[document:docs/areas/capture.md]]"],
+      "decision": "[[adr:0003-native-host]]",
+      "action": "Select a fixed source at startup. Accept only bounded lookups within that session."
+    },
+    "raw-export": {
+      "rule": "[[rule:evidence]]",
+      "area": "[[document:docs/areas/packet-graph.md]]",
+      "decision": "[[ddr:0007-snapshot-disclosure]]",
+      "action": "Return citations and decoded metadata. Keep packet bytes local to the operator."
+    },
+    "capture-outside-helper": {
+      "rule": "[[rule:capture-isolation]]",
+      "area": "[[document:docs/areas/capture.md]]",
+      "decision": "[[adr:0003-native-host]]",
+      "action": "Keep libpcap, Npcap and device privileges in censorate-capture. Pass records to the unprivileged decoder."
+    },
+    "passive-trust": {
+      "rule": "[[rule:trusted-identity]]",
+      "area": "[[document:docs/areas/identity.md]]",
+      "also": ["[[document:docs/areas/inventory.md]]"],
+      "decision": "[[adr:0015-signed-sessions]]",
+      "action": "Treat MAC or IP observations as candidates. Require independent enrolment and a fresh verified session."
+    },
+    "site-enforcement": {
+      "rule": "[[rule:reversible-control]]",
+      "area": "[[document:docs/areas/controllers.md]]",
+      "decision": "[[adr:0018-controller-profiles]]",
+      "action": "Keep site actions disabled. Validate the proposed operation on the isolated switch and review the pilot gates."
+    },
+    "executable-profile": {
+      "rule": "[[rule:reversible-control]]",
+      "area": "[[document:docs/areas/controllers.md]]",
+      "decision": "[[adr:0018-controller-profiles]]",
+      "action": "Use the typed role mapping. Keep commands, credentials and transports out of profiles."
+    },
+    "unsafe-restore": {
+      "rule": "[[rule:reversible-control]]",
+      "area": "[[document:docs/areas/recovery.md]]",
+      "decision": "[[adr:0020-recovery-journal]]",
+      "action": "Require fresh approval, verified binding, durable intent, independent readback and a distinct rollback role. Never replay a write after restart."
+    },
+    "unverified-receipt": {
+      "rule": "[[rule:reversible-control]]",
+      "area": "[[document:docs/areas/segmentation.md]]",
+      "also": ["[[document:docs/areas/recovery.md]]"],
+      "decision": "[[adr:0021-application-evidence]]",
+      "action": "Keep the session restricted until a timely repair and independent receipt check are verified."
+    },
+    "runtime-dependency": {
+      "rule": "[[rule:native-runtime]]",
+      "area": "[[document:docs/areas/build.md]]",
+      "decision": "[[adr:0021-application-evidence]]",
+      "action": "Keep Python and Wireshark dependencies confined to development checks and isolated lab tooling."
+    },
+    "private-evidence": {
+      "rule": "[[rule:evidence]]",
+      "area": "[[document:docs/areas/snapshots.md]]",
+      "decision": "[[ddr:0007-snapshot-disclosure]]",
+      "action": "Keep private traces, credentials and recordings outside Git and the development index. Use reviewed synthetic fixtures."
+    }
+  }
+}

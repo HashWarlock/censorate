@@ -44,3 +44,7 @@ run = "make catalog-test"
 [tasks.ask]
 description = "Look up a design question, source path or --changed in the checkout"
 run = "node tools/ask.mjs"
+
+[tasks.review]
+description = "Assess a design proposal or --changed against Censorate rules"
+run = "node tools/review.mjs"

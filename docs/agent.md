@@ -2,6 +2,10 @@
 
 Use this guide before editing. Identify the product pillar, read the constraint, then check the implementation and its callers. Answer with the **proposed change**, **paths and symbols**, **behavior to preserve**, **decision and milestone**, and **tests and remaining uncertainty**. Separate recommendations from checks actually run.
 
+## Review a proposal
+
+Run `node tools/review.mjs "Add a vendor profile"` before editing. Follow the [design review guide](design-review.md) to check the actual changed paths and verify rule links with Hashstack before merge. Query `trait:design-review` for activated rules and `adr:0024-design-review` for the rationale.
+
 ## Ask in a checkout
 
 Use the pinned Node 24.22.3 from the project root. No package install, network, model, Hashstack index or capture is needed.
@@ -87,4 +91,4 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 
 The [design decision](decisions/ADR-0023-code-memory.md) explains the limits of this catalog. The agent server does not crawl source files or accept live packet inputs.
 
-[[philosophy:design]] [[rule:traceability]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]
+[[philosophy:design]] [[rule:traceability]] [[trait:design-review]] [[rule:design-review]] [[document:docs/design-review.md]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]
