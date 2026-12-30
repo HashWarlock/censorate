@@ -216,22 +216,41 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-ftlc.jsonl
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
-# Optional exporter and isolated Linux guest. Neither is linked into the host.
+# Optional exporters and isolated Linux guests. Link exactly one engine into
+# each producer. The packet reviewer has no dependency on either scanner.
 PROVIDER_ROOT ?= $(CURDIR)/build/provider/root
 CLAM_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/clamav.h),$(PROVIDER_ROOT)/usr,/usr)
-CLAM_LIB = $(CLAM_PREFIX)/lib/x86_64-linux-gnu
-CLAM_FLAGS = -I$(CLAM_PREFIX)/include -L$(CLAM_LIB) -Wl,-rpath-link,$(CLAM_LIB)
-CLAM_SOURCES = providers/clamav/collector.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
-.PHONY: clamav-provider managed-lab managed-deps
+YARA_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/yara.h),$(PROVIDER_ROOT)/usr,/usr)
+PROVIDER_SOURCES = providers/collector.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
+PROVIDERS = clamav yara
+EXPORTERS = $(addprefix build/censorate-,$(PROVIDERS))
+AGENTS = $(addprefix build/managed-agent-,$(PROVIDERS))
+SCANNER_TESTS = $(addprefix build/scanner-test-,$(PROVIDERS))
+build/censorate-clamav build/managed-agent-clamav build/scanner-test-clamav: private PREFIX = $(CLAM_PREFIX)
+build/censorate-yara build/managed-agent-yara build/scanner-test-yara: private PREFIX = $(YARA_PREFIX)
+SCANNER_LIB = $(PREFIX)/lib/x86_64-linux-gnu
+SCANNER_FLAGS = -Iproviders/$* -I$(PREFIX)/include -L$(SCANNER_LIB) -Wl,-rpath-link,$(SCANNER_LIB)
+.PHONY: clamav-provider yara-provider provider-test managed-lab managed-yara-lab managed-compare managed-deps
 clamav-provider: build/censorate-clamav
-build/censorate-clamav: providers/clamav/main.cpp $(CLAM_SOURCES) | build
-	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(CLAM_FLAGS) $< -lclamav -lcrypto -o $@
-build/managed-agent: lab/managed/agent.cpp $(CLAM_SOURCES) $(SERVICE_HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(CLAM_FLAGS) $< -lclamav -lcrypto -o $@
+yara-provider: build/censorate-yara
+$(EXPORTERS): build/censorate-%: providers/main.cpp providers/%/scanner.hpp $(PROVIDER_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(SCANNER_FLAGS) $< -l$* -lcrypto -o $@
+$(AGENTS): build/managed-agent-%: lab/managed/agent.cpp providers/%/scanner.hpp $(PROVIDER_SOURCES) $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(SCANNER_FLAGS) $< -l$* -lcrypto -o $@
+$(SCANNER_TESTS): build/scanner-test-%: tests/scanner.cpp providers/%/scanner.hpp $(PROVIDER_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(SCANNER_FLAGS) $< -l$* -lcrypto -o $@
+provider-test: $(SCANNER_TESTS)
+	LD_LIBRARY_PATH="$(PROVIDER_ROOT)/usr/lib/x86_64-linux-gnu$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" node tests/providers.mjs
 build/managed-client: lab/managed/client.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -s $< -o $@
 managed-deps:
 	sh lab/controller-deps.sh managed
-managed-lab: build/managed-agent build/managed-client clamav-provider build/services build/lab-adapter native
+managed-lab: private SELECTION = clamav
+managed-yara-lab: private SELECTION = yara
+managed-compare: private SELECTION = compare
+managed-lab: build/managed-agent-clamav clamav-provider
+managed-yara-lab: build/managed-agent-yara yara-provider
+managed-compare: $(AGENTS) $(EXPORTERS)
+managed-lab managed-yara-lab managed-compare: build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
-	sh lab/controller.sh managed
+	sh lab/controller.sh managed $(SELECTION)

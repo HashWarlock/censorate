@@ -9,7 +9,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {sha,save} from '../approval_sources.mjs';
 
-export async function boot(file,hold=false) {
+export async function boot(file,provider,policy,hold=false) {
   const {privateKey,publicKey}=generateKeyPairSync('ed25519');
   const issuer=publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex');
   const trust={schema:'censorate.endpoint-trust.v1',issuer,site:'Lab',source:'Managed Linux',
@@ -25,9 +25,10 @@ export async function boot(file,hold=false) {
     writeFileSync(p('key.pem'),privateKey.export({format:'pem',type:'pkcs8'}),{mode:0o600});
     save(p('trust.json'),trust);
     save(file('trust.json'),trust);
-    execFileSync('sh',['lab/managed/image.sh',root,hold?'hold':'repair'],{timeout:20000});
+    execFileSync('sh',['lab/managed/image.sh',root,hold?'hold':'repair',provider,policy],{timeout:20000});
     const hash=name=>sha(readFileSync(p('ram/'+name)));
-    const images={clean:hash('app/replacement'),marked:hash('app/QueueHelper'),policy:hash('policy.ndb')};
+    const images={clean:hash('app/replacement'),marked:hash('app/QueueHelper'),policy:hash('policy.'+policy.split('.').at(-1))};
+    assert.equal(images.policy,sha(readFileSync(join('lab/managed',policy))));
     assert.notEqual(images.clean,images.marked);
     save(file('images.json'),images);
     rmSync(p('key.pem'));rmSync(p('ram'),{recursive:true});

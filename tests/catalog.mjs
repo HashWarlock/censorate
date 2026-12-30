@@ -58,7 +58,7 @@ test('review links resolve in the checkout and cover the native sources', () => 
       assert.ok(!path.startsWith('../') && statSync(path, {throwIfNoEntry: false})?.isFile(), doc + ' -> ' + path);
     }
   }
-  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers/clamav'].flatMap(dir =>
+  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers', 'providers/clamav', 'providers/yara'].flatMap(dir =>
     readdirSync(dir).filter(f => /\.(cpp|hpp|inc|js|html|css)$/.test(f)).map(f => dir + '/' + f));
   assert.deepEqual(impact(entries, sources).unmapped, []);
 });
@@ -70,6 +70,7 @@ test('questions point to the relevant history, source, constraint and checks', (
     ['Where would I add a new vendor profile?', 'controllers'],
     ['How do we verify signed sessions?', 'identity'],
     ['Where do we verify ClamAV signed endpoint reports?', 'identity'],
+    ['Where does YARA sign endpoint reports?', 'identity'],
     ['Where does endpoint telemetry match a socket?', 'identity'],
     ['Where do we validate signed switch readback?', 'identity'],
     ['What happens if the recovery worker crashes?', 'recovery'],

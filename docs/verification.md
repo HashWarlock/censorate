@@ -4,11 +4,18 @@ The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) 
 
 ## Managed Linux endpoint
 
-The [managed endpoint lab](managed-endpoint.md) booted three isolated x86-64 Linux 6.12.117 guests under QEMU TCG and ran ClamAV 1.4.6 on real running executables with a harmless local test rule. The recorded run verified eight signed reports, three change dispatches and 30 journaled service checks through FreeRADIUS 3.2.7, the test NAS and private Open vSwitch 3.5.0. A wrong key, altered bytes, wrong asset, wrong site and unsigned substitution each failed verification.
+The [managed endpoint lab](managed-endpoint.md) ran `make managed-compare` on six isolated x86-64 Linux 6.12.117 guests under QEMU TCG. Each engine scanned a real running executable using a different harmless test rule. Both saw the same marked and replacement image digests. The test used FreeRADIUS 3.2.7, the test NAS and private Open vSwitch 3.5.0.
 
-In the restored run, PR-01's first marked connection matched frame 15. Finance was already denied. Quarantine blocked print too and allowed repair. The replacement had the expected digest and no rule match at frame 53. The adapter verified the receipt separately, restored Print only and confirmed a new print job. Finance stayed denied to PR-01 while the independent control still reached it. In a second guest a successful repair response left the marked image in place, so the supervisor withheld restoration. A third guest supplied a valid signature for an earlier proposal. The supervisor sent no change.
+| Scanner | Guests | Verified reports | Quarantines | Restores | Journaled service checks | Largest packet-to-socket difference |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ClamAV 1.4.6 | 3 | 8 | 2 | 1 | 30 | 62.148 ms |
+| YARA 4.5.2 | 3 | 8 | 2 | 1 | 30 | 73.300 ms |
 
-Frame numbers belong to this run. Clock synchronization, keys, rule, approval and session facts are lab controlled. These results establish functional behavior on a virtual endpoint. Physical port binding, endpoint fleet management and detection rates on real threats remain untested.
+Each initial report failed verification under the other guest's public key in MCP and the TUI. Each correct pin verified, and the viewers agreed on all 16 packet links. The previous Linux MCP package from `b0c961a` also replayed all 16 reports, including the eight from YARA. The supervisor rejected wrong policy digests. Each suite also checked altered bytes, wrong keys, incorrect asset and site, unsigned substitution and ten changes to journals or captures. The largest time differences were within the 250 ms matching window. These are individual observations under controlled guest clocks, with no claim about relative scanner speed.
+
+For both engines in the restored case, PR-01's first marked connection matched frame 15. Finance was already denied. Quarantine blocked print too and allowed repair. The replacement had the expected digest and no rule match at frame 53. The adapter verified the receipt separately, restored Print only and confirmed a new print job. Finance stayed denied to PR-01 while the independent control still reached it. In a second guest a successful repair response left the marked image in place, so the supervisor withheld restoration. A third guest supplied a valid signature for an earlier proposal. The supervisor sent no change.
+
+Frame numbers belong to this run. Clock synchronization, keys, rules, approval and session facts are lab controlled. These results establish functional behavior on a virtual endpoint. Physical port binding, endpoint fleet management and detection rates on real threats remain untested.
 
 ## What the run demonstrates
 

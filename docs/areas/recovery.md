@@ -6,7 +6,7 @@ Follow `Transaction` and `replay` in [controller/recovery.hpp](../../controller/
 
 For [supervised approvals](../approvals.md), trace `Workflow::proposal` and `apply` in [controller/approval.hpp](../../controller/approval.hpp), `Sources::read`, `Adapter::handle` and `recheck` in [lab/adapter.cpp](../../lab/adapter.cpp) and the shared atomic commits in [lab/journal.hpp](../../lab/journal.hpp). [lab/approval.mjs](../../lab/approval.mjs) owns the prompts and fault schedule. [lab/approval_sources.mjs](../../lab/approval_sources.mjs) signs synthetic evidence. The [private bridge](../../lab/approval_fixture.py) and [RADIUS fixture](../../lab/radius_fixture.py) handle the fixed transport.
 
-The [endpoint fixture](../../lab/endpoint.mjs) correlates the client socket with a packet before selected decisions. The [socket source](../../lab/ethernet.hpp) records the local port before relay. The competing-claim scenario stops without signing or dispatching.
+The [endpoint fixture](../../lab/endpoint.mjs) correlates the client socket with a packet before selected decisions. The [socket source](../../lab/ethernet.hpp) records the local port before relay. The competing-claim scenario stops without signing or dispatching. For signed scanner evidence, inspect `bound` and `gate` in the [managed supervisor](../../lab/managed/run.mjs). Both producers use one policy digest check, a fresh challenge and a separate approval per change.
 
 ## Preserve
 
@@ -22,4 +22,4 @@ Run `make approval-test` with [tests/approval.mjs](../../tests/approval.mjs) and
 
 ## Graph
 
-[[philosophy:design]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[component:Lab adapter]] [[data:Supervised journal]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[rule:trusted-identity]] [[rule:mcp-contract]] [[rule:reversible-control]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]
+[[philosophy:design]] [[adr:0030-scanner-parity]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[component:Lab adapter]] [[data:Supervised journal]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[rule:trusted-identity]] [[rule:mcp-contract]] [[rule:reversible-control]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]

@@ -2,13 +2,12 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve,join} from 'node:path';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
-const root=resolve(process.argv[2]),read=name=>readFileSync(join(root,name));
-const results=JSON.parse(read('validation.json'));
-assert.equal(results.schema,'censorate.managed-lab.v1');
-assert.deepEqual(results.results.map(r=>[r.name,r.checks.length]),[['restored',4],['unrepaired',3],['replayed',1]]);
+const root=resolve(process.argv[2]);
+const profiles=JSON.parse(readFileSync('lab/managed/providers.v1.json'));
+const ids=existsSync(join(root,'comparison.json'))?Object.keys(profiles):[''];
 const require=createRequire(import.meta.url);
 let chromium;
 try{({chromium}=require('playwright'))}
@@ -18,7 +17,12 @@ catch(error){
   ({chromium}=require(resolve(lib,py,'site-packages/playwright/driver/package')));
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
-try{
+async function replay(id) {
+  const read=name=>readFileSync(join(root,id,name));
+  const results=JSON.parse(read('validation.json'));
+  assert.equal(results.schema,'censorate.managed-lab.v1');
+  if(id)assert.equal(results.provider,id);
+  assert.deepEqual(results.results.map(r=>[r.name,r.checks.length]),[['restored',4],['unrepaired',3],['replayed',1]]);
   const body=readFileSync('Censorate.html'),registry=readFileSync('sample/printer.nac.json');
   for(const {name,checks} of results.results)for(const {stage,frame,reportSha256,engine,rule,reason} of checks){
     assert(['initial','contained','recheck','restored'].includes(stage));
@@ -40,17 +44,28 @@ try{
     await page.click('#devices');
     await page.waitForFunction(()=>!nacState.busy);
     await load('#nacImportFile','printer.nac.json',registry);
+    if(id && stage==='initial'){
+      const other=ids.find(value=>value!==id);
+      await load('#endpointTrustFile','trust.json',readFileSync(join(root,other,name,'trust.json')));
+      await load('#endpointFile',stage+'.signed',signed);
+      assert.match(await page.innerText('#nacNotice'),/Invalid endpoint signature/);
+      assert.equal(await page.locator('#endpointReview').count(),0);
+      await page.click('#endpointTrust');
+      await page.waitForFunction(()=>!nacState.busy);
+      console.log('PASS rejected cross-provider pin',id,name);
+    }
     await load('#endpointTrustFile','trust.json',read(join(name,'trust.json')));
     await load('#endpointFile',stage+'.signed',signed);
     const detail=await page.innerText('#nacDetail');
     assert.match(detail,/Signature verified/,await page.innerText('#nacNotice'));
     assert(detail.includes(engine) && detail.includes(rule),detail);
     assert.match(detail,reason==='review_quarantine'?/Review quarantine/:/Reported benign/);
-    if(process.env.MANAGED_SCREENSHOTS)await page.screenshot({path:join(process.env.MANAGED_SCREENSHOTS,name+'-'+stage+'.png')});
+    if(process.env.MANAGED_SCREENSHOTS)await page.screenshot({path:join(process.env.MANAGED_SCREENSHOTS,[id,name,stage].filter(Boolean).join('-')+'.png')});
     await page.click('[data-syn="'+frame+'"]');
     assert.equal(await page.evaluate(()=>current.id),frame);
     assert.deepEqual(errors,[]);
     console.log('PASS',name,stage,engine,reason,'#'+frame);
     await page.close();
   }
-}finally{await browser.close()}
+}
+try{for(const id of ids)await replay(id)}finally{await browser.close()}

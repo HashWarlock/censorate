@@ -1,0 +1,4 @@
+{
+  "clamav": {"engine":"ClamAV","policy":"marker.ndb","rule":"Censorate.Lab.Marker.UNOFFICIAL"},
+  "yara": {"engine":"YARA","policy":"marker.yar","rule":"Censorate_Lab_Marker"}
+}

@@ -27,8 +27,8 @@ export function proposalSignals(proposal) {
 }
 
 const privatePath = /(?:^|\/)(?:\.env(?:\.|$)|\.hashstack\/)|\.(?:pcap(?:ng)?|cap|pem|key|p12|pfx|radius|censorate\.json|nac\.json|recovery\.json)$/i;
-const nativeSource = /^(?:(?:native|controller|plugin)\/[\w./-]+\.(?:cpp|h|hpp|inc|sh|py)|censorate\.hpp|analyzer\.cpp|Start\.cmd|Makefile|censorate(?:_mcp)?\.py)$/;
-const nativeRecipe = /^(?:native|wasm|viewer|compiler|dist-(?:deb|native|windows|macos)|cross-(?:windows|macos)|build\/[\w./-]+):/;
+const nativeSource = /^(?:(?:native|controller|plugin|providers)\/[\w./-]+\.(?:cpp|h|hpp|inc|sh|py)|censorate\.hpp|analyzer\.cpp|Start\.cmd|Makefile|censorate(?:_mcp)?\.py)$/;
+const nativeRecipe = /^(?:native|wasm|viewer|compiler|\$\(EXPORTERS\)|[\w-]+-provider|dist-(?:deb|native|windows|macos)|cross-(?:windows|macos)|build\/[\w./-]+):/;
 const helper = new Set(['native/capture.cpp', 'native/pcap_api.hpp']);
 
 export function inspect(path, text) {

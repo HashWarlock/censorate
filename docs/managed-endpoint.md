@@ -1,6 +1,6 @@
 # Verify an endpoint report against a packet
 
-Censorate's first optional provider uses **ClamAV** on Linux. It scans the executable associated with a selected TCP socket. The [packet matcher](endpoint.md) and the access policy use the same provider-neutral fields for every producer. The endpoint never receives a controller credential.
+Two optional Linux providers use **ClamAV** and **YARA**. Each scans the executable associated with a selected TCP socket and signs its own observation. Only the chosen scanner is linked into a producer. The [packet matcher](endpoint.md) and the access policy use the same provider-neutral fields for every producer. The endpoint never receives a controller credential.
 
 ## Reproduce the cloud lab
 
@@ -9,11 +9,14 @@ Use the [Debian 13 x86-64 build setup](build.md) and [private switch prerequisit
 ```sh
 sh lab/controller-deps.sh
 make managed-deps
-make managed-lab
+make provider-test
+make managed-compare
 make viewer
-# Use the directory printed by managed-lab, with Chromium and Playwright available.
-node tests/managed.mjs build/approval-lab/managed-XXXXXX
+# Substitute the comparison directory printed by managed-compare.
+node tests/managed.mjs build/approval-lab/compare-XXXXXX
 ```
+
+For a single engine run `make managed-lab` (ClamAV) or `make managed-yara-lab` (YARA). Both write the original three-case layout, accepted by `node tests/managed.mjs build/approval-lab/managed-XXXXXX`. The comparison runs six guests sequentially. Its two subdirectories, `clamav/` and `yara/`, contain independent runs. The TUI checks need Chromium and Playwright.
 
 The dependency tasks verify Debian package hashes and unpack into the checkout. No host interface, hardware accelerator or site controller is required. The run creates a fresh Linux guest per case. The lab provisions an Ed25519 key and enrollment, controls the guest clock and launches a harmless marked copy of QueueHelper. A separate virtual console carries management messages. The guest network port connects only to the private switch fixture. The service and control peers use lwIP.
 
@@ -27,7 +30,9 @@ The [supervisor](../lab/managed/run.mjs) requires a new proposal ID, expected se
 
 ## Review a run
 
-Start with `validation.json` in the output directory. Each case contains public `trust.json`, the enrolled image and policy digests in `images.json`, and one set of files per observation. Use the same case and stage for both inputs. Captures grow as the exercise progresses.
+For a comparison, open `comparison.json` first. It records each engine and policy digest, the largest observed packet-to-socket time difference, exchanged-pin rejections and the common outcomes. The [comparison](../lab/managed/compare.mjs) requires the same image digests, verdicts, recommendation reasons, decisions, changes, service outcomes and final roles. It fails on a shared key, repeated boot ID or identical scanner policy. Each observation has to cite one packet in its own capture. Ephemeral ports, clocks, IDs and packet numbers can differ.
+
+Select a provider directory and open its `validation.json`. Each case contains public `trust.json`, the enrolled image and policy digests in `images.json`, and one set of files per observation. Use the same case and stage for both inputs. Captures grow as the exercise progresses.
 
 1. Open `Censorate.html` in a fresh browser tab with local WebCrypto Ed25519 support. Load `restored/initial.pcap` and use **Devices → Import registry** with [printer.nac.json](../sample/printer.nac.json) in **Tab only** mode.
 2. Choose **Pin source** with `restored/trust.json`, then **Endpoint telemetry** with `restored/initial.signed`. Inspect the engine, rule, process and packet link. A pin applies to one capture. **Clear pin** allows unverified imports again.
@@ -51,19 +56,32 @@ The capture and report are frozen at startup. For live monitoring replace `--pca
 
 A new producer implements this contract outside the packet engine. No vendor label, signature name or executable path selects an enforcement action.
 
-## Run the optional ClamAV exporter
+## Run an optional scanner exporter
 
-Build with `make clamav-provider` on Linux x86-64 using libclamav development headers and OpenSSL, or the pinned `managed-deps` tree. When using the private tree, set `LD_LIBRARY_PATH` for the exporter to `$PWD/build/provider/root/usr/lib/x86_64-linux-gnu`. The standard reviewer package contains no scanner or signing key.
+Build on Linux x86-64 with OpenSSL and the corresponding development headers, or use the pinned `managed-deps` tree.
+
+| Engine | Build | Exporter | Trusted text policy |
+| --- | --- | --- | --- |
+| ClamAV | `make clamav-provider` | `build/censorate-clamav` | One local `.ndb` file |
+| YARA | `make yara-provider` | `build/censorate-yara` | One local `.yar` or `.yara` file |
+
+Set `EXPORTER` to one of these paths. When using the private tree, set `LD_LIBRARY_PATH` for the exporter to `$PWD/build/provider/root/usr/lib/x86_64-linux-gnu`. The standard reviewer package contains no scanner or signing key.
 
 Use an ordinary account with existing access to the target's procfs entries. Keep the private PEM file owner-only (0600), unencrypted, outside this checkout. Check its public pin locally with `build/censorate-export pin "$KEY"`. Protect the enrollment, policy and output directory. A trusted local observer must supply the PID and socket descriptor, a strictly increasing sequence and a fresh challenge from the supervisor. For a single observation, with those variables set and `OUT` in a private directory, run the following.
 
 ```sh
 umask 077
 tmp=$(mktemp "$OUT.XXXXXX") || exit 1
-build/censorate-clamav "$KEY" "$TRUST" "$POLICY" "$NIC" "$PID" "$FD" "$SEQUENCE" "$CHALLENGE" >"$tmp" &&
+if "$EXPORTER" "$KEY" "$TRUST" "$POLICY" "$NIC" "$PID" "$FD" "$SEQUENCE" "$CHALLENGE" >"$tmp"; then
   mv "$tmp" "$OUT"
+else
+  rm -f -- "$tmp"
+  exit 1
+fi
 ```
 
-The [collector](../providers/clamav/collector.hpp) checks the socket inode in the process's network namespace, local address and enrolled interface, boot and process lifetime, executable inode and label across the scan. It supports one untagged outbound IPv4 TCP socket that remains in SYN_SENT throughout collection. Brief connections, established flows, VLAN tagging, forwarding, shared descriptors and NAT need separate evidence. A descriptor shows association with the process. Other processes may share it. Failure to publish is inconclusive. Expire old reports.
+The [collector](../providers/collector.hpp) checks the socket inode in the process's network namespace, local address and enrolled interface, boot and process lifetime, executable inode and label across the scan. It supports one untagged outbound IPv4 TCP socket that remains in SYN_SENT throughout collection. Brief connections, established flows, VLAN tagging, forwarding, shared descriptors and NAT need separate evidence. A descriptor shows association with the process. Other processes may share it. Failure to publish is inconclusive. Expire old reports.
 
-The scanner accepts one trusted local `.ndb` policy up to 256 KiB and a running executable up to 16 MiB. A match maps to `malicious`, a successful scan without a match maps to `benign` for this policy only. The cloud fixture uses one harmless marker. The adapter does not monitor a fleet continuously, inspect runtime memory or download signatures. Keep signing keys isolated from monitored applications in any pilot. Plan key rotation, revocation, clock monitoring and durable anti-replay state before any site trial.
+Both providers limit the trusted policy to 256 KiB and the running executable to 16 MiB. A match maps to `malicious` and a successful scan without a match maps to `benign` for this policy only. Use rules where any match warrants review. The [ClamAV adapter](../providers/clamav/scanner.hpp) checks the policy digest across loading. The [YARA adapter](../providers/yara/scanner.hpp) compiles the exact hashed source in memory. It supports 1–256 public rules with identifiers up to 48 characters. Includes, imported modules, embedded NULs and private or global rules are unsupported. The two-second scan timeout, incomplete evaluation or scanner error prevents publication. The v1 label is the lexically first matching YARA identifier. YARA reports its build header version. Use matching library and header packages.
+
+The [lab profiles](../lab/managed/providers.v1.json) describe expected output for [ClamAV](../lab/managed/marker.ndb) and [YARA](../lab/managed/marker.yar). YARA requires the ELF header as well as the harmless marker. Both use the same Linux process observer. The tests establish scanner interchangeability for these cases. They do not test a remote EDR feed, continuous fleet coverage, runtime memory or signature updates. Keep signing keys isolated from monitored applications in any pilot. Plan key rotation, revocation, clock monitoring and durable anti-replay state before any site trial.

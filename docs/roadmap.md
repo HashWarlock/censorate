@@ -10,7 +10,7 @@
 
 ## Endpoint correlation in development
 
-[Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. The [managed Linux lab](managed-endpoint.md) now uses a pinned ClamAV source and validates supervised isolation, failed repair and rollback. Next, test a second provider against the same contract, measure missed connections and clock skew, and exercise key revocation and reauthentication before a physical trial.
+[Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. The [managed Linux lab](managed-endpoint.md) compares ClamAV and YARA through one signed contract, including supervised isolation, failed repair, replay and verified rollback. Both use the Linux socket collector. Next, test an independent event source with its own process and socket records, measure missed connections and clock skew, and exercise key revocation and reauthentication before a physical trial.
 
 ## Delivery plan
 

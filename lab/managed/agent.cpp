@@ -1,6 +1,6 @@
 // Guest management process. The harness provisions the policy and an
 // independently pinned key before boot. No network listener or command shell.
-#include "../../providers/clamav/collector.hpp"
+#include "../../providers/collector.hpp"
 #include "../../controller/services.hpp"
 #include <iostream>
 #include <grp.h>
@@ -8,16 +8,16 @@
 #include <sys/utsname.h>
 
 int main() {
-    using namespace clam_source;
+    using namespace provider;
     using namespace services;
     try {
         rlimit noCore{};
         require(!setrlimit(RLIMIT_CORE,&noCore));
-        Collector collector("/key.pem","/trust.json","/policy.ndb","eth0");
+        Collector collector("/key.pem","/trust.json",string("/policy.")+Scanner::extension,"eth0");
         require(!unlink("/key.pem"));
         utsname kernel{};
         require(!uname(&kernel));
-        std::cout<<Json{{"linux",kernel.release},{"scanner",cl_retver()},{"boot",line("/proc/sys/kernel/random/boot_id")}}.dump()<<std::endl;
+        std::cout<<Json{{"linux",kernel.release},{"scanner",Scanner::version()},{"boot",line("/proc/sys/kernel/random/boot_id")}}.dump()<<std::endl;
         unsigned seq=0;
         for(string input;std::getline(std::cin,input);) {
             require(input.size()<=512);

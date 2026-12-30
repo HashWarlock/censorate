@@ -5,11 +5,11 @@
 #include <sys/resource.h>
 
 int main(int argc,char** argv) {
-    using namespace clam_source;
+    using namespace provider;
     try {
         const rlimit limit{};
         require(!setrlimit(RLIMIT_CORE,&limit) && getuid()!=0 && getuid()==geteuid() && getgid()==getegid());
-        require(argc==9,"Usage: censorate-clamav KEY.pem TRUST.json POLICY.ndb NIC PID FD SEQUENCE CHALLENGE");
+        require(argc==9,"Usage: exporter KEY.pem TRUST.json POLICY NIC PID FD SEQUENCE CHALLENGE");
         auto number=[](std::string_view s){
             unsigned v=0;
             auto result=std::from_chars(s.data(),s.data()+s.size(),v);

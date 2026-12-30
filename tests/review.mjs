@@ -100,6 +100,9 @@ test('content checks detect changes to the MCP boundary, profiles and native dep
   assert.equal(inspect(target, JSON.stringify(inventory))[0].effect, 'unsafe-restore');
   assert.equal(inspect('censorate.hpp', '#include <pcap/pcap.h>')[0].effect, 'capture-outside-helper');
   assert.equal(inspect('native/package.sh', 'python3 build.py')[0].effect, 'runtime-dependency');
+  assert.equal(inspect('providers/yara/scanner.hpp', 'pcap_create("test");')[0].effect, 'capture-outside-helper');
+  assert.equal(inspect('providers/main.cpp', 'run("python3 export.py");')[0].effect, 'runtime-dependency');
+  assert.equal(inspect('Makefile', '$(EXPORTERS): build/censorate-%: providers/main.cpp\n\tpython3 build.py')[0].effect, 'runtime-dependency');
   assert.deepEqual(inspect('Makefile', read('Makefile')), []);
   assert.equal(inspect('Makefile', 'dist-native: native\n\t@python3 package.py')[0].effect, 'runtime-dependency');
   assert.deepEqual(inspect('Makefile', 'test: native\n\tpython3 lab/test.py'), []);

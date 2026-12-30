@@ -10,14 +10,16 @@ The [supervised lab](../approvals.md) pairs the [operator harness](../../lab/app
 
 The [managed endpoint exercise](../managed-endpoint.md) uses a [per-guest supervisor](../../lab/managed/run.mjs), [enrollment](../../lab/managed/guest.mjs), [pinned dependencies](../../lab/managed/debian.sha256), [RAM disk](../../lab/managed/image.sh) and [init script](../../lab/managed/init.sh). Trace the [management agent](../../lab/managed/agent.cpp), [service application](../../lab/managed/client.cpp), [virtual port](../../lab/managed/port.hpp), [packet review](../../lab/endpoint.mjs) and [approval report](../../lab/approval_report.mjs).
 
+For scanner comparison, the [test profiles](../../lab/managed/providers.v1.json) name each expected engine, policy and rule. Inspect the [ClamAV signature](../../lab/managed/marker.ndb), [YARA rule](../../lab/managed/marker.yar) and [outcome comparison](../../lab/managed/compare.mjs). Each guest receives a separate pin. Compare service results and approvals across runs while preserving each capture’s own packet numbers.
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
 
 ## Verify
 
-Run `make managed-lab` and [tests/managed.mjs](../../tests/managed.mjs) for fresh guest detection, failed repair, replay and packet links. Run `make test` for the public fixture. Follow the [demo check](../../live/README.md#verify-or-record) with [live/test.py](../../live/test.py) or the relevant private `make controller-lab`, `make recovery-lab` or `make segmentation-test` suite. Inspect independent endpoint outcomes and packet counts.
+Run `make managed-compare` for both providers, `make managed-lab` for ClamAV or `make managed-yara-lab` for YARA. Use [tests/managed.mjs](../../tests/managed.mjs) to replay the resulting captures in the TUI and check exchanged pins and packet links. Run `make test` for the public fixture. Follow the [demo check](../../live/README.md#verify-or-record) with [live/test.py](../../live/test.py) or the relevant private `make controller-lab`, `make recovery-lab` or `make segmentation-test` suite. Inspect independent endpoint outcomes and packet counts.
 
 ## Graph
 
-[[philosophy:design]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

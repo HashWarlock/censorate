@@ -12,7 +12,7 @@ Use `make endpoint-test` to check [endpoint correlation](endpoint.md) in the nat
 
 Use `make approval-test` for the separate native lab adapter and `make approval-demo` to approve one isolated change at a time. Run `make approval-check` to verify the full [approval and rollback lab](approvals.md), including offline packet links. The software switch uses the same dependencies as the service lab.
 
-Use `make managed-deps` and `make managed-lab` for the [managed Linux endpoint exercise](managed-endpoint.md). `make clamav-provider` builds the optional standalone Linux scanner adapter.
+Use `make managed-deps`, `make provider-test` and `make managed-compare` for the [managed Linux endpoint exercise](managed-endpoint.md). Build either standalone exporter with `make clamav-provider` or `make yara-provider`. The Debian 13 YARA runtime also needs libmagic1t64 and libjansson4. The lab loads the selected scanner only inside its guest.
 
 ## Switch to the native commands
 

@@ -1,5 +1,7 @@
 # Censorate Unreleased · Endpoint correlation and design review
 
+Compare ClamAV and YARA on the same running application and service policy. [Six cloud lab sessions](../verification.md#managed-linux-endpoint) verified 16 signed reports and 60 service checks. `make managed-compare` checks the three cases for both providers, rejects exchanged source pins and compares the resulting service access. The [scanner design](../decisions/ADR-0030-scanner-parity.md) keeps the v1 report, packet matcher and access policy unchanged.
+
 Authenticate [signed endpoint reports](../managed-endpoint.md) with an independently scoped key. The first provider scans a running Linux executable using ClamAV. In the [managed lab](../areas/lab.md), a verified repair allows a separate rollback approval. An unchanged image remains quarantined and replaying a genuine report against a different request produces no change. See [ADR 0029](../decisions/ADR-0029-managed-endpoint.md).
 
 Compare [endpoint security telemetry](../endpoint.md) with outbound TCP SYN evidence in the TUI and MCP. The [shared matcher](../decisions/ADR-0028-endpoint-correlation.md) reports conflicts and links unique results to packets. The private lab adds a competing socket claim and checks that the operator withholds quarantine.
@@ -14,4 +16,4 @@ See the [controller pilot](../pilot.md) for the read-only session comparison int
 
 [Design review guide](../design-review.md) · [ADR 0024](../decisions/ADR-0024-design-review.md)
 
-[[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[document:docs/areas/lab.md]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]
+[[adr:0030-scanner-parity]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[document:docs/areas/lab.md]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]

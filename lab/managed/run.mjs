@@ -1,8 +1,9 @@
 // One disposable guest per case. Only this lab supervisor can request an
 // operator signature. The reviewer cannot start a guest or dispatch a change.
-import {readFileSync,mkdirSync,mkdtempSync} from 'node:fs';
+import {readFileSync,mkdirSync,mkdtempSync,renameSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {compare} from './compare.mjs';
 import {boot} from './guest.mjs';
 import {sources,save,json,pipe,prior,restricted,sha,issuer} from '../approval_sources.mjs';
 import {correlate} from '../endpoint.mjs';
@@ -11,8 +12,10 @@ import {review} from '../approval_report.mjs';
 process.umask(0o077);
 const base=resolve('build/approval-lab');
 mkdirSync(base,{recursive:true});
-const run=mkdtempSync(join(base,'managed-'));
-console.log('Managed lab',run);
+const profiles=json('lab/managed/providers.v1.json');
+const selection=process.argv[2]??'clamav';
+assert(process.argv.length<=3 && (selection==='compare'||Object.hasOwn(profiles,selection)),
+       'Select a supported managed lab provider or compare.');
 const stages=['initial','contained','recheck','restored'];
 const rejectionTests=['wrong key','changed report','wrong asset','wrong site','unsigned downgrade'];
 function negativeChecks(file,trust,bytes) {
@@ -53,11 +56,12 @@ function gate(review,a,seq,images){
       review.reviewCount===0 && p.imageSha256===images.clean)return 'eligible';
   return 'repair_unverified';
 }
-async function exercise(name) {
+async function exercise(run,provider,name) {
+  const profile=profiles[provider];
   const dir=join(run,name);
   mkdirSync(dir);
   const {file,operator,publish,launch,pins}=sources(dir);
-  const vm=await boot(file,name==='unrepaired');
+  const vm=await boot(file,provider,profile.policy,name==='unrepaired');
   const {images,trust}=vm;
   const nas=pipe('python3',['lab/approval_fixture.py',dir,'restored',vm.root]);
   const sent=[],checks=[],decisions=[];
@@ -82,7 +86,7 @@ async function exercise(name) {
     const p=review.sourceReport,[item]=review.items;
     assert.equal(review.total,1);
     assert.equal(p.policySha256,images.policy);
-    assert.equal(p.engine,'ClamAV '+guest.scanner);
+    assert.equal(p.engine,profile.engine+' '+guest.scanner);
     assert.equal(item.process,'QueueHelper');
     assert.equal(item.frame,trials[1].syn);
     assert.equal(trials[1].counter.action,'drop');
@@ -92,7 +96,7 @@ async function exercise(name) {
     assert(!checks.some(c=>c.instance===item.instance));
     const marked=stage<2 || name==='unrepaired';
     assert.equal(p.imageSha256,marked?images.marked:images.clean);
-    assert.equal(p.rule,marked?'Censorate.Lab.Marker.UNOFFICIAL':'No match');
+    assert.equal(p.rule,marked?profile.rule:'No match');
     assert.equal(item.reason,marked?'review_quarantine':'reported_benign');
     assert.equal(review.reviewCount,marked?1:0);
     if(stage===0)negativeChecks(file,trust,bytes);
@@ -103,7 +107,7 @@ async function exercise(name) {
     save(file(stages[stage]+'.signed'),bytes);
     save(file(stages[stage]+'.json'),record);
     save(file(stages[stage]+'.pcap'),readFileSync(file('services.pcap')));
-    console.log(name,record.stage,record.role,record.rule,'frame',item.frame,item.deltaUs+' us');
+    console.log(provider,name,record.stage,record.role,record.rule,'frame',item.frame,item.deltaUs+' us');
     return {review,trials};
   }
   async function change(stage) {
@@ -115,6 +119,7 @@ async function exercise(name) {
     assert(bound(review,a,seq),'Unbound or stale source');
     assert(!bound(review,a,seq+1) && !bound(review,{...a,id:'0'.repeat(64)},seq));
     assert(!bound(review,a,seq,review.sourceReport.issuedUs+10000000));
+    assert.equal(gate(review,a,seq,{...images,policy:'0'.repeat(64)}),'policy_mismatch');
     if(name==='replayed') {
       // Offer the genuine signed packet evidence for a different request.
       const next=(await step({kind:'propose'})).proposal;
@@ -185,15 +190,30 @@ async function exercise(name) {
     checks[stage].services=proof.rows.map(({client,service,result,syn,reply})=>({client,service,result,syn,reply}));
   }
   save(file('outcome.json'),outcome);
-  console.log('PASS',name,sent.length,'dispatches',outcome.final.role);
+  console.log('PASS',provider,name,sent.length,'dispatches',outcome.final.role);
   return outcome;
 }
-const results=[];
-for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(name));
-const summary={schema:'censorate.managed-lab.v1',labOnly:true,syntheticPolicy:true,syntheticApprovals:true,
-  hardwareVerified:false,siteEnforcement:false,rejectionTests,results,
-  totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
-    changes:results.reduce((a,r)=>a+r.sent.length,0),
-    verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
-save(join(run,'validation.json'),summary);
-console.log('Verified',join(run,'validation.json'));
+async function suite(provider) {
+  const run=mkdtempSync(join(base,'managed-'));
+  console.log('Managed lab',provider,run);
+  const results=[];
+  for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(run,provider,name));
+  const summary={schema:'censorate.managed-lab.v1',provider,labOnly:true,syntheticPolicy:true,syntheticApprovals:true,
+    hardwareVerified:false,siteEnforcement:false,rejectionTests,results,
+    totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
+      changes:results.reduce((a,r)=>a+r.sent.length,0),
+      verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
+  assert.deepEqual(summary.totals,{sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
+  save(join(run,'validation.json'),summary);
+  return run;
+}
+if(selection==='compare'){
+  const root=mkdtempSync(join(base,'compare-'));
+  // Keep each active case directly under a private lab run, as required
+  // by the NAS fixture. Group completed runs only after guest shutdown.
+  for(const id of Object.keys(profiles))renameSync(await suite(id),join(root,id));
+  const result=compare(root,profiles);
+  save(join(root,'comparison.json'),result);
+  console.log('PASS provider parity',result.totals);
+  console.log('Verified',join(root,'comparison.json'));
+}else console.log('Verified',join(await suite(selection),'validation.json'));

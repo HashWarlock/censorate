@@ -58,7 +58,7 @@ The Linux UI can read and replace one explicit private file. The authenticated r
 
 ## Endpoint reports
 
-The [endpoint matcher](decisions/ADR-0028-endpoint-correlation.md) joins one process instance and socket to a retained outbound SYN. For [signed reports](decisions/ADR-0029-managed-endpoint.md), the Linux host verifies the exact bytes with OpenSSL and the TUI uses WebCrypto. Both run `native/endpoint_source.hpp` to check scope and time. A verified source cannot confer a login. The optional Linux ClamAV exporter and the private guest agent share a collector outside the reviewer.
+The [endpoint matcher](decisions/ADR-0028-endpoint-correlation.md) joins one process instance and socket to a retained outbound SYN. For [signed reports](decisions/ADR-0029-managed-endpoint.md), the Linux host verifies the exact bytes with OpenSSL and the TUI uses WebCrypto. Both run `native/endpoint_source.hpp` to check scope and time. A verified source cannot confer a login. The [Linux collector](../providers/collector.hpp) hashes the same executable bytes passed to either ClamAV or YARA. The [provider design](decisions/ADR-0030-scanner-parity.md) links one scanner into each exporter and private guest agent. No scanner library enters the reviewer.
 
 In the [managed lab](managed-endpoint.md) the supervisor binds this fourth source to the current proposal before issuing the operator signature. The agent and its test application run inside a disposable Linux VM with separate network and management channels. The lab records the report digest with each proposal result. A second observation and known replacement digest are required for a repair, in addition to the adapter's independent checks.
 

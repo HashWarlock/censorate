@@ -1,13 +1,13 @@
 #pragma once
 // Optional Linux source, never linked to the reviewer. Observe a single
 // operator-selected outbound socket while its owner is still running.
-#include "../../native/endpoint_source.hpp"
-#include "../../native/signer.hpp"
-#include "../../native/digest.hpp"
-#include <clamav.h>
+#include "../native/endpoint_source.hpp"
+#include "../native/signer.hpp"
+#include "../native/digest.hpp"
+#include "scanner.hpp"
 #include <sstream>
 
-namespace clam_source {
+namespace provider {
 using namespace app;
 using namespace nac::endpoint;
 using std::to_string;
@@ -59,7 +59,7 @@ inline Socket connection(const string& proc,const string& fd) {
 class Collector {
     Signer signer;
     Json pin;
-    string policy,mac,nicName;
+    string mac,nicName;
     void verifyLocal(const string& proc,const string& local) const {
         require(fs::read_symlink(proc+"ns/net")==fs::read_symlink("/proc/self/ns/net") &&
                 line("/sys/class/net/"+nicName+"/address")==mac);
@@ -79,21 +79,15 @@ class Collector {
         }
         require(matches==1,"Source address outside the enrolled interface.");
     }
-    std::unique_ptr<cl_engine,decltype(&cl_engine_free)> engine{nullptr,cl_engine_free};
+    Scanner scanner;
 public:
     Collector(const string& key,const string& trustFile,const string& db,const string& nic):
-        signer(key),pin(trust(ConfigFile(trustFile).bytes())) {
+        signer(key),pin(trust(ConfigFile(trustFile).bytes())),scanner(db) {
         require(pin.at("issuer")==signer.pin && nac::label(nic) && nic!="." && nic!="..");
         nicName=nic;
         mac=line("/sys/class/net/"+nic+"/address");
         require(pin.at("mac")==mac && pin.at("segment")=="untagged","Interface differs from enrollment.");
-        require(cl_init(CL_INIT_DEFAULT)==CL_SUCCESS && db.ends_with(".ndb"));
-        engine.reset(cl_engine_new());
-        policy=digest(ConfigFile(db).bytes());
-        unsigned count=0;
-        require(engine && cl_load(db.c_str(),engine.get(),&count,CL_DB_STDOPT)==CL_SUCCESS && count &&
-                cl_engine_compile(engine.get())==CL_SUCCESS && digest(ConfigFile(db).bytes())==policy,
-                "Unavailable or changed ClamAV policy.");
+        require(nac::label(scanner.engine()) && nac::hex64(scanner.policy));
     }
     string observe(unsigned pid,unsigned fd,uint64_t sequence,const string& challenge) const {
         require(pid>0 && sequence && sequence<=9007199254740991ull && nac::hex64(challenge));
@@ -112,12 +106,10 @@ public:
         string bytes(info.st_size,'\0');
         require(pread(raw,bytes.data(),bytes.size(),0)==info.st_size);
         auto hash=digest(bytes);
-        const char* signature=nullptr;
-        cl_scan_options options{};
-        auto rc=cl_scandesc(raw,nullptr,&signature,nullptr,engine.get(),&options);
+        // Hash and inspect the very same image. A scanner error must throw.
+        const auto hit=scanner.match(bytes);
         const uint64_t scanned=micros();
-        require(rc==CL_CLEAN || (rc==CL_VIRUS && signature),"ClamAV scan failed.");
-        string rule=rc==CL_VIRUS?signature:"No match";
+        const auto rule=hit.value_or("No match");
         struct stat after{};
         require(!stat((proc+"exe").c_str(),&after) && info.st_dev==after.st_dev && info.st_ino==after.st_ino &&
                 name==line(proc+"comm") && launch==instance(proc) &&
@@ -128,13 +120,13 @@ public:
         Json socket={{"instance",launch},{"process",name},{"mac",mac},{"segment",pin.at("segment")}};
         Json detection=socket;
         socket.update({{"transport","TCP"},{"local",local},{"remote",remote},{"us",observed},{"id","socket-"+to_string(sequence)}});
-        detection.update({{"verdict",rc==CL_VIRUS?"malicious":"benign"},{"us",scanned},{"id","scan-"+to_string(sequence)}});
+        detection.update({{"verdict",hit?"malicious":"benign"},{"us",scanned},{"id","scan-"+to_string(sequence)}});
         Json batch={{"schema","censorate.endpoint.v1"},{"source",pin.at("source")},{"site",pin.at("site")},
                     {"connections",Json::array({socket})},{"detections",Json::array({detection})}};
         validateBatch(batch);
         Json report={{"schema","censorate.endpoint-report.v1"},{"batch",batch},{"sequence",sequence},
             {"challenge",challenge},{"issuedUs",micros()},{"asset",pin.at("asset")},{"imageSha256",hash},
-            {"engine",string("ClamAV ")+cl_retver()},{"rule",rule},{"policySha256",policy}};
+            {"engine",scanner.engine()},{"rule",rule},{"policySha256",scanner.policy}};
         return signer.sign(report.dump());
     }
 };

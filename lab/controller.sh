@@ -18,7 +18,8 @@ done
 ovs-vswitchd --version
 freeradius -v 2>&1 | head -n 1
 if [ "${1:-}" = managed ]; then
-    exec node lab/managed/run.mjs
+    shift
+    exec node lab/managed/run.mjs "$@"
 fi
 if [ "${1:-}" = approval ]; then
     shift
