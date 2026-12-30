@@ -48,7 +48,8 @@ def receive(sock):
 
 
 class Switch:
-    def __init__(self, directory, *, remediation=False, tcp=False):
+    def __init__(self, directory, *, remediation=False, tcp=False, managed=False):
+        self.managed = managed
         self.protocol = 'tcp' if tcp else 'udp'
         self.checks = dict(CHECKS)
         if remediation:
@@ -166,10 +167,17 @@ class Switch:
         elif station == SERVER:
             expected = {data[5]}
         else:
-            check = self.checks[station, int.from_bytes(data[36:38], 'big')]
-            before, _, action = self.rules()[check]
-            assert action in ('drop', ALLOW)
-            expected = {SERVER} if action == ALLOW else set()
+            if self.managed and station == PRINTER and len(data) >= 54 and data[14] == 0x45 and data[23] == 6 and not (data[47] & 2):
+                # The guest TCP stack retransmits if we stall a forwarded ACK
+                # for a datapath statistics refresh. Require real egress for
+                # every continuation. The adapter reconciles all frame counts
+                # at the next SYN. Always wait for every SYN and every deny.
+                expected = {SERVER}
+            else:
+                check = self.checks[station, int.from_bytes(data[36:38], 'big')]
+                before, _, action = self.rules()[check]
+                assert action in ('drop', ALLOW)
+                expected = {SERVER} if action == ALLOW else set()
         self.ports[station].sendall(struct.pack('!H', len(data)) + data)
         if check:
             deadline = time.monotonic() + 3

@@ -21,7 +21,7 @@ function decode(raw){
   assert.equal(pos,raw.length);
   return records;
 }
-function review(snapshot,pcap,expect){
+export function review(snapshot,pcap,expect){
   // Copy only known lab files. Replay even drifted cases against the original
   // reviewed profile. No active session or input channel can be supplied.
   const tmp=mkdtempSync('build/approval-replay-');

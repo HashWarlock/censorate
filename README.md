@@ -12,6 +12,8 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 
 **In development** · [Match endpoint telemetry to a packet](docs/endpoint.md). In a fresh demo tab, open **Devices → Import registry** with [example-workstation.json](sample/example-workstation.json), then **Endpoint telemetry** with [traffic.endpoint.json](sample/traffic.endpoint.json). Follow the simulated alert to frame **#25** or call `endpoint_review` over MCP.
 
+**Managed endpoint lab** · [Verify signed ClamAV evidence](docs/managed-endpoint.md) from a Linux guest against captured packets. Exercise quarantine, verified rollback, a failed repair and a replayed report with `make managed-lab`. The scanner runs separately from the packet engine.
+
 ## Run the demo
 
 On Linux, install the [build prerequisites](docs/build.md). Run these commands from the Censorate checkout.

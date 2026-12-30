@@ -12,6 +12,8 @@ Use `make endpoint-test` to check [endpoint correlation](endpoint.md) in the nat
 
 Use `make approval-test` for the separate native lab adapter and `make approval-demo` to approve one isolated change at a time. Run `make approval-check` to verify the full [approval and rollback lab](approvals.md), including offline packet links. The software switch uses the same dependencies as the service lab.
 
+Use `make managed-deps` and `make managed-lab` for the [managed Linux endpoint exercise](managed-endpoint.md). `make clamav-provider` builds the optional standalone Linux scanner adapter.
+
 ## Switch to the native commands
 
 Censorate 0.13 retires the Python and dumpcap launcher and the duplicate viewer builder. Run the native tools as a normal user. Keep capture privileges confined to the separate capture helper. From the source root use these commands after `make native`. For a native ZIP substitute `bin/` for `build/`.

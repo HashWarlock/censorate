@@ -9,6 +9,7 @@
 #include <iostream>
 #include <sys/socket.h>
 #include <poll.h>
+#include "managed/port.hpp"
 
 namespace fixture {
 using namespace services;
@@ -80,6 +81,7 @@ struct Network {
     Json last;
     Json sockets=Json::array();
     Host& server=hosts[20];
+    ManagedPort* guest=nullptr;
 
     void u32(uint32_t v) {for(int i=0;i<4;++i)pcap+=char(v>>(8*i));}
     unsigned record(const Bytes& bytes) {
@@ -89,10 +91,10 @@ struct Network {
         require(pcap.size()<=nac::max_file && frames<1024,"Capture limit reached.");
         return ++frames;
     }
-    explicit Network(const string& dir) {
+    explicit Network(const string& dir,ManagedPort* managed=nullptr):guest(managed) {
         for(unsigned v:{0xa1b2c3d4u,0x00040002u,0u,0u,65535u,1u})u32(v);
         server.start<20>(20,dir);
-        hosts[17].start<17>(41,dir);
+        if(!guest)hosts[17].start<17>(41,dir);
         hosts[34].start<34>(10,dir);
         hosts[35].start<35>(35,dir);
         for(int port:{print,finance,fix}) {
@@ -102,15 +104,27 @@ struct Network {
     }
     bool relay(std::chrono::milliseconds wait) {
         std::unique_lock l(mutex);
-        if(!ready.wait_for(l,wait,[]{return !queue.empty();}))return false;
+        if(guest) {
+            auto end=Clock::now()+wait;
+            while(queue.empty()){
+                l.unlock();
+                auto bytes=guest->receive();
+                l.lock();
+                if(!bytes.empty()){queue.push_back({17,std::move(bytes)});break;}
+                if(Clock::now()>=end)return false;
+                ready.wait_for(l,1ms,[]{return !queue.empty();});
+            }
+        }else if(!ready.wait_for(l,wait,[]{return !queue.empty();}))return false;
         auto [station,bytes]=std::move(queue.front());
         queue.pop_front();
         l.unlock();
         auto id=record(bytes);
         send({{"station",station},{"bytes",bytes}});
         auto reply=next();
-        for(auto& receiver:reply.at("egress"))
-            require(!hosts.at(receiver.get<int>()).call<int>("deliver",static_cast<const void*>(bytes.data()),int(bytes.size())));
+        for(auto& receiver:reply.at("egress")) {
+            if(guest && receiver==17)guest->deliver(bytes);
+            else require(!hosts.at(receiver.get<int>()).call<int>("deliver",static_cast<const void*>(bytes.data()),int(bytes.size())));
+        }
         if(!reply.at("counter").empty())last={{"syn",id},{"counter",reply.at("counter")}};
         return true;
     }
@@ -159,6 +173,33 @@ struct Network {
             peer=std::make_unique<Socket>(server,fd);
         }
     };
+    Json managedTransfer(const Path& path,bool lookup,Applications& apps,const string& challenge) {
+        require(guest && path.station==17);
+        last=nullptr;
+        guest->start(path.port,lookup,challenge,stamp());
+        pump([&]{return !last.is_null();});
+        auto trial=last;
+        const int listener=listeners.at(path.port).fd;
+        auto accept=[&]{return server.call<int>("accept_fd",listener);};
+        if(trial.at("counter").at("action")=="drop") {
+            require(accept()<0 && (errno==EWOULDBLOCK || errno==EAGAIN),"Unexpected guest egress.");
+        }else{
+            int fd;
+            pump([&]{fd=accept();return fd>=0;});
+            Socket peer(server,fd);
+            auto bytes=receive(peer,request(path.port,lookup).size());
+            auto reply=apps.serve(path.port,bytes);
+            require(!reply.empty());
+            peer.write(reply);
+            // Flush the data frame before closing the connection.
+            drain();
+        }
+        pump([&]{return guest->pending();});
+        auto result=guest->response();
+        trial["received"]=result.at("received");
+        if(path.port==finance)guest->report=result.at("report");
+        return trial;
+    }
     Json transfer(const Path& path,const string& request,Applications& apps) {
         Stream flow(*this,path);
         string received;

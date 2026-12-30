@@ -41,6 +41,7 @@
 *.auth.json
 *.accounting.json
 *.switch.json
+*.signed
 *.endpoint.json
 !/sample/traffic.endpoint.json
 .publish-*

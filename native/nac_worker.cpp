@@ -1,6 +1,6 @@
 // One bounded request per isolated WASI invocation. No file or network APIs.
 #include "admission.hpp"
-#include "telemetry.hpp"
+#include "endpoint_source.hpp"
 #include "../controller/profile.hpp"
 #include "../controller/recovery.hpp"
 #include <ftl/sha256.h>
@@ -48,8 +48,16 @@ int main() {
             return 0;
         }
         if(request.contains("endpoint")){
-            shape(request,{"endpoint","liveNow","loss","unknownLoss","registry"});
-            auto doc=endpoint::batch(request.at("endpoint"));
+            Json doc,signedReport;
+            if(request.contains("trust")){
+                shape(request,{"endpoint","liveNow","loss","unknownLoss","registry","trust"});
+                auto pin=endpoint::trust(request.at("trust"));
+                signedReport=endpoint::parse(request.at("endpoint"));
+                doc=endpoint::verifiedReport(signedReport,pin,request.at("registry"),request.at("liveNow"));
+            }else {
+                shape(request,{"endpoint","liveNow","loss","unknownLoss","registry"});
+                doc=endpoint::batch(request.at("endpoint"));
+            }
             Inventory devices;
             endpoint::Correlator matcher;
             while(std::fgets(line,sizeof line,stdin)){
@@ -58,6 +66,7 @@ int main() {
                 matcher.observe(p.at(0),p.at(1),p.at(2),p.at(3),p.at(4),p.at(5),p.at(6),p.at(7));
             }
             auto report=matcher.review(doc,devices.evaluate(request.at("registry")),request.at("liveNow"),request.at("loss"),request.at("unknownLoss"));
+            if(!signedReport.is_null())endpoint::provenance(report,signedReport);
             std::puts(report.dump().c_str());
             return 0;
         }

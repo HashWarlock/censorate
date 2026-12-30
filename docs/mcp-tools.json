@@ -432,7 +432,7 @@
     },
     {
       "name": "endpoint_review",
-      "description": "Match operator-selected endpoint events to outbound TCP SYN packets. Returns capture-scoped packet citations and flow IDs for unique matches. Verdicts and labels are unverified external claims. review_quarantine requires separate identity checks and operator approval. No network changes. Requires --telemetry and --registry with --pcap or --live.",
+      "description": "Match operator-selected endpoint events to outbound TCP SYN packets. Returns capture-scoped packet citations and flow IDs for unique matches. Unsigned labels and verdicts are claims. Linux --endpoint-trust verifies a signed report against an independent source pin and asset scope. sourceVerified authenticates the exporter only. Replay does not establish current health. review_quarantine requires separate identity checks and operator approval. No network changes. Requires --telemetry and --registry with --pcap or --live.",
       "inputSchema": {
         "type": "object",
         "properties": {

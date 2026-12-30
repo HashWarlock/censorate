@@ -8,14 +8,16 @@ For signed publisher replay, [tests/pilot.mjs](../../tests/pilot.mjs) uses separ
 
 The [supervised lab](../approvals.md) pairs the [operator harness](../../lab/approval.mjs) and [signed sources](../../lab/approval_sources.mjs) with [lab/approval_fixture.py](../../lab/approval_fixture.py). The [adapter](../../lab/adapter.cpp) has no site destination or signing key. Use `make approval-check` for fresh controller and service evidence.
 
+The [managed endpoint exercise](../managed-endpoint.md) uses a [per-guest supervisor](../../lab/managed/run.mjs), [enrollment](../../lab/managed/guest.mjs), [pinned dependencies](../../lab/managed/debian.sha256), [RAM disk](../../lab/managed/image.sh) and [init script](../../lab/managed/init.sh). Trace the [management agent](../../lab/managed/agent.cpp), [service application](../../lab/managed/client.cpp), [virtual port](../../lab/managed/port.hpp), [packet review](../../lab/endpoint.mjs) and [approval report](../../lab/approval_report.mjs).
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
 
 ## Verify
 
-Run `make test` for the public fixture. Follow the [demo check](../../live/README.md#verify-or-record) with [live/test.py](../../live/test.py) or the relevant private `make controller-lab`, `make recovery-lab` or `make segmentation-test` suite. Inspect independent endpoint outcomes and packet counts.
+Run `make managed-lab` and [tests/managed.mjs](../../tests/managed.mjs) for fresh guest detection, failed repair, replay and packet links. Run `make test` for the public fixture. Follow the [demo check](../../live/README.md#verify-or-record) with [live/test.py](../../live/test.py) or the relevant private `make controller-lab`, `make recovery-lab` or `make segmentation-test` suite. Inspect independent endpoint outcomes and packet counts.
 
 ## Graph
 
-[[philosophy:design]] [[component:Lab adapter]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

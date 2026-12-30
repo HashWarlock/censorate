@@ -56,6 +56,12 @@ The [NAC decision](decisions/ADR-0014-passive-nac.md) separates discovery from t
 
 The Linux UI can read and replace one explicit private file. The authenticated registry POST accepts a maximum 256 KiB, with an empty body for reads. Other routes still require empty requests. The offline viewer performs no requests and uses explicit import and export. Only one simulation appears in a given result. An agent has no write route and can read a reported decision in isolation without any decoder or capture process.
 
+## Endpoint reports
+
+The [endpoint matcher](decisions/ADR-0028-endpoint-correlation.md) joins one process instance and socket to a retained outbound SYN. For [signed reports](decisions/ADR-0029-managed-endpoint.md), the Linux host verifies the exact bytes with OpenSSL and the TUI uses WebCrypto. Both run `native/endpoint_source.hpp` to check scope and time. A verified source cannot confer a login. The optional Linux ClamAV exporter and the private guest agent share a collector outside the reviewer.
+
+In the [managed lab](managed-endpoint.md) the supervisor binds this fourth source to the current proposal before issuing the operator signature. The agent and its test application run inside a disposable Linux VM with separate network and management channels. The lab records the report digest with each proposal result. A second observation and known replacement digest are required for a repair, in addition to the adapter's independent checks.
+
 ## Session review
 
 The [signed session decision](decisions/ADR-0015-signed-sessions.md) keeps the issuer pin and private files in the Linux host. The protected `/sessions` endpoint requires an active capture. The host verifies the [snapshot contract](identity.md) using OpenSSL before returning session facts. [[component:Session review]] uses `native/review.hpp` for both the local WASI view and native MCP. It compares current packets, enrolled device fingerprints and one scoped session. Conflicting claims suspend comparison. Labs use a separate, labelled synthetic source. File replays, simulation proofs and imported decisions cannot establish a live identity.

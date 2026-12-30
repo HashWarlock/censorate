@@ -4,6 +4,11 @@ set -eu
 umask 077
 test "$(uname -m)" = x86_64
 base=build/cloud-deps
+list=lab/controller-debs.sha256
+if [ "${1:-}" = managed ]; then
+    base=build/provider
+    list=lab/managed/debian.sha256
+fi
 mkdir -p "$base"
 while read -r hash file; do
     archive=$base/${file##*/}
@@ -14,4 +19,4 @@ while read -r hash file; do
     fi
     printf '%s  %s\n' "$hash" "$archive" | sha256sum --check
     dpkg-deb -x "$archive" "$base/root"
-done < lab/controller-debs.sha256
+done < "$list"

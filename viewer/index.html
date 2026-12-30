@@ -474,7 +474,9 @@ dialog::backdrop{background:#03080cbd}
     <div class="nacEnd">
       <span id="nacHint">No controller connected. No network changes.</span>
       <div class="nacLine"><input id="nacImportFile" type="file" accept=".json" hidden>
-      <input id="endpointFile" type="file" accept=".json" hidden><button id="endpointOpen">Endpoint telemetry</button>
+      <input id="endpointTrustFile" type="file" accept=".json" hidden>
+      <button id="endpointTrust" title="Select a trusted enrollment file before opening a signed report">Pin source</button>
+      <input id="endpointFile" type="file" accept=".json,.signed" hidden><button id="endpointOpen">Endpoint telemetry</button>
       <button id="nacImport">Import registry</button><button id="nacExport" title="Includes private registration details and policy rules">Save registry</button></div>
     </div>
   </div>

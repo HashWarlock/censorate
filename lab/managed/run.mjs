@@ -1,0 +1,199 @@
+// One disposable guest per case. Only this lab supervisor can request an
+// operator signature. The reviewer cannot start a guest or dispatch a change.
+import {readFileSync,mkdirSync,mkdtempSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {boot} from './guest.mjs';
+import {sources,save,json,pipe,prior,restricted,sha,issuer} from '../approval_sources.mjs';
+import {correlate} from '../endpoint.mjs';
+import {review} from '../approval_report.mjs';
+
+process.umask(0o077);
+const base=resolve('build/approval-lab');
+mkdirSync(base,{recursive:true});
+const run=mkdtempSync(join(base,'managed-'));
+console.log('Managed lab',run);
+const stages=['initial','contained','recheck','restored'];
+const rejectionTests=['wrong key','changed report','wrong asset','wrong site','unsigned downgrade'];
+function negativeChecks(file,trust,bytes) {
+  const path=n=>file(n==='trust.json'?'test-trust.json':n==='endpoint.signed'?'test.signed':n);
+  for(const [pin,report] of [
+    [{...trust,issuer:issuer().pin},bytes],
+    [trust,bytes.replace('"malicious"','"benign"')],
+    [{...trust,asset:'b'.repeat(32)},bytes],
+    [{...trust,site:'Other'},bytes],
+    [trust,JSON.parse(bytes.slice(129)).batch]
+  ]) {
+    save(path('trust.json'),pin);
+    save(path('endpoint.signed'),report);
+    assert.throws(()=>correlate(path,undefined,true),e=>e.status===1 && /endpoint/i.test(e.stderr));
+  }
+}
+function bound(report,proposal,seq,now=Date.now()*1000){
+  const p=report.sourceReport;
+  const [item]=report.items;
+  return report.sourceVerified && !report.identityVerified && !report.enforced &&
+    report.total===1 && item.packetMatches===1 && item.frame!==null && item.packetUs<=now &&
+    p.challenge===proposal.id && p.sequence===seq && p.issuedUs<=now && now-p.issuedUs<10000000 &&
+    p.issuedUs>=proposal.issued*1000000 && now<proposal.until*1000000 &&
+    proposal.binding.start*1000000<=item.connectionUs && item.packetUs>=proposal.issued*1000000 &&
+    item.mac===proposal.binding.mac && proposal.binding.session==='LAB-01' &&
+    proposal.binding.device==='PR-01' && proposal.binding.port===8 && proposal.binding.segment==='30' &&
+    report.site===proposal.binding.site && item.segment==='untagged' && item.asset===p.asset;
+}
+// All candidate releases use this same gate. The source has no controller
+// capability. Its only authority is to supply evidence for one proposal.
+function gate(review,a,seq,images){
+  if(!bound(review,a,seq))return 'unbound_source';
+  const p=review.sourceReport,[item]=review.items;
+  if(p.policySha256!==images.policy)return 'policy_mismatch';
+  if(a.operation==='quarantine')
+    return item.reason==='review_quarantine' && review.reviewCount===1?'eligible':'no_detection';
+  if(a.operation==='restore' && item.reason==='reported_benign' &&
+      review.reviewCount===0 && p.imageSha256===images.clean)return 'eligible';
+  return 'repair_unverified';
+}
+async function exercise(name) {
+  const dir=join(run,name);
+  mkdirSync(dir);
+  const {file,operator,publish,launch,pins}=sources(dir);
+  const vm=await boot(file,name==='unrepaired');
+  const {images,trust}=vm;
+  const nas=pipe('python3',['lab/approval_fixture.py',dir,'restored',vm.root]);
+  const sent=[],checks=[],decisions=[];
+  let adapter,decision,guest;
+  const read=()=>nas.ask({kind:'read'});
+  const step=async msg=>{
+    decision=await adapter.ask(msg);
+    if(msg?.kind!=='release')assert.equal(decision.change,null);
+    return decision;
+  };
+  async function sample(a,stage) {
+    const before=await read();
+    const {trials,report:bytes,guest:current}=await nas.ask({kind:'sample',lookup:stage>=2,challenge:a.id});
+    const after=await read();
+    assert.deepEqual(before,after);
+    publish(after);
+    if(!guest){guest=current;save(file('guest.json'),guest)}
+    assert.deepEqual(current,guest);
+    assert.deepEqual(json(file('trust.json')),trust);
+    save(file('endpoint.signed'),bytes);
+    const review=correlate(file,undefined,true);
+    const p=review.sourceReport,[item]=review.items;
+    assert.equal(review.total,1);
+    assert.equal(p.policySha256,images.policy);
+    assert.equal(p.engine,'ClamAV '+guest.scanner);
+    assert.equal(item.process,'QueueHelper');
+    assert.equal(item.frame,trials[1].syn);
+    assert.equal(trials[1].counter.action,'drop');
+    assert.equal(item.remote,'192.0.2.20:9020');
+    assert.equal(p.sequence,stage+1);
+    assert.equal(item.packetMatches,1);
+    assert(!checks.some(c=>c.instance===item.instance));
+    const marked=stage<2 || name==='unrepaired';
+    assert.equal(p.imageSha256,marked?images.marked:images.clean);
+    assert.equal(p.rule,marked?'Censorate.Lab.Marker.UNOFFICIAL':'No match');
+    assert.equal(item.reason,marked?'review_quarantine':'reported_benign');
+    assert.equal(review.reviewCount,marked?1:0);
+    if(stage===0)negativeChecks(file,trust,bytes);
+    const record={stage:stages[stage],role:after.role,challenge:a.id,sourceVerified:review.sourceVerified,
+      sequence:p.sequence,issuedUs:p.issuedUs,engine:p.engine,rule:p.rule,imageSha256:p.imageSha256,policySha256:p.policySha256,
+      reportSha256:sha(bytes),...item};
+    checks.push(record);
+    save(file(stages[stage]+'.signed'),bytes);
+    save(file(stages[stage]+'.json'),record);
+    save(file(stages[stage]+'.pcap'),readFileSync(file('services.pcap')));
+    console.log(name,record.stage,record.role,record.rule,'frame',item.frame,item.deltaUs+' us');
+    return {review,trials};
+  }
+  async function change(stage) {
+    let a=(await step({kind:'propose'})).proposal;
+    const isolate=stage===0;
+    assert.equal(a.operation,isolate?'quarantine':'restore');
+    const {review,trials}=await sample(a,stage);
+    const seq=stage+1;
+    assert(bound(review,a,seq),'Unbound or stale source');
+    assert(!bound(review,a,seq+1) && !bound(review,{...a,id:'0'.repeat(64)},seq));
+    assert(!bound(review,a,seq,review.sourceReport.issuedUs+10000000));
+    if(name==='replayed') {
+      // Offer the genuine signed packet evidence for a different request.
+      const next=(await step({kind:'propose'})).proposal;
+      assert.notEqual(a.id,next.id);
+      a=next;
+    }
+    const result=gate(review,a,seq,images);
+    decisions.push({operation:a.operation,id:a.id,result,reportSha256:checks[stage].reportSha256});
+    if(result!=='eligible')return step({kind:'decline',id:a.id});
+    const approval=operator.sign(a);
+    const intent=await step({kind:'intent',approval,trials});
+    assert.equal(intent.reason,'intent_saved',JSON.stringify(intent));
+    publish(await read());
+    assert.equal(gate(review,a,seq,images),'eligible');
+    const {change}=await step({kind:'release'});
+    assert.equal(change.id,a.id);
+    const response=await nas.ask({kind:'change',change,fault:null});
+    sent.push({operation:a.operation,...response});
+    assert.equal(response.result,'CoA-ACK');
+    await step({kind:'reply',result:response.result});
+    const proof=await sample(a,stage+1);
+    assert(bound(proof.review,a,seq+1));
+    await step({kind:'verify',trials:proof.trials});
+    assert.equal(decision.reason,isolate?'quarantine_verified':'restoration_verified');
+  }
+  let outcome;
+  try {
+    assert(!pins.includes(trust.issuer));
+    const login=await nas.ask();
+    assert.equal(login.result,'Access-Accept');
+    assert.equal(login.guest,'Access-Reject');
+    const start=await read();
+    assert.equal(start.role,prior);
+    publish(start);
+    adapter=launch(start.start);
+    assert.equal((await step()).state,'ready');
+    await change(0);
+    if(decision.state==='contained')await change(2);
+    const final=await read();
+    const expected=name==='restored'?2:name==='unrepaired'?1:0;
+    assert.equal(sent.length,expected);
+    assert.equal(decision.released,expected);
+    assert.equal(decision.reason,expected===2?'restoration_verified':'operator_declined');
+    assert.equal(final.role,expected===1?restricted:prior);
+    assert.equal(decisions.at(-1).result,expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
+    outcome={name,guest,final,state:decision.state,reason:decision.reason,sent,checks,decisions};
+    save(file('outcome.json'),outcome);
+  } finally {
+    try{if(adapter)await adapter.end()}finally{try{await nas.end()}finally{await vm.stop()}}
+  }
+  const sealed=json(file('adapter.json'));
+  review(sealed,readFileSync(file('services.pcap')),outcome);
+  const approved=sealed.journal.events.filter(e=>e.approval).map(e=>JSON.parse(e.approval.slice(129)).id);
+  assert.deepEqual(approved,decisions.filter(d=>d.result==='eligible').map(d=>d.id));
+  const rules=json(file('rules.json'));
+  assert.equal(rules.filter(r=>r.phase==='dispatch').length,sent.length);
+  assert.equal(rules.at(-1).role,outcome.final.role);
+  for(const {actions} of rules){
+    assert.equal(actions[102],'drop');assert.equal(actions[103],'drop');
+    assert.equal(actions[104],'output:20');assert(actions[101]==='drop'||actions[105]==='drop');
+  }
+  const proofs=sealed.journal.events.filter(e=>e.proof).map(e=>e.proof);
+  assert.equal(proofs.length,2*sent.length);
+  for(const [stage,proof] of proofs.entries()){
+    assert.equal(proof.stage,stage);
+    assert.equal(proof.rows[1].syn,checks[stage].frame);
+    assert.equal(proof.sha256,sha(readFileSync(file(stages[stage]+'.pcap'))));
+    checks[stage].services=proof.rows.map(({client,service,result,syn,reply})=>({client,service,result,syn,reply}));
+  }
+  save(file('outcome.json'),outcome);
+  console.log('PASS',name,sent.length,'dispatches',outcome.final.role);
+  return outcome;
+}
+const results=[];
+for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(name));
+const summary={schema:'censorate.managed-lab.v1',labOnly:true,syntheticPolicy:true,syntheticApprovals:true,
+  hardwareVerified:false,siteEnforcement:false,rejectionTests,results,
+  totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
+    changes:results.reduce((a,r)=>a+r.sent.length,0),
+    verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
+save(join(run,'validation.json'),summary);
+console.log('Verified',join(run,'validation.json'));

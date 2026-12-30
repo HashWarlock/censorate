@@ -5,6 +5,7 @@ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,r
 import {createRequire} from 'node:module';
 import {resolve,join} from 'node:path';
 import {once} from 'node:events';
+import {issuer} from '../lab/approval_sources.mjs';
 import {createInterface} from 'node:readline';
 import {setTimeout as wait} from 'node:timers/promises';
 
@@ -50,6 +51,38 @@ function report(...args){
 }
 function changed(connection={},detection={}){
   return {...events,connections:[{...socket,...connection}],detections:[{...alert,...detection}]};
+}
+const publisher=issuer(),profile={schema:'censorate.endpoint-trust.v1',site:events.site,source:events.source,
+  asset:registry.assets[0].id,mac:socket.mac,segment:socket.segment,issuer:publisher.pin};
+const signedArgs=['--endpoint-trust',file('trust.json')];
+const signedDoc=(batch=events,overrides={})=>({schema:'censorate.endpoint-report.v1',asset:profile.asset,
+  issuedUs:batch.detections[0].us+5000,challenge:'1'.repeat(64),sequence:2,engine:'Independent sensor 2',
+  rule:'Example rule',imageSha256:'a'.repeat(64),policySha256:'b'.repeat(64),batch,...overrides});
+function authenticated(){
+  if(process.platform!=='linux')return;
+  const doc=signedDoc(),valid=publisher.sign(doc);
+  const check=(data,pin=profile,cfg=registry)=>{
+    writeFileSync(file('trust.json'),asText(pin));
+    return run(data,cfg,pcap,['--pcap',file('sample.pcap'),...source,...signedArgs]);
+  };
+  const ok=check(valid);
+  assert.equal(ok.status,0,ok.stderr);
+  const result=JSON.parse(ok.stdout.trim().split('\n')[1]).result.structuredContent;
+  assert(result.sourceVerified && !result.identityVerified && !result.enforced);
+  assert.equal(result.items[0].frame,25);
+  assert.equal(result.sourceReport.engine,doc.engine);
+  for(const input of [events,valid+' ',issuer().sign(doc),publisher.sign({...doc,extra:1}),
+      publisher.sign(asText(doc).replace('{"schema"','{"asset":"x","schema"')),
+      ...[{sequence:0},{issuedUs:socket.us-1},{issuedUs:socket.us+30000000},{rule:'<html>'},
+        {batch:changed({},{instance:'unrelated'})},{batch:conflict},{challenge:'short'}].map(fields=>publisher.sign({...doc,...fields}))])
+    assert.equal(check(input).status,1);
+  for(const fields of [{source:'Other'},{asset:'f'.repeat(32)},{issuer:issuer().pin},{segment:'9'},
+    {site:'Other'},{mac:'02:00:00:00:00:ff'}])assert.equal(check(valid,{...profile,...fields}).status,1);
+  for(const assets of [[],[{...registry.assets[0],retired:true}],[{...registry.assets[0],site:"Other"}],
+    [...registry.assets,{...registry.assets[0],id:'c'.repeat(32)}]])assert.equal(check(valid,profile,{...registry,assets}).status,1);
+  assert.equal(run(valid).status,1);
+  assert.equal(run(events,registry,pcap,['--pcap',file('sample.pcap'),...source.slice(0,2),...signedArgs]).status,1);
+  console.log('PASS independent source · signature, scope, delegation, downgrade, schema and retired enrollment');
 }
 function tests(){
   const match=report();
@@ -116,10 +149,12 @@ function fixture(loss){
   else delete options.env.CENSORATE_FIXTURE_STATS;
   return {binary:join(lab,'bin/censorate'),options,publish,fresh};
 }
-async function live(loss){
+async function live(loss,signed=false){
   if(process.platform!=='linux')return;
   const {binary,options,publish,fresh}=fixture(loss);
-  const proc=spawn(binary,['mcp','--live','lo',...source],{...options,timeout:15000});
+  const doc=signedDoc(fresh);
+  if(signed){publish(profile,'trust.json');publish(publisher.sign(doc))}
+  const proc=spawn(binary,['mcp','--live','lo',...source,...(signed?signedArgs:[])],{...options,timeout:15000});
   const done=once(proc,'close'),lines=createInterface({input:proc.stdout})[Symbol.asyncIterator]();
   async function ask(msg=call()){
     proc.stdin.write(rpc(msg));
@@ -135,6 +170,20 @@ async function live(loss){
     const result=(await ask()).structuredContent;
     assert.equal(result.mode,'live');
     assert.equal(result.items[0].reason,loss?'coverage_incomplete':'review_quarantine');
+    if(signed){
+      assert(result.sourceVerified);
+      for(const value of [fresh,issuer().sign(doc),publisher.sign({...doc,sequence:1}),
+          publisher.sign(JSON.stringify(doc)+' '),publisher.sign({...doc,rule:'equivocation'}),
+          publisher.sign({...doc,issuedUs:doc.issuedUs-1,sequence:3}),
+          publisher.sign({...doc,issuedUs:Date.now()*1000+1000000,sequence:3}),
+          publisher.sign(signedDoc(changed(),{sequence:3}))]){
+        publish(value);
+        assert((await ask()).isError);
+      }
+      publish(publisher.sign({...doc,sequence:3}));
+      assert.equal((await ask()).structuredContent.sourceReport.sequence,3);
+      return;
+    }
     if(!loss){
       assert(result.lossCountersUnknown);
       const cited=(await ask(call('memory_get',{id:result.items[0].citation}))).structuredContent;
@@ -173,6 +222,21 @@ async function liveViewer(browser,loss){
     assert.match(await page.innerText('#nacDetail'),loss?/Live coverage incomplete/:/1 connection for quarantine review/);
     if(!loss){
       assert.match(await page.innerText('#nacDetail'),/counters are unavailable/);
+      const load=async (doc,target='#endpointFile')=>{
+        await page.setInputFiles(target,{name:'report.signed',mimeType:'application/octet-stream',buffer:Buffer.from(asText(doc))});
+        await page.waitForFunction(()=>!nacState.busy);
+      };
+      const doc=signedDoc(fresh);
+      await load(profile,'#endpointTrustFile');
+      await load(publisher.sign(doc));
+      assert.match(await page.innerText('#nacDetail'),/Signature verified/);
+      for(const value of [publisher.sign(asText(doc)+' '),publisher.sign({...doc,sequence:1})]){
+        await load(value);
+        assert.match(await page.innerText('#nacNotice'),/sequence rollback/);
+        assert.equal(await page.locator('#endpointReview').count(),0);
+      }
+      await load(publisher.sign({...doc,sequence:3}));
+      assert.match(await page.innerText('#nacDetail'),/Signature verified/);
       await page.click('[data-syn="25"]');
       assert.equal(await page.evaluate(()=>current.id),25);
     }else{
@@ -199,9 +263,13 @@ async function viewer(){
     page.setDefaultTimeout(15000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+    // WebCrypto needs a secure context. Supply the single document from
+    // memory with networking disabled, including on managed browsers.
+    const url='https://censorate.test/';
+    await page.route(url,r=>r.fulfill({contentType:'text/html',body:readFileSync('Censorate.html')}));
+    page.on('request',r=>{if(/^https?:/.test(r.url()) && r.url()!==url)errors.push(r.url())});
     page.on('dialog',d=>d.accept());
-    await page.setContent(readFileSync('Censorate.html','utf8'),{timeout:60000});
+    await page.goto(url,{timeout:60000});
     await page.setInputFiles('#file',{name:'isolated.pcap',mimeType:'application/octet-stream',buffer:pcap});
     await page.waitForFunction(()=>capture?.name==='isolated.pcap');
     await page.click('#devices');
@@ -228,7 +296,20 @@ async function viewer(){
     await load(asText(events).replace('{"schema"','{"source":"other","schema"'));
     assert.match(await page.innerText('#nacNotice'),/duplicate key/);
     assert.equal(await page.locator('#endpointReview').count(),0);
-    await load(events);
+    const signed=publisher.sign(signedDoc());
+    await load(signed);
+    assert.match(await page.innerText('#nacNotice'),/Pin source/);
+    await load(profile,'#endpointTrustFile');
+    await load(signed);
+    assert.match(await detail(),/Signature verified .* Independent sensor 2 .* Example rule/);
+    assert.match(await detail(),/Historical replay/);
+    for(const invalid of [events,signed+' ',issuer().sign(signedDoc()),publisher.sign(signedDoc(events,{asset:'0'.repeat(32)}))]){
+      await load(invalid);
+      assert.equal(await page.locator('#endpointReview').count(),0);
+      assert.match(await page.innerText('#nacNotice'),/signature|out-of-scope/);
+    }
+    await load(signed);
+    assert.match(await detail(),/Signature verified/);
     for(const width of [390,720,1360]){
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>$('nac').scrollWidth<=$('nac').clientWidth && $('nacDetail').scrollWidth<=$('nacDetail').clientWidth),String(width));
@@ -245,6 +326,8 @@ async function viewer(){
 }
 try{
   tests();
+  authenticated();
+  await live(false,true);
   await live(false);
   await live(true);
   if(process.platform==='linux')console.log('PASS private live fixture · rotation, packet citation, registry change and loss');

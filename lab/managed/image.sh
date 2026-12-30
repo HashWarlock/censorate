@@ -1,0 +1,35 @@
+#!/bin/sh
+# Build a fresh RAM disk in a private per-boot directory. Never persist keys
+# in the evidence directory. The scanner uses one benign test marker.
+set -eu
+umask 077
+d=$1
+test -d "$d"
+r=$d/ram
+base=$PWD/build/provider/root
+mkdir "$r"
+mkdir "$r"/bin "$r"/dev "$r"/sys "$r"/proc "$r"/lib "$r"/lib64 "$r"/app "$r"/tmp
+chmod 755 "$r" "$r"/app "$r"/proc "$r"/sys "$r"/lib "$r"/lib64 "$r"/dev "$r"/bin
+install -m 755 "$base/usr/bin/busybox" "$r/bin/busybox"
+install -m 755 lab/managed/init.sh "$r/init"
+install -m 755 build/managed-agent "$r/agent"
+for name in QueueHelper replacement ServiceCheck; do
+    install -m 755 build/managed-client "$r/app/$name"
+done
+marker=Censorate-Managed-Endpoint-Test-Only-A7231
+printf '%s' "$marker" >> "$r/app/QueueHelper"
+printf 'Censorate.Lab.Marker:0:*:%s\n' "$(printf '%s' "$marker" | od -An -v -tx1 | tr -d ' \n')" > "$r/policy.ndb"
+if [ "$2" = hold ]; then touch "$r/hold"; fi
+install -m 600 "$d/key.pem" "$r/key.pem"
+install -m 600 "$d/trust.json" "$r/trust.json"
+for f in "$base"/usr/lib/modules/*/kernel/net/core/failover.ko.xz "$base"/usr/lib/modules/*/kernel/drivers/net/net_failover.ko.xz "$base"/usr/lib/modules/*/kernel/drivers/net/virtio_net.ko.xz; do
+    xz -dc "$f" > "$r/$(basename "$f" .xz)"
+done
+export LD_LIBRARY_PATH="$base/usr/lib/x86_64-linux-gnu"
+ldd build/managed-agent build/managed-client > "$d/libraries"
+if grep -q 'not found' "$d/libraries"; then exit 1; fi
+awk '$2=="=>" && $3~/^\// {print $3}' "$d/libraries" | sort -u | while read -r f; do
+    install -m 755 "$f" "$r/lib/"
+done
+install -m 755 /lib64/ld-linux-x86-64.so.2 "$r/lib64/"
+(cd "$r" && find . -print0 | "$base/usr/bin/cpio" --null --owner=0:0 -o -H newc --quiet) > "$d/initrd"

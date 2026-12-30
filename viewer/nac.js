@@ -42,7 +42,7 @@ async function nacAction(action){
     $('nacBody').inert=$('nacTabs').inert=nacState.busy=false;
     $('admissionLab').disabled=$('quarantineLab').disabled=$('nacLab').disabled=!!capture.stream || $('open').disabled;
     $('closeNac').disabled=false;
-    for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport','endpointOpen'])$(id).disabled=!nacState.report;
+    for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport','endpointOpen','endpointTrust'])$(id).disabled=!nacState.report;
   }
 }
 async function registryFile(value){
@@ -158,7 +158,9 @@ function nacRender(){
   $('nacHint').textContent=s.lab?'Training data only. Close and choose Demo to leave.':
     s.persistent?'Private file · edits saved locally':'Tab only · save the registry to keep registrations and rules.';
   $('nacImport').hidden=!!s.lab;
-  $('endpointOpen').hidden=!!s.lab || !!capture.snapshot || !!capture.admissionLab;
+  if(s.pin?.captureId!==capture.captureId)s.pin=null;
+  $('endpointTrust').textContent=s.pin?'Clear pin':'Pin source';
+  $('endpointTrust').hidden=$('endpointOpen').hidden=!!s.lab || !!capture.snapshot || !!capture.admissionLab;
   $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',rules:'Access policies',sessions:'Session review'})[s.pane]+'  /  '+items.length;
   $('nacAdd').textContent=s.pane==='rules'?'+ Add policy':'+ Register device';
   for(const b of $('nacTabs').children)b.setAttribute('aria-pressed',b.dataset.pane===s.pane);
@@ -289,7 +291,7 @@ async function openDevices(pane="observed"){
   stop();
   if(!nacDialog.open)nacDialog.showModal();
   s.report=null;
-  $('endpointOpen').hidden=true;
+  $('endpointTrust').hidden=$('endpointOpen').hidden=true;
   $('nacHeading').textContent='Reading inventory';
   $('nacDetail').textContent='Reading sender evidence locally…';
   $('nacList').replaceChildren();
@@ -659,6 +661,29 @@ function nacZone(row,release,back=()=>nacAlert(row)){
 
 // The operator chooses a batch for this window. Re-evaluate the current
 // packets in the same C++ worker as MCP. Nothing enters the registry or PCAP.
+$('endpointTrust').onclick=()=>{
+  if(!nacState.pin)return $('endpointTrustFile').click();
+  nacState.pin=null;
+  nacAction(async()=>{await openDevices();nacNotice('Pin cleared. Unsigned imports are unverified.')});
+};
+$('endpointTrustFile').onchange=e=>{
+  const file=e.target.files[0],origin=capture;e.target.value='';
+  if(!file || capture.snapshot || nacState.lab || capture.admissionLab)return;
+  nacAction(async()=>{
+    await openDevices();
+    if(!crypto.subtle)throw Error('Open the viewer locally in a browser with Ed25519 support.');
+    if(file.size>262144)throw Error('Enrollment file exceeds 256 KiB.');
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const {issuer}=JSON.parse(raw);
+    if(typeof issuer!=='string'||!/^[0-9a-f]{64}$/.test(issuer))throw Error('Invalid public key.');
+    const key=await crypto.subtle.importKey('raw',endpointHex(issuer),'Ed25519',false,['verify']);
+    if(origin!==capture)throw Error('Capture changed.');
+    nacState.pin={captureId:origin.captureId,key,raw};
+    $('endpointTrust').textContent='Clear pin';
+    nacNotice('Pinned '+issuer.slice(0,16)+'… for this capture. Choose a signed file under Endpoint telemetry.');
+  });
+};
+function endpointHex(text){return Uint8Array.from(text.match(/../g),x=>parseInt(x,16))}
 $('endpointOpen').onclick=()=>$('endpointFile').click();
 $('endpointFile').onchange=e=>{
   const file=e.target.files[0];e.target.value='';
@@ -667,20 +692,40 @@ $('endpointFile').onchange=e=>{
     const origin=capture,live=origin.stream;
     if(nacState.report)nacPane('observed');
     if(file.size>262144)throw Error('Endpoint telemetry exceeds 256 KiB.');
-    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const pin=nacState.pin?.captureId===origin.captureId?nacState.pin:null;
+    let data=new Uint8Array(await file.arrayBuffer());
+    const decode=bytes=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    let signature;
+    if(pin){
+      signature=decode(data.subarray(0,128));
+      data=data.subarray(128);
+      if(data[0]!==10 || !/^[a-f0-9]{128}$/.test(signature) ||
+        !await crypto.subtle.verify('Ed25519',pin.key,endpointHex(signature),data.subarray(1)))
+        throw Error('Invalid endpoint signature. This capture requires a signed report.');
+      data=data.subarray(1);
+    }else if(data[128]===10 && /^[a-f0-9]{128}$/.test(decode(data.subarray(0,128)))){
+      throw Error('Choose Pin source and select the independent enrollment file first.');
+    }
+    const raw=decode(data);
     if(origin!==capture || live!==origin.stream)throw Error('Capture changed. Select the file again.');
     await openDevices();
     const s=nacState,packets=live?.packets||rows;
     if(origin!==capture || live!==origin.stream || s.source.id!==origin.captureId)throw Error('Capture changed.');
     const loss=()=>!!live && (!!live.dropped || live.stats?.captureDrops>0 ||
       live.stats?.interfaceDrops>0 || live.stopping || origin.stream!==live);
-    const input={endpoint:raw,registry:configuration(),liveNow:live?Date.now()*1000:0,loss:!!loss(),
+    const input={endpoint:raw,...(pin?{trust:pin.raw}:{}),registry:configuration(),liveNow:live?Date.now()*1000:0,loss:!!loss(),
       unknownLoss:!!live && (live.stats?.captureDrops==null || live.stats?.interfaceDrops==null)};
     const first=packets[0]?.id;
     const batch=packets.map(p=>JSON.stringify([p.id,p.us,p.observation||null,p.op,!!p.untimed,p.flow,p.src,p.dst])+'\n').join('');
     const report=await nacWorker(JSON.stringify(input)+'\n'+batch);
     if(origin!==capture || live && (live!==origin.stream || live.packets[0]?.id!==first || (!input.loss && loss())))
       throw Error('Capture changed. Refresh the comparison.');
+    if(pin && live){
+      const {sequence,issuedUs}=report.sourceReport;
+      if(pin.last && (sequence<pin.last.sequence || issuedUs<pin.last.issuedUs ||
+         (sequence===pin.last.sequence && signature!==pin.last.signature)))throw Error('Endpoint sequence rollback.');
+      pin.last={sequence,issuedUs,signature};
+    }
     endpointView(report);
   });
 };
@@ -695,9 +740,10 @@ function endpointView(report){
   const first=report.items.find(item=>item.reason==='review_quarantine')||report.items.find(item=>item.device);
   const focus=first && s.report.items.findIndex(row=>row.id===first.device);
   if(first && focus>=0)nacPane('observed',focus);
-  if(s.source.live && report.reviewCount){
+  if(s.source.live && (report.reviewCount || report.sourceVerified)){
     const valid=report.items.filter(r=>r.reason==='review_quarantine');
-    const until=Math.min(...valid.map(r=>Math.min(r.packetUs,r.detectionUs)))+report.freshnessUs;
+    const until=Math.min(Math.min(...valid.map(r=>Math.min(r.packetUs,r.detectionUs)))+report.freshnessUs,
+      report.sourceVerified?report.sourceReport.issuedUs+report.alertWindowUs:Infinity);
     if(until<=Date.now()*1000){nacPane('observed');nacNotice('Endpoint evidence expired. Select fresh events.');return}
     s.endpointExpiry=setTimeout(nacInvalidate,Math.ceil(until/1000)-Date.now());
   }
@@ -715,7 +761,9 @@ function endpointView(report){
   });
   el.innerHTML='<section id="endpointReview"><div class="cap">Endpoint telemetry · '+esc(report.site)+'</div>'+
     '<h2>'+report.reviewCount+' connection'+(report.reviewCount===1?'':'s')+' for quarantine review</h2>'+
-    '<div class="sub">'+esc(report.source)+' · Unverified import · Frozen window · 0 network changes</div>'+
+    '<div class="sub">'+esc(report.source)+(report.sourceVerified?' · Signature verified · '+esc(report.sourceReport.engine)+
+      ' · '+esc(report.sourceReport.rule)+' · '+(s.source.live?'Frozen window':'Historical replay'):' · Unverified import · Frozen window')+
+      ' · 0 network changes</div>'+
     (report.lossCountersUnknown?'<p>Some live drop counters are unavailable. Coverage is uncertain.</p>':'')+
     '<p>Only a unique socket and process match can support a review. Confirm the active session and obtain independent approval.</p>'+
     cards.join('')+'</section>';

@@ -4,7 +4,7 @@ The stdio server reads one operator-selected source. It decodes captures nativel
 
 ## Match endpoint telemetry
 
-Start with `mcp --pcap sample/traffic.pcap --registry sample/example-workstation.json --telemetry sample/traffic.endpoint.json`. Call `endpoint_review` with `{}`. Open the result’s `citation` in `memory_get`, its `flow` in `flow_timeline` and match its `device` in `device_list`. A `review_quarantine` result links the observed attempt with an unverified external verdict. Verify identity and approval separately. See [the versioned format and live limits](endpoint.md).
+Start with `mcp --pcap sample/traffic.pcap --registry sample/example-workstation.json --telemetry sample/traffic.endpoint.json`. Call `endpoint_review` with `{}`. Open the result’s `citation` in `memory_get`, its `flow` in `flow_timeline` and match its `device` in `device_list`. A `review_quarantine` result links the observed attempt with an unverified external verdict. To verify a signed report on Linux, supply [a separate enrollment](managed-endpoint.md) with `--endpoint-trust FILE` alongside `--telemetry REPORT.signed`. Check `sourceVerified` and `sourceReport`. Verify identity and approval separately. See [the versioned format and live limits](endpoint.md).
 
 ## Start with the lab trace
 

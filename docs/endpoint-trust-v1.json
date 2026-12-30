@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate endpoint enrollment v1",
+  "description": "Independently provisioned public key and scope for one active registration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "issuer", "site", "source", "asset", "mac", "segment"],
+  "properties": {
+    "schema": {"const": "censorate.endpoint-trust.v1"},
+    "issuer": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "site": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "source": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "asset": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "mac": {"$ref": "endpoint-v1.json#/$defs/event/properties/mac"},
+    "segment": {"$ref": "endpoint-v1.json#/$defs/event/properties/segment"}
+  }
+}

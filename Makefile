@@ -52,7 +52,7 @@ HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
 SESSION_FILES = native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
 .PHONY: native native-test native-live nac-test endpoint-test dist-native
 native: build/censorate build/censorate-capture $(if $(filter Linux,$(shell uname -s)),build/censorate-export)
-build/censorate-export: native/export.cpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
+build/censorate-export: native/export.cpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -static-libstdc++ -static-libgcc $< -lcrypto -o $@
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
@@ -60,7 +60,7 @@ build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) $(SESSION_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp native/telemetry.hpp native/admission.hpp $(HOST_FILES) $(SESSION_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp native/endpoint_source.hpp native/telemetry.hpp native/admission.hpp $(HOST_FILES) $(SESSION_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/controllers.o: native/controllers.cpp native/registry.hpp native/nac.hpp controller/profile.hpp controller/recovery.hpp controller/services.hpp native/segmentation.hpp native/digest.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
@@ -192,7 +192,7 @@ build/services-test: tests/services.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
 services-test: build/services-test
 	build/services-test
-build/services: lab/services.cpp lab/transition.hpp lab/ethernet.hpp native/segmentation.hpp native/digest.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
+build/services: lab/services.cpp lab/managed/port.hpp lab/transition.hpp lab/ethernet.hpp native/segmentation.hpp native/digest.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -ldl -lcrypto -o $@
 segmentation-lab segmentation-test: build/services build/recovery-worker build/censorate build/analyze
 	sh lab/build.sh "$(LWIP_DIR)"
@@ -215,3 +215,23 @@ smoke: build/analyze build/portable
 	build/portable sample/traffic.pcap > build/smoke-portable.jsonl
 	cmp sample/events.jsonl build/smoke-ftlc.jsonl
 	cmp sample/events.jsonl build/smoke-portable.jsonl
+
+# Optional exporter and isolated Linux guest. Neither is linked into the host.
+PROVIDER_ROOT ?= $(CURDIR)/build/provider/root
+CLAM_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/clamav.h),$(PROVIDER_ROOT)/usr,/usr)
+CLAM_LIB = $(CLAM_PREFIX)/lib/x86_64-linux-gnu
+CLAM_FLAGS = -I$(CLAM_PREFIX)/include -L$(CLAM_LIB) -Wl,-rpath-link,$(CLAM_LIB)
+CLAM_SOURCES = providers/clamav/collector.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
+.PHONY: clamav-provider managed-lab managed-deps
+clamav-provider: build/censorate-clamav
+build/censorate-clamav: providers/clamav/main.cpp $(CLAM_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(CLAM_FLAGS) $< -lclamav -lcrypto -o $@
+build/managed-agent: lab/managed/agent.cpp $(CLAM_SOURCES) $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(CLAM_FLAGS) $< -lclamav -lcrypto -o $@
+build/managed-client: lab/managed/client.cpp $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -s $< -o $@
+managed-deps:
+	sh lab/controller-deps.sh managed
+managed-lab: build/managed-agent build/managed-client clamav-provider build/services build/lab-adapter native
+	sh lab/build.sh "$(LWIP_DIR)"
+	sh lab/controller.sh managed

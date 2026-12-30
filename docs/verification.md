@@ -2,6 +2,14 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## Managed Linux endpoint
+
+The [managed endpoint lab](managed-endpoint.md) booted three isolated x86-64 Linux 6.12.117 guests under QEMU TCG and ran ClamAV 1.4.6 on real running executables with a harmless local test rule. The recorded run verified eight signed reports, three change dispatches and 30 journaled service checks through FreeRADIUS 3.2.7, the test NAS and private Open vSwitch 3.5.0. A wrong key, altered bytes, wrong asset, wrong site and unsigned substitution each failed verification.
+
+In the restored run, PR-01's first marked connection matched frame 15. Finance was already denied. Quarantine blocked print too and allowed repair. The replacement had the expected digest and no rule match at frame 53. The adapter verified the receipt separately, restored Print only and confirmed a new print job. Finance stayed denied to PR-01 while the independent control still reached it. In a second guest a successful repair response left the marked image in place, so the supervisor withheld restoration. A third guest supplied a valid signature for an earlier proposal. The supervisor sent no change.
+
+Frame numbers belong to this run. Clock synchronization, keys, rule, approval and session facts are lab controlled. These results establish functional behavior on a virtual endpoint. Physical port binding, endpoint fleet management and detection rates on real threats remain untested.
+
 ## What the run demonstrates
 
 On an isolated Ethernet link the client at 192.0.2.10 and server at 192.0.2.20 exchanged 48 frames totaling 6,614 captured bytes in 885.252 ms. Two independent lwIP stacks produced the Ethernet frames, TCP sequencing, ARP and UDP traffic. Python supplied the DNS and HTTP messages and used OpenSSL through SSL MemoryBIO for a real TLS 1.3 handshake. The virtual wire added a deliberate 4 ms delay per frame. No external interfaces, users or production traffic were monitored. The generator runs without raw socket privileges.

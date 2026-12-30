@@ -37,6 +37,9 @@ static constexpr char usage[] =
     "      [--keep-failures]             Track failures and related retries for PCAP or live\n"
     "      [--registry FILE]             Read-only registration and simulation rules\n"
     "      [--telemetry FILE]            Compare endpoint events with --registry and --pcap or --live\n"
+#ifdef __linux__
+    "      [--endpoint-trust FILE]       Require signed telemetry from one enrolled source\n"
+#endif
     "  censorate mcp --admission FILE    Review an exported admission lab audit only\n"
     "  censorate mcp --decision FILE     Review a redacted simulation result only\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
@@ -236,7 +239,7 @@ int main(int argc,char** argv) {
             throw Error("Missing FTLC analyzer. Build or reinstall Censorate.");
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
-            string live,file,scope,registry,radius,issuer,telemetry;
+            string live,file,scope,registry,radius,issuer,telemetry,endpointTrust;
             PilotOptions pilot;
             bool decision=false;
             bool snapshot=false,progress=false,keep=false;
@@ -253,6 +256,7 @@ int main(int argc,char** argv) {
                 else if (mode=="mcp" && flag=="--telemetry" && telemetry.empty()) telemetry=argv[i];
                 else if (mode=="mcp" && flag=="--registry" && registry.empty()) registry=argv[i];
 #ifdef __linux__
+                else if (mode=="mcp" && flag=="--endpoint-trust" && endpointTrust.empty()) endpointTrust=argv[i];
                 else if (mode=="mcp" && flag=="--radius" && radius.empty()) radius=argv[i];
                 else if (mode=="mcp" && flag=="--issuer" && issuer.empty()) issuer=argv[i];
                 else if (mode=="mcp" && pilot.option(flag,argv[i]))continue;
@@ -286,6 +290,7 @@ int main(int argc,char** argv) {
             }
             if (mode=="profile") profile(live,scope,seconds?seconds:10,progress);
             else {
+                if(!endpointTrust.empty() && telemetry.empty())throw Error("Use --endpoint-trust with --telemetry.");
                 if(!telemetry.empty() && (registry.empty() || snapshot || (live.empty() && file.empty())))
                     throw Error("Endpoint review requires --registry and an explicit --pcap or --live source.");
                 if (file.empty()) {
@@ -299,7 +304,7 @@ int main(int argc,char** argv) {
                 if(snapshot && !registry.empty()) throw Error("Snapshots have no discovery data.");
                 if((!radius.empty() || !issuer.empty()) && (live.empty() || registry.empty()))
                     throw Error("RADIUS review requires --live DEVICE and --registry FILE.");
-                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer,pilot,telemetry);
+                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer,pilot,telemetry,endpointTrust);
             }
         } else throw Error(usage);
         return 0;

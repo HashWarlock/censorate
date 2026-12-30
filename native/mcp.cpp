@@ -1,7 +1,7 @@
 #include "snapshot.hpp"
 #include "radius.hpp"
 #include "admission.hpp"
-#include "telemetry.hpp"
+#include "endpoint_source.hpp"
 #include <sys/stat.h>
 #include <iostream>
 #include <thread>
@@ -27,7 +27,34 @@ class Session {
     bool live=false;
     Radius radius;
     string sensor,filterName,registryPath,endpointPath;
-    Json frozenBatch;
+    Json frozenBatch,sourceReport;
+#ifdef __linux__
+    Json endpointPin;
+    SignedFeed endpointSigner;
+    string lastSignature;
+    uint64_t lastReview=0;
+#endif
+    Json endpointBatch(const string& raw,uint64_t now) {
+#ifdef __linux__
+        if(!endpointPin.is_null()) {
+            Json doc;
+            try {doc=endpointSigner.previousDocument(raw);}
+            catch(const std::exception&) {throw Error("Invalid endpoint signature or envelope.");}
+            auto batch=nac::endpoint::verifiedReport(doc,endpointPin,registry,now);
+            if(now<lastReview || (!sourceReport.is_null() &&
+              (doc.at("sequence")<sourceReport.at("sequence") || doc.at("issuedUs")<sourceReport.at("issuedUs") ||
+               (doc.at("sequence")==sourceReport.at("sequence") && raw.compare(0,128,lastSignature)!=0))))
+                throw Error("Endpoint clock or sequence rollback.");
+            lastReview=now;
+            lastSignature=raw.substr(0,128);
+            sourceReport=std::move(doc);
+            return batch;
+        }
+#else
+        (void)now;
+#endif
+        return nac::endpoint::batch(raw);
+    }
 #ifdef __linux__
     bool watching=false;
     std::mutex sampleLock;
@@ -53,7 +80,6 @@ class Session {
         // replace its batch, but cannot change the selected registry.
         if(live && configuration(registryPath)!=registry)
             throw Error("Registry changed. Restart the review.");
-        const auto doc=live?nac::endpoint::batch(ConfigFile(endpointPath).bytes(true)):frozenBatch;
         auto [events,idle]=window.observations();
         nac::Inventory inventory;
         nac::endpoint::Correlator matcher;
@@ -72,8 +98,10 @@ class Session {
             now=std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count();
         }
+        const auto doc=live?endpointBatch(ConfigFile(endpointPath).bytes(true),now):frozenBatch;
         auto result=matcher.review(doc,inventory.evaluate(registry,Json::object(),live?idle:0),now,loss,unknownLoss);
         result["captureId"]=capture;
+        if(!sourceReport.is_null())nac::endpoint::provenance(result,sourceReport);
         result["mode"]=live?"live":"replay";
         auto items=std::move(result.at("items"));
         result["items"]=Json::array();
@@ -276,9 +304,19 @@ class Session {
 
 public:
     explicit Session(Window& graph) : window(graph) {}
-    void telemetry(const string& path,bool streaming) {
+    void telemetry(const string& path,bool streaming,const string& trust,const string& aaa,const PilotOptions& pilot) {
         endpointPath=path;
-        if(!path.empty() && !streaming)frozenBatch=nac::endpoint::batch(ConfigFile(path).bytes());
+#ifdef __linux__
+        if(!trust.empty()) {
+            endpointPin=nac::endpoint::trust(ConfigFile(trust).bytes());
+            auto key=endpointPin.at("issuer").get<string>();
+            if(key==aaa || key==pilot.issuer)throw Error("Pin an independent endpoint issuer.");
+            endpointSigner.configure(path,key);
+        }
+#else
+        (void)trust;(void)aaa;(void)pilot;
+#endif
+        if(!path.empty() && !streaming)frozenBatch=endpointBatch(ConfigFile(path).bytes(),0);
     }
     void trust(const string& path,const string& issuer,const string& device,const string& scope,const string& reg,const PilotOptions& pilot) {
         radius.configure(path,issuer,pilot);
@@ -428,14 +466,14 @@ void admission_review(const string& report) {
     session.serve();
 }
 
-void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& path,const string& issuer,const PilotOptions& pilot,const string& telemetry) {
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& path,const string& issuer,const PilotOptions& pilot,const string& telemetry,const string& endpointTrust) {
     Window window;
     if (keep) window.keep_failures(token().substr(0,32));
     Session session(window);
     if(decision) {session.configure(file,true);session.serve();return;}
     session.trust(path,issuer,live,scope,registry,pilot);
-    session.telemetry(telemetry,!live.empty());
     if(!registry.empty() && path.empty()) session.configure(registry,false);
+    session.telemetry(telemetry,!live.empty(),endpointTrust,issuer,pilot);
     const vector<string> decodeArgs=keep?vector<string>{"-i","-"}:vector<string>{"-"};
     if (live.empty()) {
         // A FIFO supplied as a filename must not block MCP startup.

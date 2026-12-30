@@ -51,17 +51,17 @@ def serve(root, test):
 
 if __name__ == '__main__':
     os.umask(0o077)
-    if not __debug__ or len(sys.argv) != 3 or sys.argv[2] not in ('restored', 'outage'):
+    if not __debug__ or len(sys.argv) not in (3, 4) or sys.argv[2] not in ('restored', 'outage'):
         raise SystemExit('Use make approval-lab.')
     root = Path(sys.argv[1]).resolve()
     assert root.parent.parent == Path('build/approval-lab').resolve()
     with TemporaryDirectory(dir='build') as tmp:
         path = Path(tmp).resolve()
-        with Switch(path, remediation=True, tcp=True).running() as switch:
+        with Switch(path, remediation=True, tcp=True, managed=len(sys.argv) == 4).running() as switch:
             radius = LabRadius(path, plan(), switch, dict(attribute='Filter-Id', provisioned=PROVISIONED))
             test = Segment('supervised', root, path, radius)
             ports = {n: s.fileno() for n, s in switch.ports.items()}
-            with subprocess.Popen(['build/services', root, path, sys.argv[2]], pass_fds=tuple(ports.values()),
+            with subprocess.Popen(['build/services', root, path, *sys.argv[2:]], pass_fds=tuple(ports.values()),
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as worker:
                 test.service = worker
                 assert test.relay(ports)['started']

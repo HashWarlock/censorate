@@ -4,7 +4,7 @@ This history tracks [project milestones](roadmap.md) on the current branch. Only
 
 | Milestone | Change |
 | --- | --- |
-| [Unreleased](changes/unreleased.md) | Native endpoint telemetry correlation, competing socket claims and automated design review |
+| [Unreleased](changes/unreleased.md) | Signed endpoint reports, a managed ClamAV lab, packet correlation and automated design review |
 | [0.14.3](changes/0.14.3.md) | Signed approvals, supervised quarantine and verified rollback on a private software switch |
 | [0.14.2](changes/0.14.2.md) | Reference exporters and continuous session monitoring in the TUI and MCP |
 | [0.14.1](changes/0.14.1.md) | Read-only controller pilot and signed switch reconciliation |

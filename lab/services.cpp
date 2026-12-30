@@ -16,24 +16,26 @@ void save(const string& path,const string& bytes) {
 
 struct Lab {
     string root;
+    std::unique_ptr<ManagedPort> managed;
     Network net;
     std::map<int,int> ports;
     Exercise run;
     Applications apps;
     Json phases=Json::array(),changes=Json::array();
-    Lab(const string& dir,const string& tmp,const string& scenario):
-        root(dir),net(tmp),run(scenario) {
+    Lab(const string& dir,const string& tmp,const string& scenario,const string& guest):
+        root(dir),managed(guest.empty()?nullptr:std::make_unique<ManagedPort>(guest)),net(tmp,managed.get()),run(scenario) {
         apps.scenario=scenario;
         auto fds=next();
         for(int n:{17,20,34,35})ports[n]=fds.at(to_string(n)).get<int>();
         net.drain();
         send({{"started",true}});
     }
-    Json sample(bool lookup) {
+    Json sample(bool lookup,const string& challenge={}) {
         net.sockets=Json::array();
         auto trials=Json::array();
         for(auto& p:paths){
-            trials.push_back(net.transfer(p,request(p.port,lookup),apps));
+            if(managed && p.station==17)trials.push_back(net.managedTransfer(p,lookup,apps,challenge));
+            else trials.push_back(net.transfer(p,request(p.port,lookup),apps));
             net.drain();
         }
         save(root+"/services.pcap",net.pcap);
@@ -82,7 +84,11 @@ struct Lab {
         for(;;){
             auto input=next();
             const auto& kind=input.at("kind");
-            if(kind=="sample")send({{"trials",sample(input.at("lookup"))}});
+            if(kind=="sample"){
+                Json response={{"trials",sample(input.at("lookup"),input.value("challenge",""))}};
+                if(managed){response["report"]=managed->report;response["guest"]=managed->boot;}
+                send(response);
+            }
             else if(kind=="stop")return;
             else if(kind=="check")check(input);
             else if(kind=="transition")move(input.at("restore"));
@@ -119,8 +125,8 @@ int main(int argc,char** argv) {
     using namespace fixture;
     try {
         if(argc==3 && string(argv[1])=="--replay"){replay(argv[2]);return 0;}
-        require(argc==4);
-        Lab lab(argv[1],argv[2],argv[3]);
+        require(argc==4 || argc==5);
+        Lab lab(argv[1],argv[2],argv[3],argc==5?argv[4]:"");
         lab.serve();
         // Private lwIP threads have process lifetime. Avoid callbacks racing
         // destruction of the simulator's global queue.
