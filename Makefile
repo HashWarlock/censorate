@@ -222,7 +222,7 @@ PROVIDER_ROOT ?= $(CURDIR)/build/provider/root
 CLAM_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/clamav.h),$(PROVIDER_ROOT)/usr,/usr)
 YARA_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/yara.h),$(PROVIDER_ROOT)/usr,/usr)
 EVIDENCE_SOURCES = providers/evidence.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
-PROVIDER_SOURCES = providers/collector.hpp $(EVIDENCE_SOURCES)
+PROVIDER_SOURCES = providers/collector.hpp providers/observer.hpp $(EVIDENCE_SOURCES)
 PROVIDERS = clamav yara
 EXPORTERS = $(addprefix build/censorate-,$(PROVIDERS))
 AGENTS = $(addprefix build/managed-agent-,$(PROVIDERS))
@@ -248,6 +248,23 @@ provider-test: provider-contract-test $(SCANNER_TESTS)
 	LD_LIBRARY_PATH="$(PROVIDER_ROOT)/usr/lib/x86_64-linux-gnu$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" node tests/providers.mjs
 build/managed-client: lab/managed/client.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -s $< -o $@
+WAZUH_SOURCES = providers/wazuh/protocol.hpp $(EVIDENCE_SOURCES)
+.PHONY: wazuh-provider wazuh-test wazuh-deps managed-wazuh-lab managed-wazuh-compare
+build/censorate-wazuh: providers/wazuh/main.cpp native/signed_feed.hpp $(WAZUH_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+build/wazuh-manager-export: providers/wazuh/manager.cpp $(WAZUH_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+build/managed-agent-wazuh: lab/managed/agent.cpp providers/wazuh/witness.hpp providers/observer.hpp $(WAZUH_SOURCES) $(SERVICE_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -DCENSORATE_WAZUH $< -lcrypto -o $@
+wazuh-provider: build/censorate-wazuh build/wazuh-manager-export build/managed-agent-wazuh
+wazuh-test: wazuh-provider
+	node tests/wazuh.mjs
+wazuh-deps: managed-deps
+	bash lab/managed/wazuh/deps.sh
+managed-wazuh-lab: private SELECTION = wazuh
+managed-wazuh-compare: private SELECTION = wazuh-compare
+managed-wazuh-lab managed-wazuh-compare: wazuh-provider
+managed-wazuh-compare: $(AGENTS) $(EXPORTERS)
 managed-deps:
 	sh lab/controller-deps.sh managed
 managed-lab: private SELECTION = clamav
@@ -256,6 +273,6 @@ managed-compare: private SELECTION = compare
 managed-lab: build/managed-agent-clamav clamav-provider
 managed-yara-lab: build/managed-agent-yara yara-provider
 managed-compare: $(AGENTS) $(EXPORTERS)
-managed-lab managed-yara-lab managed-compare: build/managed-client build/services build/lab-adapter native
+managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh managed $(SELECTION)

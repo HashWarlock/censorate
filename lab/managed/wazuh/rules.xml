@@ -1,0 +1,17 @@
+<group name="censorate,">
+  <rule id="110200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="kind" type="pcre2">^censorate-image-v1$</field>
+    <description>Censorate executable observation</description>
+  </rule>
+  <rule id="110201" level="12">
+    <if_sid>110200</if_sid>
+    <field name="image_sha256" type="pcre2">^@MARKED@$</field>
+    <description>Known lab indicator on the running executable</description>
+  </rule>
+  <rule id="110202" level="3">
+    <if_sid>110200</if_sid>
+    <field name="image_sha256" type="pcre2">^@APPROVED@$</field>
+    <description>Explicitly approved replacement executable</description>
+  </rule>
+</group>

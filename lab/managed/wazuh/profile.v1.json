@@ -1,0 +1,3 @@
+{
+  "wazuh": {"engine":"Wazuh","policy":"rules.xml","rule":"110201","approvedRule":"110202"}
+}

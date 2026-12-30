@@ -14,7 +14,9 @@ const base=resolve('build/approval-lab');
 mkdirSync(base,{recursive:true});
 const profiles=json('lab/managed/providers.v1.json');
 const selection=process.argv[2]??'clamav';
-assert(process.argv.length<=3 && (selection==='compare'||Object.hasOwn(profiles,selection)),
+const comparison=['compare','wazuh-compare'].includes(selection);
+if(['wazuh','wazuh-compare'].includes(selection))Object.assign(profiles,json('lab/managed/wazuh/profile.v1.json'));
+assert(process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
        'Select a supported managed lab provider or compare.');
 const stages=['initial','contained','recheck','restored'];
 const rejectionTests=['wrong key','changed report','wrong asset','wrong site','unsigned downgrade'];
@@ -74,7 +76,8 @@ async function exercise(run,provider,name) {
   };
   async function sample(a,stage) {
     const before=await read();
-    const {trials,report:bytes,guest:current}=await nas.ask({kind:'sample',lookup:stage>=2,challenge:a.id});
+    const {trials,report:source,guest:current}=await nas.ask({kind:'sample',lookup:stage>=2,challenge:a.id});
+    const bytes=vm.exportReport?await vm.exportReport(source,a.id,stage+1,stages[stage]):source;
     const after=await read();
     assert.deepEqual(before,after);
     publish(after);
@@ -96,7 +99,7 @@ async function exercise(run,provider,name) {
     assert(!checks.some(c=>c.instance===item.instance));
     const marked=stage<2 || name==='unrepaired';
     assert.equal(p.imageSha256,marked?images.marked:images.clean);
-    assert.equal(p.rule,marked?profile.rule:'No match');
+    assert.equal(p.rule,marked?profile.rule:(profile.approvedRule??'No match'));
     assert.equal(item.reason,marked?'review_quarantine':'reported_benign');
     assert.equal(review.reviewCount,marked?1:0);
     if(stage===0)negativeChecks(file,trust,bytes);
@@ -198,8 +201,16 @@ async function suite(provider) {
   console.log('Managed lab',provider,run);
   const results=[];
   for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(run,provider,name));
+  const upstream={};
+  if(provider==='wazuh'){
+    const dir=join(run,'wrong-key');
+    mkdirSync(dir);
+    const vm=await boot(name=>join(dir,name),provider,profiles[provider].policy,false,true);
+    await vm.stop();
+    upstream.authentication=json(join(dir,'rejection.json'));
+  }
   const summary={schema:'censorate.managed-lab.v1',provider,labOnly:true,syntheticPolicy:true,syntheticApprovals:true,
-    hardwareVerified:false,siteEnforcement:false,rejectionTests,results,
+    hardwareVerified:false,siteEnforcement:false,rejectionTests,...upstream,results,
     totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
       changes:results.reduce((a,r)=>a+r.sent.length,0),
       verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
@@ -207,7 +218,7 @@ async function suite(provider) {
   save(join(run,'validation.json'),summary);
   return run;
 }
-if(selection==='compare'){
+if(comparison){
   const root=mkdtempSync(join(base,'compare-'));
   // Keep each active case directly under a private lab run, as required
   // by the NAS fixture. Group completed runs only after guest shutdown.

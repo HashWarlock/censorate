@@ -69,7 +69,7 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 | --- | --- | --- |
 | What principles govern this design? | `memory_get({"id":"philosophy:design"})` | Check the pillar, evidence and privilege boundaries. |
 | How do I implement a new evidence provider? | `memory_neighbors({"id":"trait:evidence-provider"})` | Follow `rule:evidence-provider` to the [blueprint](evidence-provider.md), [code map](areas/providers.md) and [ADR 0031](decisions/ADR-0031-evidence-provider.md). |
-| What can a Wazuh adapter publish? | `memory_get({"id":"document:docs/evidence-provider.md"})` | Check source authenticity, observed socket, verdict, policy and clock limits. An incomplete alert stays outside signed v1. |
+| What can a Wazuh adapter publish? | `memory_get({"id":"document:docs/wazuh.md"})` | Follow [ADR 0032](decisions/ADR-0032-wazuh.md) to the [two signatures and explicit verdicts](wazuh.md). An incomplete alert stays outside signed v1. |
 | What changed in 0.13? | `memory_get({"id":"document:docs/changes/0.13.0.md"})` | Read the milestone, commits and decisions. |
 | Why can a late receipt block restore? | `memory_neighbors({"id":"document:docs/changes/0.13.0.md"})` | Follow `adr:0021-application-evidence` and `adr:0022-segmentation-review`. |
 | Which code evaluates the receipt? | `memory_search({"query":"remediation receipt","kind":"document","limit":10})` | Choose a source under `docs/areas/`. A release entry also links directly to its maps. |

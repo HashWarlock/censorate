@@ -1,6 +1,10 @@
 // Guest management process. The harness provisions the policy and an
 // independently pinned key before boot. No network listener or command shell.
+#ifdef CENSORATE_WAZUH
+#include "../../providers/wazuh/witness.hpp"
+#else
 #include "../../providers/collector.hpp"
+#endif
 #include "../../controller/services.hpp"
 #include <iostream>
 #include <grp.h>
@@ -13,11 +17,18 @@ int main() {
     try {
         rlimit noCore{};
         require(!setrlimit(RLIMIT_CORE,&noCore));
+#ifdef CENSORATE_WAZUH
+        wazuh::checkVersion();
+        wazuh::Witness collector("/key.pem","/trust.json","eth0");
+        const string version=wazuh::version;
+#else
         Collector collector("/key.pem","/trust.json",string("/policy.")+Scanner::extension,"eth0");
+        const string version=Scanner::version();
+#endif
         require(!unlink("/key.pem"));
         utsname kernel{};
         require(!uname(&kernel));
-        std::cout<<Json{{"linux",kernel.release},{"scanner",Scanner::version()},{"boot",line("/proc/sys/kernel/random/boot_id")}}.dump()<<std::endl;
+        std::cout<<Json{{"linux",kernel.release},{"scanner",version},{"boot",line("/proc/sys/kernel/random/boot_id")}}.dump()<<std::endl;
         unsigned seq=0;
         for(string input;std::getline(std::cin,input);) {
             require(input.size()<=512);

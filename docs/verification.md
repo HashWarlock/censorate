@@ -2,11 +2,29 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## Wazuh manager and agent
+
+The [Wazuh adapter](wazuh.md) used the 4.14.12-1 amd64 packages in two separate Linux 6.12.117 guests per case. The Wazuh stable repository metadata dated 22 December 2026 verified with key fingerprint `0DCFCA5547B19D2A6099506096B3EE5F29111145` obtained from Wazuh over HTTPS. The compressed index and both archives matched the signed metadata. The packages report version 4.14.12, stage `rc2`, commit `885499b`. This check relies on the vendor's published key.
+
+The separate wrong-key boot produced Wazuh remoted error **1404** for agent 001 and zero signed alerts. The valid runs used authenticated agent traffic. The adapter rejected modified witness and manager envelopes, a previous alert paired with a new process, the wrong sequence and the wrong proposal. `make wazuh-test` also verified two explicit verdicts and 46 refusals, including re-signed conflicting facts, stale data, changed enrollment, lost evidence and unsupported versions.
+
+| Case | Evidence from PR-01 | Actual result |
+| --- | --- | --- |
+| Verified repair | Rule 110201 matched the marked image at SYN 15. In quarantine, remediation returned a receipt at frame 47. Rule 110202 matched the approved replacement at SYN 53. The separate receipt lookup succeeded at 68. | Two approved changes. Printing resumed at frame 77. Finance remained blocked at 82. The control client reached Finance at 88. |
+| Failed repair | The service returned a receipt, but the recheck still matched 110201. | One change. Printing stayed blocked and the endpoint stayed quarantined. |
+| Replayed report | A genuine signed report cited one packet. Its challenge differed from the next proposal. | Zero changes. The original Print only role remained in force. |
+
+`make managed-wazuh-compare` repeated these three cases with ClamAV 1.4.6, YARA 4.5.2 and Wazuh 4.14.12. The nine sessions agreed on all access decisions, final roles and service outcomes. Wazuh contributed eight verified reports, two quarantines, one restoration and 30 journaled service checks. All three providers together produced 24 reports, nine changes and 90 service checks. MCP refused all 18 exchanged provider pins. The unmodified Linux MCP binary from `b0c961a` verified all 24 reports and cited the same frames. The offline TUI also verified all 24 reports, opened the matching frames and rejected a mismatched pin in each of the nine sessions.
+
+The largest packet-to-socket difference was 38.433 ms for Wazuh, 56.904 ms for ClamAV and 50.706 ms for YARA. In two Wazuh samples the manager clock placed detection up to 394 ms before the guest's socket timestamp. The adapter preserved the timestamps and checked the signed event digest under its two-second skew allowance. Issue times followed socket observation by 3.34 to 4.21 seconds in the Wazuh run, including service trials. These figures describe a controlled QEMU TCG lab. They cannot predict production latency.
+
+The lab exercised FreeRADIUS 3.2.7, a test NAS and Open vSwitch 3.5.0 with simulated session facts and approvals. It used a harmless marked executable, an explicit replacement rule and a separate telemetry network. A privileged guest compromise, production malware coverage and physical enforcement remain untested.
+
 ## Evidence provider adapter
 
 After extracting the [common publisher](evidence-provider.md), `make provider-contract-test` ran a synthetic producer with no scanner or Linux socket collector. The native MCP reader verified the signature and cited frame 25 for each verdict. Only malicious prompted quarantine review. The producer withheld output for missing digests, conflicting events, stale or future times, an unknown verdict, invalid requests, a different key and sequence rollback.
 
-A new `make managed-compare` run repeated all six cases below with the shared publisher. Both engines produced the same access decisions. The prior Linux reader from `b0c961a` and the offline TUI verified all 16 reports. Both reviewers rejected the six exchanged pins. All 60 journaled service checks passed. The maximum observed packet-to-socket difference was 55.571 ms for ClamAV and 69.515 ms for YARA under controlled guest clocks. No remote EDR source was connected.
+A new `make managed-compare` run repeated all six cases below with the shared publisher. Both engines produced the same access decisions. The prior Linux reader from `b0c961a` and the offline TUI verified all 16 reports. Both reviewers rejected the six exchanged pins. All 60 journaled service checks passed. The maximum observed packet-to-socket difference was 55.571 ms for ClamAV and 69.515 ms for YARA under controlled guest clocks. That two-scanner run used no remote feed. The separate Wazuh run above exercises the manager path.
 
 ## Managed Linux endpoint
 

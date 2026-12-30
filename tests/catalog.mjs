@@ -51,6 +51,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
+    'docs/wazuh.md', 'docs/decisions/ADR-0032-wazuh.md',
     'docs/design-review.md', 'docs/evidence-provider.md', 'docs/decisions/ADR-0031-evidence-provider.md',
     'docs/decisions/ADR-0023-code-memory.md',
     'docs/decisions/ADR-0024-design-review.md', ...entries.map(e => e.path)];
@@ -126,7 +127,8 @@ test('the provider trait leads to the rule, implementation, decision and conform
   assert.deepEqual(active.data, standards.rules['evidence-provider']);
   assert.equal(guide.data.content, read('docs/evidence-provider.md'));
   for (const id of [area, blueprint]) assert.ok(results.some(r => r.id === id), id);
-  for (const id of [trait, rule, blueprint, 'adr:0031-evidence-provider', 'component:Evidence publisher',
+  for (const id of [trait, rule, blueprint, 'adr:0031-evidence-provider', 'adr:0032-wazuh',
+      'document:docs/wazuh.md', 'component:Evidence publisher',
       'data:Endpoint telemetry', 'document:docs/endpoint-report-v1.json', 'document:docs/areas/recovery.md'])
     assert.ok(edges.some(e => e.direction === 'out' && e.node.id === id), id);
   const planned = ask(entries, 'providers/future/adapter.cpp');

@@ -22,7 +22,7 @@ FTLC packet evidence ───────────────────�
 | It independently observes an outbound socket and a verdict for the same process launch, including both digests. | Authenticate the upstream source and map its events to [`provider::Observation`](../providers/evidence.hpp). Reuse `provider::Publisher`. A separate exporter can also implement the [wire contract](managed-endpoint.md#connect-a-provider) directly. |
 | It supplies an alert, device name or file path without the required evidence. | Keep the alert in the source system for investigation. Withhold the signed report. An explicitly selected [unsigned batch](endpoint.md) can describe a real socket with an unknown verdict. Never downgrade a pinned feed. |
 
-**Wazuh example, design only.** A file change on WS-10 with a rule severity and an agent ID cannot identify the process that opened a TCP connection. Before mapping it, verify the manager and agent, then obtain a separately observed connect event, the same process launch, the executable and policy digests and an explicit verdict. A severity, successful API call or quiet interval cannot establish a clean scan. If the source lacks these capabilities, document the gap. Never reconstruct them from the packet being tested.
+**[Wazuh example](wazuh.md).** An ordinary file change and severity cannot identify the process that opened a connection. A signed kernel observation supplies the socket and process launch. A separate manager guest evaluates the executable digest under a pinned rule set. The [adapter](../providers/wazuh/main.cpp) requires both signatures and an exact event match. Only an explicit rule for the approved replacement can produce a benign result.
 
 ## Implement an independent exporter
 
@@ -69,7 +69,7 @@ Add `providers/<id>/scanner.hpp` with the interface used by [the collector](../p
 | `make provider-contract-test` | The three synthetic verdicts cite frame 25. Only malicious yields `review_quarantine`. Invalid scope, timing, provenance or an unknown verdict produces no signature. |
 | Adapter-specific tests | Map a valid event and reject forged, stale, duplicate, unsupported, incomplete and conflicting source events. For remote feeds include lost connectivity, a moved agent and missed events. Test credentials stay outside Git. |
 | `make provider-test`, `make endpoint-test` and `make approval-test` | Exercise the reference engines, live and replay verification, clock bounds, ambiguity and consistent TUI/MCP results. Wrong keys, forged reports and unsigned downgrades fail. |
-| [Managed comparison](managed-endpoint.md#reproduce-the-cloud-lab) | Run `make managed-compare` and replay with `node tests/managed.mjs <comparison-directory>`. Compare normalized decisions and actual services with a reference provider. A new remote feed needs its own isolated harness before claiming equivalent coverage. |
+| [Managed comparison](managed-endpoint.md#reproduce-the-cloud-lab) | Run `make managed-compare` and replay with `node tests/managed.mjs <comparison-directory>`. Compare normalized decisions and actual services with a reference provider. Use `make managed-wazuh-compare` for both scanners and the independent Wazuh feed. |
 
 For control validation, require all three outcomes. A repaired endpoint returns to Print only after an independent receipt, approved image, fresh observation and second approval. A failed repair stays quarantined. Replaying a valid report against another proposal sends zero changes. The provider cannot select a role, authorize a change or release quarantine. Keep `identityVerified` and `enforced` false in the packet review.
 
@@ -79,4 +79,4 @@ Document the adapter ID, source version, authentication boundary, supported fact
 
 [Validation results](verification.md#evidence-provider-adapter) · [Decision](decisions/ADR-0031-evidence-provider.md) · [Agent guide](agent.md) · [Design review](design-review.md)
 
-[[trait:evidence-provider]] [[rule:evidence-provider]] [[adr:0031-evidence-provider]] [[component:Evidence publisher]] [[data:Endpoint telemetry]] [[document:docs/areas/providers.md]] [[document:docs/managed-endpoint.md]] [[document:docs/endpoint-trust-v1.json]] [[document:docs/endpoint-report-v1.json]] [[document:docs/endpoint-v1.json]]
+[[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[adr:0031-evidence-provider]] [[component:Evidence publisher]] [[data:Endpoint telemetry]] [[document:docs/areas/providers.md]] [[document:docs/managed-endpoint.md]] [[document:docs/endpoint-trust-v1.json]] [[document:docs/endpoint-report-v1.json]] [[document:docs/endpoint-v1.json]]

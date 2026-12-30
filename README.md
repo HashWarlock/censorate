@@ -12,7 +12,7 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 
 **In development** · [Match endpoint telemetry to a packet](docs/endpoint.md). In a fresh demo tab, open **Devices → Import registry** with [example-workstation.json](sample/example-workstation.json), then **Endpoint telemetry** with [traffic.endpoint.json](sample/traffic.endpoint.json). Follow the simulated alert to frame **#25** or call `endpoint_review` over MCP.
 
-**Managed endpoint lab** · [Compare ClamAV and YARA](docs/managed-endpoint.md) against the same packet and access checks. Run `make managed-compare` for verified rollback, a failed repair and a replayed report with each scanner. Both publish signed evidence separately from the packet engine.
+**Managed endpoint lab** · [Compare ClamAV and YARA](docs/managed-endpoint.md) with `make managed-compare`. Add a [Wazuh manager and agent](docs/wazuh.md) with `make managed-wazuh-compare`. All three exercise quarantine, verified rollback, failed repair and replay under the same access policy.
 
 ## Run the demo
 

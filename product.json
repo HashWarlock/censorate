@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-30T19:08:50.326Z",
+    "lastGenerated": "2026-12-30T19:46:42.539Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:bf8ab022ee912b36b6a20253ee4f2ed67955a034a45696a56b2b37d5ef9b414f"
+    "digest": "sha256:68fbad616b8670a7ae74e83f023b59683b87c7ba299a9fc0090b613fa35360bb"
   },
   "identity": {
     "name": "Censorate",
@@ -195,6 +195,7 @@
       "docs/endpoint-v1.json",
       "docs/managed-endpoint.md",
       "docs/evidence-provider.md",
+      "docs/wazuh.md",
       "docs/endpoint-report-v1.json",
       "docs/endpoint-trust-v1.json",
       "docs/pilot.md",
@@ -275,7 +276,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 31,
+    "count": 32,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

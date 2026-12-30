@@ -7,7 +7,10 @@ import {createHash} from 'node:crypto';
 
 const root=resolve(process.argv[2]);
 const profiles=JSON.parse(readFileSync('lab/managed/providers.v1.json'));
-const ids=existsSync(join(root,'comparison.json'))?Object.keys(profiles):[''];
+const comparison=join(root,'comparison.json');
+const ids=existsSync(comparison)?JSON.parse(readFileSync(comparison)).providers.map(p=>p.id):[''];
+if(ids.includes('wazuh'))Object.assign(profiles,JSON.parse(readFileSync('lab/managed/wazuh/profile.v1.json')));
+assert.deepEqual(ids,ids[0]?Object.keys(profiles):['']);
 const require=createRequire(import.meta.url);
 let chromium;
 try{({chromium}=require('playwright'))}

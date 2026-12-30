@@ -4,6 +4,7 @@
 #include <sys/un.h>
 #include <sys/socket.h>
 #include <poll.h>
+#include <cerrno>
 #include <thread>
 
 namespace fixture {
@@ -25,12 +26,20 @@ struct ManagedPort {
         require(path.string().size()<sizeof(a.sun_path) && std::filesystem::is_socket(std::filesystem::symlink_status(path)));
         a.sun_family=AF_UNIX;
         std::copy_n(path.c_str(),path.string().size(),a.sun_path);
-        int fd=socket(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0);
-        timeval timeout{25,0};
-        require(fd>=0 && !setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout)) &&
-                !setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout)) &&
-                !connect(fd,(sockaddr*)&a,sizeof a),"Guest channel unavailable.");
-        return fd;
+        // A QEMU Unix socket can be visible between bind and listen.
+        // Only retry initial connection, never replay a guest operation.
+        for(int i=0;i<300;++i) {
+            int fd=socket(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0);
+            timeval timeout{25,0};
+            require(fd>=0 && !setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout)) &&
+                    !setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout)),"Guest socket unavailable.");
+            if(!connect(fd,(sockaddr*)&a,sizeof a))return fd;
+            const auto error=errno;
+            close(fd);
+            require(error==ECONNREFUSED || error==ENOENT,"Guest connection failed.");
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        throw std::runtime_error("Guest channel did not start listening.");
     }
     explicit ManagedPort(const string& dir):control(channel(dir,"mgmt")),wire(channel(dir,"wire")),boot(response()){
         services::require(boot.contains("linux") && boot.contains("scanner"),"No endpoint agent.");

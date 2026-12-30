@@ -62,6 +62,8 @@ The [endpoint matcher](decisions/ADR-0028-endpoint-correlation.md) joins one pro
 
 The [adapter blueprint](evidence-provider.md) and [ADR 0031](decisions/ADR-0031-evidence-provider.md) define the producer boundary. The Linux collector and an independent adapter can both supply `provider::Observation` to [[component:Evidence publisher]]. It validates scope, timing, sequence and detection provenance, then signs the existing report. The adapter must establish upstream authenticity and process ownership. See [[rule:evidence-provider]].
 
+The [Wazuh integration](wazuh.md) verifies a separately signed socket observation and a manager export in the producer. Only a matching enrolled agent, policy, image, launch and request can yield a verdict. The [decision](decisions/ADR-0032-wazuh.md) limits this to the isolated lab profile. [[adr:0032-wazuh]] [[document:docs/wazuh.md]]
+
 In the [managed lab](managed-endpoint.md) the supervisor binds this fourth source to the current proposal before issuing the operator signature. The agent and its test application run inside a disposable Linux VM with separate network and management channels. The lab records the report digest with each proposal result. A second observation and known replacement digest are required for a repair, in addition to the adapter's independent checks.
 
 ## Session review
