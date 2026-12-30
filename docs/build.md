@@ -8,6 +8,8 @@ On Linux the host uses OpenSSL 3 libcrypto to verify signed accounting exports. 
 
 Use `make watch-test` for the deterministic clock and capacity checks. Run `make pilot-test` on Linux to compare the signed fixtures through the native MCP host and the WASI viewer. The test needs Node 24, Chromium and Playwright from Node or the pinned test environment. `make pilot-lab` adds fresh [private controller lab](controllers.md) measurements. See the [readback guide](pilot.md).
 
+Use `make endpoint-test` to check [endpoint correlation](endpoint.md) in the native graph, the private capture fixture and the WASI viewer with Node.js, Playwright and Chromium. Rebuild `make wasm viewer` when changing the shared correlator.
+
 Use `make approval-test` for the separate native lab adapter and `make approval-demo` to approve one isolated change at a time. Run `make approval-check` to verify the full [approval and rollback lab](approvals.md), including offline packet links. The software switch uses the same dependencies as the service lab.
 
 ## Switch to the native commands

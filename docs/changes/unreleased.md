@@ -1,8 +1,10 @@
-# Censorate Unreleased · Code questions and automated design review
+# Censorate Unreleased · Endpoint correlation and design review
+
+Compare [endpoint security telemetry](../endpoint.md) with outbound TCP SYN evidence in the TUI and MCP. The [shared matcher](../decisions/ADR-0028-endpoint-correlation.md) reports conflicts and links unique results to packets. The private lab adds a competing socket claim and checks that the operator withholds quarantine.
 
 Review proposals and Git changes against active Hashstack rules. Flag potential conflicts and missing evidence, trace affected code and recommend tests. Add a searchable milestone history, code maps and a local question and diff helper. The shorter README starts with the offline packet demo. The coding agent follows design decisions and checks through Hashstack without access to live traffic.
 
-**Where to change it** · [catalog](../areas/catalog.md)
+**Where to change it** · [identity](../areas/identity.md) · [packet graph](../areas/packet-graph.md) · [recovery](../areas/recovery.md) · [catalog](../areas/catalog.md)
 
 See the [controller pilot](../pilot.md) for the read-only session comparison introduced in 0.14.1 and [reference exporters](../exporters.md) for continuous session monitoring in 0.14.2. The [supervised lab](../approvals.md) adds separate approvals for quarantine, rollback and retry in 0.14.3.
 
@@ -10,4 +12,4 @@ See the [controller pilot](../pilot.md) for the read-only session comparison int
 
 [Design review guide](../design-review.md) · [ADR 0024](../decisions/ADR-0024-design-review.md)
 
-[[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]
+[[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]

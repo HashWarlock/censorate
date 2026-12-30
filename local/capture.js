@@ -173,7 +173,7 @@ async function begin(){
     worker.onmessage=({data})=>{
       if(s!==active)return;
       if(data.stats)s.stats=data.stats;
-      if(nacState.feed?.mode==='radius' && !nacState.feed.coverage.loss &&
+      if((nacState.endpointExpiry || (nacState.feed?.mode==='radius' && !nacState.feed.coverage.loss)) &&
          (data.dropped || data.stats?.captureDrops || data.stats?.interfaceDrops))nacInvalidate();
       if(data.heartbeat){s.dropped=data.dropped;counters(s);return}
       if(data.rows)ingest(s,data);

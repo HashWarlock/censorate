@@ -8,6 +8,10 @@
 | Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. Reference exporters and watch mode track changes between reviews. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The lab adapter requires a signed decision for each change and independently checks quarantine and rollback after restarts. | Prove the complete sequence against one supported controller on an isolated site port. |
 
+## Endpoint correlation in development
+
+[Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. Validate a real producer’s event provenance, timing, process identifiers and coverage before using its output to inform a site decision. Continuity through reauthentication and physical enforcement remain open.
+
 ## Delivery plan
 
 | Milestone | Outcome | Evidence required to advance |

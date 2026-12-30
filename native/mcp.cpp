@@ -1,6 +1,7 @@
 #include "snapshot.hpp"
 #include "radius.hpp"
 #include "admission.hpp"
+#include "telemetry.hpp"
 #include <sys/stat.h>
 #include <iostream>
 #include <thread>
@@ -25,7 +26,8 @@ class Session {
     string capture=token().substr(0,32);
     bool live=false;
     Radius radius;
-    string sensor,filterName,registryPath;
+    string sensor,filterName,registryPath,endpointPath;
+    Json frozenBatch;
 #ifdef __linux__
     bool watching=false;
     std::mutex sampleLock;
@@ -45,6 +47,49 @@ class Session {
         return feed;
     }
 #endif
+    Json endpoints(const Json& args) {
+        if(endpointPath.empty()) throw Error("Select --telemetry and --registry at startup.");
+        // Replay fixes both inputs at startup. A live source may atomically
+        // replace its batch, but cannot change the selected registry.
+        if(live && configuration(registryPath)!=registry)
+            throw Error("Registry changed. Restart the review.");
+        const auto doc=live?nac::endpoint::batch(ConfigFile(endpointPath).bytes(true)):frozenBatch;
+        auto [events,idle]=window.observations();
+        nac::Inventory inventory;
+        nac::endpoint::Correlator matcher;
+        for(const auto& event:events){
+            const auto& p=event->data;
+            auto obs=p.value("observation",Json(nullptr));
+            inventory.observe(p.at("id"),p.at("us"),obs,p.at("op"));
+            matcher.observe(p.at("id"),p.at("us"),obs,p.at("op"),false,p.at("flow"),p.at("src"),p.at("dst"));
+        }
+        uint64_t now=0;
+        bool loss=false,unknownLoss=false;
+        if(live){
+            const auto stats=source->telemetry();
+            loss=!window.running() || stats.at("captureDrops")>0 || stats.at("interfaceDrops")>0;
+            unknownLoss=stats.at("captureDrops").is_null() || stats.at("interfaceDrops").is_null();
+            now=std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count();
+        }
+        auto result=matcher.review(doc,inventory.evaluate(registry,Json::object(),live?idle:0),now,loss,unknownLoss);
+        result["captureId"]=capture;
+        result["mode"]=live?"live":"replay";
+        auto items=std::move(result.at("items"));
+        result["items"]=Json::array();
+        result["total"]=items.size();
+        const size_t offset=args.value("offset",0u),limit=args.value("limit",20u);
+        for(size_t i=offset;i<items.size() && i<offset+limit;++i){
+            auto& item=items[i];
+            if(!item.at("frame").is_null()){
+                item["citation"]=capture+"#"+item.at("frame").dump();
+                item["device"]=capture+"#"+item.at("device").get<string>();
+            }
+            result["items"].push_back(std::move(item));
+        }
+        result["nextOffset"]=offset+limit<items.size()?Json(offset+limit):Json(nullptr);
+        return result;
+    }
     Json devices(const string& name,const Json& args) {
         auto [events,idleUs]=window.observations();
         nac::Inventory index;
@@ -125,6 +170,7 @@ class Session {
     }
 
     Json query(const string& name,const Json& args) {
+        if(name=="endpoint_review")return endpoints(args);
         if(name=="segmentation_get") {
             if(segmentationReport.is_null())throw Error("Start with --segmentation DIR.");
             if(!args.contains("frame"))return segmentationReport;
@@ -230,6 +276,10 @@ class Session {
 
 public:
     explicit Session(Window& graph) : window(graph) {}
+    void telemetry(const string& path,bool streaming) {
+        endpointPath=path;
+        if(!path.empty() && !streaming)frozenBatch=nac::endpoint::batch(ConfigFile(path).bytes());
+    }
     void trust(const string& path,const string& issuer,const string& device,const string& scope,const string& reg,const PilotOptions& pilot) {
         radius.configure(path,issuer,pilot);
 #ifdef __linux__
@@ -378,12 +428,13 @@ void admission_review(const string& report) {
     session.serve();
 }
 
-void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& path,const string& issuer,const PilotOptions& pilot) {
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& path,const string& issuer,const PilotOptions& pilot,const string& telemetry) {
     Window window;
     if (keep) window.keep_failures(token().substr(0,32));
     Session session(window);
     if(decision) {session.configure(file,true);session.serve();return;}
     session.trust(path,issuer,live,scope,registry,pilot);
+    session.telemetry(telemetry,!live.empty());
     if(!registry.empty() && path.empty()) session.configure(registry,false);
     const vector<string> decodeArgs=keep?vector<string>{"-i","-"}:vector<string>{"-"};
     if (live.empty()) {

@@ -78,6 +78,14 @@ int address_fd(int fd, int port, int server) {
     if (server) return lwip_bind(fd, (struct sockaddr *)&dest, sizeof dest);
     return lwip_connect(fd, (struct sockaddr *)&dest, sizeof dest);
 }
+/* Read the ephemeral port from the virtual client's socket. The packet
+ * decoder and the supervisor cannot supply this observation. */
+int local_port(int fd) {
+    struct sockaddr_in local = {0};
+    socklen_t n = sizeof local;
+    if (lwip_getsockname(fd, (struct sockaddr *)&local, &n)) return -1;
+    return lwip_ntohs(local.sin_port);
+}
 static struct sockaddr_in peer;
 int receive_data(int fd, void *buf, int len) {
     socklen_t size = sizeof peer;

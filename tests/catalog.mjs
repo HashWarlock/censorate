@@ -69,6 +69,7 @@ test('questions point to the relevant history, source, constraint and checks', (
     ['Where do I add a DNS decoder?', 'decoder'],
     ['Where would I add a new vendor profile?', 'controllers'],
     ['How do we verify signed sessions?', 'identity'],
+    ['Where does endpoint telemetry match a socket?', 'identity'],
     ['Where do we validate signed switch readback?', 'identity'],
     ['What happens if the recovery worker crashes?', 'recovery'],
     ['Why does a 200 on /health leave a failed receipt request unresolved?', 'incidents'],

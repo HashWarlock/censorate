@@ -30,12 +30,14 @@ struct Lab {
         send({{"started",true}});
     }
     Json sample(bool lookup) {
+        net.sockets=Json::array();
         auto trials=Json::array();
         for(auto& p:paths){
             trials.push_back(net.transfer(p,request(p.port,lookup),apps));
             net.drain();
         }
         save(root+"/services.pcap",net.pcap);
+        save(root+"/sockets.json",net.sockets.dump()+"\n");
         return trials;
     }
     void check(Json input) {

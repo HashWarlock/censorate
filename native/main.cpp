@@ -36,6 +36,7 @@ static constexpr char usage[] =
     "  censorate mcp [--pcap FILE | --snapshot FILE | --live DEVICE [--scope FILTER]]\n"
     "      [--keep-failures]             Track failures and related retries for PCAP or live\n"
     "      [--registry FILE]             Read-only registration and simulation rules\n"
+    "      [--telemetry FILE]            Compare endpoint events with --registry and --pcap or --live\n"
     "  censorate mcp --admission FILE    Review an exported admission lab audit only\n"
     "  censorate mcp --decision FILE     Review a redacted simulation result only\n"
     "  censorate viewer > Censorate.html Offline viewer with the sample\n"
@@ -235,7 +236,7 @@ int main(int argc,char** argv) {
             throw Error("Missing FTLC analyzer. Build or reinstall Censorate.");
 #endif
         } else if (mode=="capture" || mode=="mcp" || mode=="profile") {
-            string live,file,scope,registry,radius,issuer;
+            string live,file,scope,registry,radius,issuer,telemetry;
             PilotOptions pilot;
             bool decision=false;
             bool snapshot=false,progress=false,keep=false;
@@ -249,6 +250,7 @@ int main(int argc,char** argv) {
                 if (flag=="--progress" && mode=="profile" && !progress) {progress=true;continue;}
                 if (++i>=argc || !*argv[i]) throw Error(usage);
                 if (flag=="--live" && live.empty() && file.empty()) live=argv[i];
+                else if (mode=="mcp" && flag=="--telemetry" && telemetry.empty()) telemetry=argv[i];
                 else if (mode=="mcp" && flag=="--registry" && registry.empty()) registry=argv[i];
 #ifdef __linux__
                 else if (mode=="mcp" && flag=="--radius" && radius.empty()) radius=argv[i];
@@ -284,6 +286,8 @@ int main(int argc,char** argv) {
             }
             if (mode=="profile") profile(live,scope,seconds?seconds:10,progress);
             else {
+                if(!telemetry.empty() && (registry.empty() || snapshot || (live.empty() && file.empty())))
+                    throw Error("Endpoint review requires --registry and an explicit --pcap or --live source.");
                 if (file.empty()) {
 #ifdef _WIN32
                     file=utf8((root/"sample/traffic.pcap").c_str());
@@ -295,7 +299,7 @@ int main(int argc,char** argv) {
                 if(snapshot && !registry.empty()) throw Error("Snapshots have no discovery data.");
                 if((!radius.empty() || !issuer.empty()) && (live.empty() || registry.empty()))
                     throw Error("RADIUS review requires --live DEVICE and --registry FILE.");
-                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer,pilot);
+                mcp(file,live,scope,snapshot,keep,registry,decision,radius,issuer,pilot,telemetry);
             }
         } else throw Error(usage);
         return 0;

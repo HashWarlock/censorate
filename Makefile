@@ -50,7 +50,7 @@ design-review: catalog
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
 HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
 SESSION_FILES = native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
-.PHONY: native native-test native-live nac-test dist-native
+.PHONY: native native-test native-live nac-test endpoint-test dist-native
 native: build/censorate build/censorate-capture $(if $(filter Linux,$(shell uname -s)),build/censorate-export)
 build/censorate-export: native/export.cpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -static-libstdc++ -static-libgcc $< -lcrypto -o $@
@@ -60,7 +60,7 @@ build/main.o: native/main.cpp native/doctor.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/ui.o: native/ui.cpp $(HOST_FILES) $(SESSION_FILES) build/deps/httplib.h | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -isystem build/deps -c $< -o $@
-build/mcp.o: native/mcp.cpp native/admission.hpp $(HOST_FILES) $(SESSION_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
+build/mcp.o: native/mcp.cpp native/telemetry.hpp native/admission.hpp $(HOST_FILES) $(SESSION_FILES) native/graph.hpp native/failures.hpp native/incidents.hpp native/snapshot.hpp native/timeline.hpp | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
 build/controllers.o: native/controllers.cpp native/registry.hpp native/nac.hpp controller/profile.hpp controller/recovery.hpp controller/services.hpp native/segmentation.hpp native/digest.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -c $< -o $@
@@ -73,6 +73,8 @@ build/capture-fixture: native/capture.cpp native/device.hpp native/pcap_api.hpp 
 native-test: native build/capture-fixture build/censorate-plan build/recovery-worker
 	python3 -m unittest discover -s tests
 	python3 tests/native.py
+endpoint-test: viewer build/capture-fixture
+	node tests/telemetry.mjs
 nac-test: viewer build/capture-fixture
 	python3 tests/profile_browser.py
 	python3 -m unittest discover -s tests -p test_nac.py

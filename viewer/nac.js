@@ -42,7 +42,7 @@ async function nacAction(action){
     $('nacBody').inert=$('nacTabs').inert=nacState.busy=false;
     $('admissionLab').disabled=$('quarantineLab').disabled=$('nacLab').disabled=!!capture.stream || $('open').disabled;
     $('closeNac').disabled=false;
-    for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport'])$(id).disabled=!nacState.report;
+    for(const id of ['nacAdd','nacSearch','changeSite','nacExport','nacImport','endpointOpen'])$(id).disabled=!nacState.report;
   }
 }
 async function registryFile(value){
@@ -92,7 +92,12 @@ async function nacSave(next,pane,index){
   clearTimeout(s.expiry);
   nacPane(pane,index);
 }
+function clearEndpointExpiry(){
+  clearTimeout(nacState.endpointExpiry);
+  nacState.endpointExpiry=null;
+}
 function nacPane(pane,index=0){
+  clearEndpointExpiry();
   if(pane!=='sessions')stopWatch();
   nacState.pane=pane;
   nacState.selected=index;
@@ -153,6 +158,7 @@ function nacRender(){
   $('nacHint').textContent=s.lab?'Training data only. Close and choose Demo to leave.':
     s.persistent?'Private file · edits saved locally':'Tab only · save the registry to keep registrations and rules.';
   $('nacImport').hidden=!!s.lab;
+  $('endpointOpen').hidden=!!s.lab || !!capture.snapshot || !!capture.admissionLab;
   $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',rules:'Access policies',sessions:'Session review'})[s.pane]+'  /  '+items.length;
   $('nacAdd').textContent=s.pane==='rules'?'+ Add policy':'+ Register device';
   for(const b of $('nacTabs').children)b.setAttribute('aria-pressed',b.dataset.pane===s.pane);
@@ -277,11 +283,13 @@ function nacDevice(row){
 
 async function openDevices(pane="observed"){
   stopWatch();
+  clearEndpointExpiry();
   if(capture.admissionLab)return admissionOpen();
   const s=nacState;
   stop();
   if(!nacDialog.open)nacDialog.showModal();
   s.report=null;
+  $('endpointOpen').hidden=true;
   $('nacHeading').textContent='Reading inventory';
   $('nacDetail').textContent='Reading sender evidence locally…';
   $('nacList').replaceChildren();
@@ -314,7 +322,7 @@ nacDialog.addEventListener('close',()=>{
   if(nacDialog.open)return;
   stopWatch();
   $('watchLog').replaceChildren();
-  clearTimeout(nacState.expiry);nacState.feed=null;
+  clearTimeout(nacState.expiry);clearEndpointExpiry();nacState.feed=null;
   nacState.observations='';nacState.source=null;nacState.report=null;
   $('nacDetail').replaceChildren();$('nacList').replaceChildren();
 });
@@ -489,13 +497,14 @@ function startWatch(){
   watch.timer=setTimeout(tick,1000);
 }
 function nacInvalidate(){
+  clearEndpointExpiry();
   const s=nacState;
   if(!s.source?.live)return;
   if(!capture.stream || capture.stream.id!==s.source.session)stopWatch();
   s.feed=null;
   if(s.report)delete s.report.review;
   clearTimeout(s.expiry);
-  if(nacDialog.open && (s.pane==='sessions' || $('zoneBack')) && s.report){
+  if(nacDialog.open && (s.pane==='sessions' || $('zoneBack') || $('endpointReview')) && s.report){
     if(s.watch)nacRender();
     else nacPane('sessions');
     nacNotice('Review expired or capture ended. Refresh Devices for a new comparison.');
@@ -626,7 +635,7 @@ function nacAlert(row){
   });
   $('previewZone').onclick=()=>nacZone(row,false);
 }
-function nacZone(row,release){
+function nacZone(row,release,back=()=>nacAlert(row)){
   const s=nacState,el=$('nacDetail');
   const session=s.report.review?.items.find(r=>r.device===row.id && (r.verified || s.lab));
   const asset=nacAsset(row)?.name||row.address||row.mac;
@@ -636,7 +645,7 @@ function nacZone(row,release){
     '<div class="sub">One endpoint · '+esc(session?.port||'Port unconfirmed')+' · '+esc(session?.session||'Session unconfirmed')+'</div>'+
     (release?
       '<div class="decision"><strong>Return to service · pending review</strong><p>Restore '+esc(role)+' only after independent checks and approval.</p></div>'+
-      '<p>1. Investigate the DNS failures. Repair the configuration or remediate the endpoint, then verify its health.</p>'+
+      '<p>1. Investigate the evidence. Repair the configuration or remediate the endpoint, then verify its health.</p>'+
       '<p>2. Reauthenticate the device. Confirm the new session, owner, port and current policy.</p>'+
       '<p>3. Obtain approval, verify the restored role on the controller and test both permitted and restricted services.</p>':
       '<div class="decision"><strong>'+esc(role)+' → Quarantine</strong><p>Proposed scope for investigation. A network administrator must confirm the session and approve any change separately.</p></div>'+
@@ -644,6 +653,84 @@ function nacZone(row,release){
       '<p>Verify the role on the controller. Test remediation access and business restrictions independently.</p>')+
     '<div class="sub">No controller connected · 0 network changes</div><div class="evidence"><button id="zoneBack">Back to evidence</button>'+
     (release?'':'<button id="releasePlan">Review release criteria →</button>')+'</div>';
-  $('zoneBack').onclick=()=>nacAlert(row);
-  if(!release)$('releasePlan').onclick=()=>nacZone(row,true);
+  $('zoneBack').onclick=back;
+  if(!release)$('releasePlan').onclick=()=>nacZone(row,true,back);
+}
+
+// The operator chooses a batch for this window. Re-evaluate the current
+// packets in the same C++ worker as MCP. Nothing enters the registry or PCAP.
+$('endpointOpen').onclick=()=>$('endpointFile').click();
+$('endpointFile').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file || capture.snapshot || nacState.lab || capture.admissionLab)return;
+  nacAction(async()=>{
+    const origin=capture,live=origin.stream;
+    if(nacState.report)nacPane('observed');
+    if(file.size>262144)throw Error('Endpoint telemetry exceeds 256 KiB.');
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if(origin!==capture || live!==origin.stream)throw Error('Capture changed. Select the file again.');
+    await openDevices();
+    const s=nacState,packets=live?.packets||rows;
+    if(origin!==capture || live!==origin.stream || s.source.id!==origin.captureId)throw Error('Capture changed.');
+    const loss=()=>!!live && (!!live.dropped || live.stats?.captureDrops>0 ||
+      live.stats?.interfaceDrops>0 || live.stopping || origin.stream!==live);
+    const input={endpoint:raw,registry:configuration(),liveNow:live?Date.now()*1000:0,loss:!!loss(),
+      unknownLoss:!!live && (live.stats?.captureDrops==null || live.stats?.interfaceDrops==null)};
+    const first=packets[0]?.id;
+    const batch=packets.map(p=>JSON.stringify([p.id,p.us,p.observation||null,p.op,!!p.untimed,p.flow,p.src,p.dst])+'\n').join('');
+    const report=await nacWorker(JSON.stringify(input)+'\n'+batch);
+    if(origin!==capture || live && (live!==origin.stream || live.packets[0]?.id!==first || (!input.loss && loss())))
+      throw Error('Capture changed. Refresh the comparison.');
+    endpointView(report);
+  });
+};
+function endpointView(report){
+  const s=nacState,el=$('nacDetail');
+  const label={site_mismatch:'Site differs',clock_uncertain:'Packet times uncertain',no_packet:'No matching SYN',
+    coverage_incomplete:'Live coverage incomplete',ambiguous_socket:'Competing socket records',
+    address_conflict:'Address ownership conflict',registration_required:'Check registration and sender',
+    stale_connection:'Connection outside time window',instance_conflict:'Process identity conflict',
+    ambiguous_verdict:'Multiple verdicts',no_verdict:'No matching detection',stale_verdict:'Detection outside time window',
+    reported_benign:'Reported benign',reported_suspicious:'Investigate',review_quarantine:'Review quarantine'};
+  const first=report.items.find(item=>item.reason==='review_quarantine')||report.items.find(item=>item.device);
+  const focus=first && s.report.items.findIndex(row=>row.id===first.device);
+  if(first && focus>=0)nacPane('observed',focus);
+  if(s.source.live && report.reviewCount){
+    const valid=report.items.filter(r=>r.reason==='review_quarantine');
+    const until=Math.min(...valid.map(r=>Math.min(r.packetUs,r.detectionUs)))+report.freshnessUs;
+    if(until<=Date.now()*1000){nacPane('observed');nacNotice('Endpoint evidence expired. Select fresh events.');return}
+    s.endpointExpiry=setTimeout(nacInvalidate,Math.ceil(until/1000)-Date.now());
+  }
+  $('nacMode').textContent='EVIDENCE ONLY';
+  const cards=report.items.map((r,i)=>{
+    const hit=r.reason==='review_quarantine';
+    return '<div class="hit'+(hit?' flag':'')+'"><div class="line"><strong>'+esc(r.process)+'</strong>'+
+      '<span class="reason">'+esc(label[r.reason]||r.reason)+'</span></div>'+
+      '<p>'+esc(nacAsset(r)?.name||r.mac)+' · '+esc(r.instance)+' · TCP '+esc(r.local)+' → '+esc(r.remote)+'</p>'+
+      '<div class="line"><span class="sub">'+esc(r.connection)+(r.frame?' · '+r.deltaUs+' µs apart':'')+
+      (r.detection?'<br>'+esc(r.detection)+' · External verdict · '+esc(r.verdict):'')+'</span>'+
+      (r.frame?'<button data-syn="'+r.frame+'">'+pad(r.frame)+' / '+esc(r.flow)+' ↗</button>':'')+'</div>'+
+      (hit?'<div class="nacLine"><button data-bind="'+i+'">Check session</button>'+
+        '<button data-plan="'+i+'">Preview quarantine</button></div>':'')+'</div>';
+  });
+  el.innerHTML='<section id="endpointReview"><div class="cap">Endpoint telemetry · '+esc(report.site)+'</div>'+
+    '<h2>'+report.reviewCount+' connection'+(report.reviewCount===1?'':'s')+' for quarantine review</h2>'+
+    '<div class="sub">'+esc(report.source)+' · Unverified import · Frozen window · 0 network changes</div>'+
+    (report.lossCountersUnknown?'<p>Some live drop counters are unavailable. Coverage is uncertain.</p>':'')+
+    '<p>Only a unique socket and process match can support a review. Confirm the active session and obtain independent approval.</p>'+
+    cards.join('')+'</section>';
+  el.scrollTop=0;
+  for(const b of el.querySelectorAll('[data-syn]'))b.onclick=()=>nacJump(Number(b.dataset.syn));
+  for(const b of el.querySelectorAll('[data-bind],[data-plan]')){
+    const match=report.items[Number(b.dataset.bind??b.dataset.plan)];
+    const device=s.report.items.find(d=>d.id===match.device && d.asset===match.asset);
+    if(!device){b.disabled=true;continue}
+    if(b.hasAttribute('data-plan'))b.onclick=()=>nacZone(device,false,()=>endpointView(report));
+    else b.onclick=()=>nacAction(async()=>{
+      await openDevices('sessions');
+      const index=s.report.review?.items.findIndex(r=>r.device===device.id && r.asset===device.asset);
+      if(index>=0)nacPane('sessions',index);
+      else if(s.report.review)nacNotice('No current matching device session. Verify the attachment independently.');
+    });
+  }
 }

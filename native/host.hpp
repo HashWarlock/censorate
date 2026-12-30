@@ -95,7 +95,7 @@ struct PilotOptions {
 };
 void ui(const string& registry={},const string& radius={},const string& issuer={},const PilotOptions& pilot={});
 string viewer(bool live);
-void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& radius,const string& issuer,const PilotOptions& pilot);
+void mcp(const string& file, const string& live, const string& scope, bool snapshot, bool keep,const string& registry,bool decision,const string& radius,const string& issuer,const PilotOptions& pilot,const string& telemetry);
 void admission_review(const string& report);
 int controllers(int argc,char** argv);
 Json controller_examples();

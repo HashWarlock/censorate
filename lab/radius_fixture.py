@@ -68,10 +68,10 @@ class LabRadius:
         assert self.plan['selectors'] == list(binding('LAB-01'))
         assert plan['labOnly'] and plan['driver'] == 'radius-role.v1'
 
-    def client(self, port, mode):
+    def client(self, port, mode, *, supervised=False):
         # Allow for a busy CI host during login. Keep single-shot CoA and
         # its intentional lost-ACK timeout unchanged.
-        timeout = '3' if mode == 'auth' else ('15' if self.switch.observer else '1')
+        timeout = '3' if mode == 'auth' or supervised else ('15' if self.switch.observer else '1')
         return ['radclient', *self.config, '-S', self.secret_file, '-r', '1', '-t', timeout,
                 '-x', *(['-b'] if mode == 'auth' else []), f'{LOOPBACK}:{port}', mode]
 
@@ -209,7 +209,8 @@ server lab {{
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind((LOOPBACK, 0))
             sock.settimeout(3)
-            client = subprocess.Popen(self.client(sock.getsockname()[1], 'coa'), text=True,
+            supervised = approved is not None and fault not in ('lose-ack', 'lose-request')
+            client = subprocess.Popen(self.client(sock.getsockname()[1], 'coa', supervised=supervised), text=True,
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             try:
                 client.stdin.write(request(values))

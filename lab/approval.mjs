@@ -7,6 +7,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,unlinkSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {report} from './approval_report.mjs';
+import {detection} from './endpoint.mjs';
 import {sources,save,json,pipe,flush,prior,restricted,issuer} from './approval_sources.mjs';
 
 const interactive=process.argv[2]==='--interactive';
@@ -22,6 +23,7 @@ const prompt=interactive?createInterface({input:process.stdin,output:process.std
 const cases={
   restored:['restoration_verified',2,prior],
   declined:['operator_declined',0,prior],
+  ambiguous:['operator_declined',0,prior],
   unsigned:['invalid_signature',0,prior],
   expired:['approval_expired',0,prior],
   replaced:['session_changed',0,prior],
@@ -100,13 +102,28 @@ async function exercise(name){
     const q=op==='quarantine';
     const a=(await step({kind:'propose'})).proposal;
     assert.equal(a.operation,op);
+    // Hold the unsigned proposal until the operator has seen packet and
+    // socket evidence. No external record is sent to the lab adapter.
+    let baseline;
+    if(q && ['restored','declined','ambiguous','replaced','manual'].includes(name)) {
+      baseline=await sample(false);
+      const record=detection(file,a,baseline.trials,name==='ambiguous');
+      if(!record.review.reviewCount){
+        await step({kind:'decline',id:a.id});
+        return;
+      }
+      if(interactive)console.log('Simulated endpoint verdict. Check the signed session separately.');
+    }
     if(!await ask(a)) {
       await step({kind:'decline',id:a.id});
       return;
     }
+    // An interactive decision may outlast the source freshness window.
+    // Re-read the signed attachment while keeping the original packet proof.
+    if(baseline && interactive)publish(await read());
     const badReceipt=!q && name==='wrong-receipt';
     const signed=name==='unsigned'?issuer().sign(a):operator.sign(badReceipt?{...a,receipt:'PR-01/LAB-02/fix-01'}:a);
-    const trials=await sample(!q);
+    const trials=baseline||await sample(!q);
     const intent={kind:'intent',approval:signed,...trials};
     if(name==='unsigned'||badReceipt){
       const before=readFileSync(file('adapter.json'));

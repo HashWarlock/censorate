@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-29T23:37:22.267Z",
+    "lastGenerated": "2026-12-30T05:22:28.769Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:f116bed07546aa75cbce0ab13a18976a598a396783f1eb3ad7a0f7389ac06766"
+    "digest": "sha256:69aa491de23239b522a83f640d472175bf9abd6ea954d3eaff2bc7998b5d2fde"
   },
   "identity": {
     "name": "Censorate",
@@ -180,6 +180,8 @@
       "docs/linux.md",
       "docs/nac.md",
       "docs/identity.md",
+      "docs/endpoint.md",
+      "docs/endpoint-v1.json",
       "docs/pilot.md",
       "docs/exporters.md",
       "docs/admission.md",
@@ -249,7 +251,7 @@
         "name": "Censorate",
         "protocol": "MCP stdio",
         "contract": "docs/mcp-tools.json",
-        "description": "Review packet evidence, reported identity, policy, signed switch readback, admission, profile compatibility, recorded recovery state and application evidence linked to FTLC packets without network write tools."
+        "description": "Review packet evidence, endpoint socket and process verdict correlations, reported identity, policy, signed switch readback, admission, profile compatibility, recorded recovery state and application evidence linked to FTLC packets without network write tools."
       }
     ],
     "consumes": []
@@ -257,7 +259,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 27,
+    "count": 28,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -391,6 +393,12 @@
       "description": "Synthetic session binding, role pair, actor, reviewed profile and inventory digests, events and service packet references.",
       "classification": "Synthetic training metadata",
       "retention": "One private directory per run and case. Up to 48 events or 256 KiB per journal. Operator controls retention of lab outputs and downloads."
+    },
+    {
+      "name": "Endpoint telemetry",
+      "description": "Site and sensor labels, socket endpoints, process instances and unverified security verdicts linked to retained packet evidence.",
+      "classification": "Sensitive metadata",
+      "retention": "One operator-selected batch of up to 256 KiB, 128 connections and 128 detections. Replay is process-local. Live calls read a replaceable private file. The operator owns source retention."
     },
     {
       "name": "Supervised journal",

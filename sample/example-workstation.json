@@ -1,0 +1,17 @@
+{
+  "schema": "censorate.nac.v1",
+  "version": 1,
+  "site": "Lab",
+  "assets": [
+    {
+      "id": "dddddddddddddddddddddddddddddddd",
+      "name": "WS-10",
+      "site": "Lab",
+      "owner": "Lab",
+      "group": "Workstations",
+      "mac": "02:00:00:00:00:0a",
+      "retired": false
+    }
+  ],
+  "rules": []
+}

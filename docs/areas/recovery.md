@@ -6,6 +6,8 @@ Follow `Transaction` and `replay` in [controller/recovery.hpp](../../controller/
 
 For [supervised approvals](../approvals.md), trace `Workflow::proposal` and `apply` in [controller/approval.hpp](../../controller/approval.hpp), `Sources::read`, `Adapter::handle` and `recheck` in [lab/adapter.cpp](../../lab/adapter.cpp) and the shared atomic commits in [lab/journal.hpp](../../lab/journal.hpp). [lab/approval.mjs](../../lab/approval.mjs) owns the prompts and fault schedule. [lab/approval_sources.mjs](../../lab/approval_sources.mjs) signs synthetic evidence. The [private bridge](../../lab/approval_fixture.py) and [RADIUS fixture](../../lab/radius_fixture.py) handle the fixed transport.
 
+The [endpoint fixture](../../lab/endpoint.mjs) correlates the client socket with a packet before selected decisions. The [socket source](../../lab/ethernet.hpp) records the local port before relay. The competing-claim scenario stops without signing or dispatching.
+
 ## Preserve
 
 Persist intent before dispatch. Restart can request fresh verification but must never repeat a write. Check the same binding, policy, expiry, independent role and five service paths. Leave missing evidence unresolved. A rejected restore requires separate authorization to retry.
@@ -20,4 +22,4 @@ Run `make approval-test` with [tests/approval.mjs](../../tests/approval.mjs) and
 
 ## Graph
 
-[[philosophy:design]] [[component:Lab adapter]] [[data:Supervised journal]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[rule:trusted-identity]] [[rule:mcp-contract]] [[rule:reversible-control]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]
+[[philosophy:design]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[component:Lab adapter]] [[data:Supervised journal]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[rule:trusted-identity]] [[rule:mcp-contract]] [[rule:reversible-control]] [[component:Recovery worker]] [[component:Controller planner]] [[rule:architecture]] [[rule:evidence]] [[data:Recovery journal]] [[adr:0020-recovery-journal]] [[adr:0022-segmentation-review]] [[document:docs/areas/segmentation.md]]

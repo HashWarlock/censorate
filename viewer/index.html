@@ -240,6 +240,15 @@ dialog::backdrop{background:#03080cbd}
 #watchLog li b.yes{color:var(--green)}#watchLog li b.warn{color:var(--gold)}
 #watchLog .sub{display:block;margin-top:4px}
 @media(max-width:720px){#watchLog ol{max-height:100px}}
+#endpointReview{overflow-wrap:anywhere}
+#endpointReview .hit{padding:11px 14px;margin:8px 0;background:#10242e;border-left:3px solid #487385}
+#endpointReview .hit.flag{background:#2a2018;border-color:var(--gold)}
+#endpointReview .hit .line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#endpointReview .hit strong{font-size:15px;color:#e6f2f6}
+#endpointReview .hit .reason{font-weight:bold;color:#a7dbf2}
+#endpointReview .flag .reason{color:var(--gold)}
+#endpointReview .hit p{margin:4px 0;color:#b5cbd3}
+#endpointReview .hit button{border:1px solid #356477;color:#9edaec}
 #nacStory{font:14px/1.5 system-ui,sans-serif;color:#bed2dd;background:#152631;padding:12px}
 #nacStory b{font:700 12px var(--mono);letter-spacing:1px;color:#80c8e5}
 #nacHeading,#nac .cap{font-weight:bold;letter-spacing:1px;color:#83bfd7;font-size:12px;text-transform:uppercase}
@@ -465,6 +474,7 @@ dialog::backdrop{background:#03080cbd}
     <div class="nacEnd">
       <span id="nacHint">No controller connected. No network changes.</span>
       <div class="nacLine"><input id="nacImportFile" type="file" accept=".json" hidden>
+      <input id="endpointFile" type="file" accept=".json" hidden><button id="endpointOpen">Endpoint telemetry</button>
       <button id="nacImport">Import registry</button><button id="nacExport" title="Includes private registration details and policy rules">Save registry</button></div>
     </div>
   </div>

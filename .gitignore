@@ -41,6 +41,8 @@
 *.auth.json
 *.accounting.json
 *.switch.json
+*.endpoint.json
+!/sample/traffic.endpoint.json
 .publish-*
 !/sample/printer.nac.json
 !/sample/streams.pcap

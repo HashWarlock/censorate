@@ -78,6 +78,7 @@ struct Network {
     unsigned frames=0;
     string pcap;
     Json last;
+    Json sockets=Json::array();
     Host& server=hosts[20];
 
     void u32(uint32_t v) {for(int i=0;i<4;++i)pcap+=char(v>>(8*i));}
@@ -142,6 +143,11 @@ struct Network {
             auto accept=[&]{return server.call<int>("accept_fd",listener);};
             net.last=nullptr;
             require(client.host.call<int>("address_fd",client.fd,path.port,0)==-1 && errno==EINPROGRESS);
+            const auto started=stamp();
+            int port=client.host.call<int>("local_port",client.fd);
+            require(port>0 && port<=65535,"Cannot read lab source port.");
+            net.sockets.push_back({{"us",started},{"station",path.station},{"ip",path.ip},
+                {"localPort",port},{"service",path.port}});
             net.pump([&]{return !net.last.is_null();});
             syn=net.last;
             if(syn.at("counter").at("action")=="drop"){

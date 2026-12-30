@@ -1,6 +1,8 @@
-# Endpoint detection · Signed RADIUS sessions, trusted identity and DNS alerts
+# Endpoint detection · Signed RADIUS sessions, endpoint telemetry, trusted identity and DNS alerts
 
 ## Change
+
+For packet and endpoint security correlation, follow `Correlator::observe` and `Correlator::review` in [native/telemetry.hpp](../../native/telemetry.hpp). [native/nac_worker.cpp](../../native/nac_worker.cpp) and [native/mcp.cpp](../../native/mcp.cpp) use the same code. Match [socket and verdict fields](../endpoint.md) against the [schema](../endpoint-v1.json), [example events](../../sample/traffic.endpoint.json) and [registry](../../sample/example-workstation.json).
 
 Review `Radius` in [native/radius.hpp](../../native/radius.hpp) for issuer verification, freshness, sequence and role changes. `compare` in [native/review.hpp](../../native/review.hpp) binds observations, enrolled certificate fingerprints and sessions. Follow [viewer/nac.js](../../viewer/nac.js) for the quarantine preview. The [signed export contract](../identity.md) defines the required site facts.
 
@@ -10,9 +12,13 @@ For continuous session monitoring, [native/export.cpp](../../native/export.cpp) 
 
 ## Preserve
 
+Keep process verdicts separate from identity. Require a unique socket, matching process instance and cited SYN before suggesting a quarantine review. A suspicious verdict alone grants no authority.
+
 Pin the public issuer key separately. Require a recent observed sender and a unique matching binding. Suspend recommendations when data is stale, ambiguous or lost. A DNS alert warrants investigation. A reported role change alone cannot prove enforcement. Keep private signing keys outside review. Never refresh the source timestamp at publication. Preserve revocation and movement blocks across gaps.
 
 ## Verify
+
+Run `make endpoint-test` with [tests/telemetry.mjs](../../tests/telemetry.mjs). Check a 250 ms boundary, conflicting socket claims across pages and a changed live registry.
 
 Run `make test` with [tests/test_review.py](../../tests/test_review.py) and `make nac-test` with [tests/radius_live.py](../../tests/radius_live.py). Exercise a stale export, changed attachment, conflicting certificate and an unchanged binding with a new role. Run `make pilot-test` with [tests/pilot.mjs](../../tests/pilot.mjs) for independent pins, stale data, mismatches, pagination and TUI parity. Run `make pilot-lab` with the three switch profiles for lost replies, policy withdrawal and recovery.
 
@@ -20,4 +26,4 @@ Run `make watch-test` with [tests/watch.cpp](../../tests/watch.cpp) for deadline
 
 ## Graph
 
-[[philosophy:design]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[data:Controller readback]] [[adr:0025-controller-readback]] [[document:docs/pilot.md]] [[document:docs/areas/controllers.md]] [[document:docs/areas/packet-graph.md]] [[rule:trusted-identity]] [[component:Session review]] [[component:Access simulator]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Signed sessions]] [[data:Device registry]] [[adr:0015-signed-sessions]] [[adr:0017-admission-lab]] [[document:docs/areas/admission.md]]
+[[philosophy:design]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[data:Endpoint telemetry]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[data:Controller readback]] [[adr:0025-controller-readback]] [[document:docs/pilot.md]] [[document:docs/areas/controllers.md]] [[document:docs/areas/packet-graph.md]] [[rule:trusted-identity]] [[component:Session review]] [[component:Access simulator]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Signed sessions]] [[data:Device registry]] [[adr:0015-signed-sessions]] [[adr:0017-admission-lab]] [[document:docs/areas/admission.md]]

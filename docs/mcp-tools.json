@@ -69,7 +69,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "Node ID such as packet:20 or flow:6. In snapshot mode a packet citation of the form captureId#frame is also accepted."
+            "description": "Node ID such as packet:20 or flow:6. A packet citation of the form captureId#frame from this session is also accepted."
           }
         },
         "required": [
@@ -93,7 +93,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "Node ID such as packet:20 or flow:6. In snapshot mode a packet citation of the form captureId#frame is also accepted."
+            "description": "Node ID such as packet:20 or flow:6. A packet citation of the form captureId#frame from this session is also accepted."
           },
           "offset": {
             "type": "integer",
@@ -421,6 +421,33 @@
       "inputSchema": {
         "type": "object",
         "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "endpoint_review",
+      "description": "Match operator-selected endpoint events to outbound TCP SYN packets. Returns capture-scoped packet citations and flow IDs for unique matches. Verdicts and labels are unverified external claims. review_quarantine requires separate identity checks and operator approval. No network changes. Requires --telemetry and --registry with --pcap or --live.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
         "required": [],
         "additionalProperties": false
       },

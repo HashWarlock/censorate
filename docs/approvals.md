@@ -4,7 +4,7 @@ One printer, PR-01, is signed in to Lab-SW on port 8. It can submit a print job 
 
 ## Run a supervised session
 
-Use the 0.14.3 **source checkout** on Linux x86-64. Install the [native prerequisites](https://github.com/HashWarlock/censorate/blob/main/docs/build.md), [private controller dependencies](controllers.md#reproduce-in-a-cloud-checkout) and the pinned [development tools](https://github.com/HashWarlock/censorate/blob/main/docs/build.md#optional-development-setup-with-mise). Use a normal user account. The native packages omit the lab adapter. No host NIC, external controller, local system RADIUS service, site secrets or capture privileges are needed.
+Use the current **source checkout** on Linux x86-64. Install the [native prerequisites](https://github.com/HashWarlock/censorate/blob/main/docs/build.md), [private controller dependencies](controllers.md#reproduce-in-a-cloud-checkout) and the pinned [development tools](https://github.com/HashWarlock/censorate/blob/main/docs/build.md#optional-development-setup-with-mise). Use a normal user account. The native packages omit the lab adapter. No host NIC, external controller, local system RADIUS service, site secrets or capture privileges are needed.
 
 ```sh
 mise trust
@@ -14,6 +14,8 @@ mise exec -- sh -c 'PATH="$PWD/build/checks/bin:$PATH" make approval-demo'
 ```
 
 With the documented tools already on PATH, run `make approval-demo`. The default sibling checkouts are `../ftlc` and `../lwip`. Set `FTLC_DIR` and `LWIP_DIR` for other locations.
+
+First inspect the [endpoint comparison](endpoint.md). The virtual printer reports its own ephemeral port. A synthetic sensor attributes the Finance attempt to QueueHelper. Compare the time difference and frame number with the captured SYN. The supervisor checks the packet and session separately before presenting the decision.
 
 1. Check the displayed operator, session, port, policy, full profile and target digests, role pair and expiry. Enter `approve quarantine` for this exercise. Press Enter to decline. A test operator key exists only for this run.
 2. Wait for `quarantine_verified`. The printer can reach remediation. Its print and Finance requests hit specific drop rules. The service accepts a repair for LAB-01 and returns its receipt.
@@ -27,13 +29,14 @@ Each prompt has a 30-second approval window, capped at the end of the five-minut
 | Command | Coverage |
 | --- | --- |
 | `make approval-test` | Adapter refusals, including signature, changed binding, file protection, replay and missing evidence. No network services. |
-| `make approval-lab` | Twenty fresh isolated sessions, automated test signatures, private RADIUS and Open vSwitch, native replay and altered evidence checks. |
+| `make approval-lab` | Twenty-one fresh isolated sessions, automated test signatures, private RADIUS and Open vSwitch, native replay and altered evidence checks. |
 | `make approval-check` or `mise run approvals` | The full lab plus disconnected Chromium checks of the replay, packet links and five screen widths. |
 
 The runner prints a unique directory under `build/approval-lab`. Open **Approvals.html** locally. The first recording follows the complete process. Select **Next stage**, then click a frame number for the FTLC packet view. **Approvals** returns to the same step. The scenario selector opens other cases at their outcome. The controls in the replay cannot approve or dispatch anything.
 
 | Scenario | Expected evidence and operator response |
 | --- | --- |
+| Competing socket owners | A second process claims the same socket. No packet attribution, approval or dispatch. |
 | Approved rollback | Two distinct approvals and two changes. Check the new job and the denied remediation path. |
 | Decline, wrong signing key, expiry, new login, revocation or changed profile | No dispatch. Re-establish the current identity and configuration before considering a new request. |
 | Crash before dispatch or dropped request | The original print role still works. The new process never replays a saved intent. Investigate why quarantine is absent. |

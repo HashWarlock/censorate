@@ -2,6 +2,10 @@
 
 The stdio server reads one operator-selected source. It decodes captures natively or loads a bounded evidence snapshot. It builds a read-only graph in memory. No daemon, listening port or database is required for packets.
 
+## Match endpoint telemetry
+
+Start with `mcp --pcap sample/traffic.pcap --registry sample/example-workstation.json --telemetry sample/traffic.endpoint.json`. Call `endpoint_review` with `{}`. Open the result’s `citation` in `memory_get`, its `flow` in `flow_timeline` and match its `device` in `device_list`. A `review_quarantine` result links the observed attempt with an unverified external verdict. Verify identity and approval separately. See [the versioned format and live limits](endpoint.md).
+
 ## Start with the lab trace
 
 Use a native package for Linux x86-64, Windows x64 or Apple Silicon, or [build from source](https://github.com/HashWarlock/censorate/blob/main/docs/build.md). Replace the path below with the absolute path to the executable. For example, on Windows use `"C:\\Tools\\censorate\\bin\\censorate.exe"` in JSON. Use `build/censorate` in a Linux source checkout. The C++ server launches the adjacent FTLC analyzer. The sample and file modes work without device access, libpcap, Python or Wireshark.

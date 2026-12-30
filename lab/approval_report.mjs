@@ -5,6 +5,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {spawnSync,execFileSync} from 'node:child_process';
 import {sha,save,json,prior,restricted} from './approval_sources.mjs';
+import {correlate} from './endpoint.mjs';
 
 const read=file=>readFileSync(file);
 function decode(raw){
@@ -92,6 +93,43 @@ export function report(root) {
     const bytes=existsSync(path('services.pcap'))?read(path('services.pcap')):null;
     review(sealed,bytes,outcome);
     const packets=bytes?decode(bytes):[];
+    let endpoint=null;
+    if(['restored','declined','ambiguous','replaced','manual'].includes(name)){
+      const saved=json(path('correlation.json'));
+      assert.deepEqual(saved.binding,sealed.journal.binding);
+      // Replay only the original decision window. Later repair attempts
+      // can run beyond the correlation lifetime and reuse a socket.
+      const first=sealed.journal.events[0];
+      const window=first.proof?bytes.subarray(0,first.proof.bytes):bytes;
+      const tmp=mkdtempSync('build/endpoint-window-');
+      let result;
+      try{
+        const baseline=join(tmp,'baseline.pcap');
+        save(baseline,window);
+        result=correlate(path,baseline);
+      }finally{rmSync(tmp,{force:true,recursive:true})}
+      assert.equal(saved.simulatedVerdict,true);
+      assert.equal(result.reviewCount,saved.review.reviewCount);
+      assert.equal(result.site,saved.review.site);
+      assert.equal(result.source,saved.review.source);
+      const normalized=report=>report.items.map(({citation,device,...other})=>other);
+      assert.deepEqual(normalized(result),normalized(saved.review));
+      endpoint=saved.review.items[1];
+      assert.equal(endpoint.reason,name==='ambiguous'?'ambiguous_socket':'review_quarantine');
+      if(endpoint.frame){
+        assert.equal(endpoint.citation,saved.review.captureId+'#'+endpoint.frame);
+        assert.equal(endpoint.mac,saved.binding.mac);
+        assert.equal(endpoint.verdict,'malicious');
+        assert.equal(packets[endpoint.frame-1].dst,endpoint.remote);
+        assert.equal(packets[endpoint.frame-1].src,endpoint.local);
+        assert.equal(packets[endpoint.frame-1].op,'TCP_SYN');
+      }
+      if(sealed.journal.events[0].approval){
+        const approved=JSON.parse(sealed.journal.events[0].approval.slice(129));
+        assert.equal(approved.id,saved.proposal);
+        assert.equal(endpoint.frame,sealed.journal.events[0].proof.rows[1].syn);
+      }
+    }
     const stages=[];
     let approval,ordinal=0;
     const ids=new Set();
@@ -128,7 +166,7 @@ export function report(root) {
     if(state==='restored'){assert.equal(final.role,prior);totals.restored++}
     else if(final.role===restricted)totals.quarantined++;
     else totals.unchanged++;
-    return {name,reason,state,finalRole:final.role,session:final.session,dispatches:sent.length,restarts,
+    return {name,reason,state,endpoint,finalRole:final.role,session:final.session,dispatches:sent.length,restarts,
       approvals:ids.size,frames:packets.length,checks:stages.length*5,sha256:sealed.sha256,
       captureSha256:bytes?sha(bytes):null,stages,packets};
   });

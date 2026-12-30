@@ -61,7 +61,7 @@
   const {totals,records}=/* EVIDENCE */;
   const dialog=$('ap'),back=document.createElement('button');
   back.textContent='Approvals';back.id='apEntry';back.setAttribute('aria-haspopup','dialog');$('devices').before(back);
-  const names={restored:'Approved rollback',declined:'Quarantine declined',unsigned:'Wrong signing key',expired:'Expired approval',
+  const names={ambiguous:'Competing socket owners',restored:'Approved rollback',declined:'Quarantine declined',unsigned:'Wrong signing key',expired:'Expired approval',
     replaced:'New login',revoked:'Revoked identity',drift:'Changed profile','before-send':'Crash before dispatch',
     'lost-request':'Dropped request','lost-quarantine':'Lost quarantine reply','lost-restore':'Lost rollback reply',
     'restart-quarantine':'Crash after quarantine','restart-restore':'Crash after rollback',
@@ -90,6 +90,7 @@
   const summary=totals.cases+' RUN'+(totals.cases===1?'':'S')+'  /  '+totals.checks+' CHECKS  /  '+totals.restarts+' RESTARTS';
   $('aTotal').textContent=summary;
   function describe(s){
+    if(record.name==='ambiguous')return ['Decision','Two processes claim the same connection','The endpoint records conflict. The supervisor withheld approval. No quarantine was sent.'];
     if(!s.rows)return ['Decision',names[record.name]||'Operator decision',reasons[record.reason]||'Review the recorded decision and the final switch state.'];
     if(s.stage===0)return ['Approval','PR-01 has print-only access','The operator approves one quarantine for this login. A test print succeeds. The guest cannot print and only the control client can reach Finance.'];
     if(s.stage===1)return ['Quarantine','PR-01 can reach only remediation','The switch blocks printing and Finance. The repair service completes the request and returns a receipt for this session.'];
@@ -120,6 +121,11 @@
     $('aNote').textContent=!a?'Supervisor observed '+record.finalRole+' on '+record.session+'. '+record.dispatches+' change request(s) sent.':
       q?'Approval '+a.id+' · '+a.from+' → '+a.to+' · Signed by the simulated operator. A restart cannot replay this permission.':
       notices[record.name]||'All five paths verified against packet bytes and switch counters. Select a frame number to inspect it in the packet viewer.';
+    if(record.endpoint && !n && record.endpoint.frame){
+      const e=record.endpoint;
+      $('aNote').textContent='Simulated endpoint alert · '+e.process+' · '+e.local+' → '+e.remote+' · Finance attempt blocked. ';
+      $('aNote').insertAdjacentHTML('beforeend',link(e.frame));
+    }
     if(!a && record.name==='repair-outage'){
       const p=trace.rows.find(row=>row.op==='HTTP_5XX');
       if(p)$('aNote').insertAdjacentHTML('beforeend',' '+link(p.id));

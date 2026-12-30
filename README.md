@@ -8,7 +8,9 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 | **Endpoint detection** · Who sent the traffic? | Compare [passive senders and registered assets](docs/nac.md) with [signed RADIUS sessions](docs/identity.md). |
 | **Endpoint control** · Would quarantine work? | Preview a policy, check a [controller profile](docs/controllers.md) and exercise [admission](docs/admission.md) and [rollback](docs/recovery.md) in the private lab. |
 
-**0.14.3** adds [supervised quarantine and rollback](docs/approvals.md) in a private software switch lab. Run `make approval-demo` to approve each step or `make approval-check` to exercise 20 scenarios. The TUI and MCP remain read-only for network control. Compare [signed switch readback](docs/pilot.md) with [continuous session monitoring](docs/exporters.md). Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
+**0.14.3** adds [supervised quarantine and rollback](docs/approvals.md) in a private software switch lab. Run `make approval-demo` to approve each step or `make approval-check` to exercise 21 scenarios. The TUI and MCP remain read-only for network control. Compare [signed switch readback](docs/pilot.md) with [continuous session monitoring](docs/exporters.md). Physical controllers and NIC throughput still need validation. [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Validation results](docs/verification.md)
+
+**In development** · [Match endpoint telemetry to a packet](docs/endpoint.md). In a fresh demo tab, open **Devices → Import registry** with [example-workstation.json](sample/example-workstation.json), then **Endpoint telemetry** with [traffic.endpoint.json](sample/traffic.endpoint.json). Follow the simulated alert to frame **#25** or call `endpoint_review` over MCP.
 
 ## Run the demo
 

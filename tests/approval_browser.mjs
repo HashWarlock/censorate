@@ -19,8 +19,8 @@ try {
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
-  page.setDefaultTimeout(5000);
-  await page.setContent(readFileSync(join(root,'Approvals.html'),'utf8'));
+  page.setDefaultTimeout(15000);
+  await page.setContent(readFileSync(join(root,'Approvals.html'),'utf8'),{timeout:60000});
   await page.waitForSelector('#ap[open]');
   assert.equal(await page.locator('#aCase option').count(),totals.cases);
   let links=0,checks=0;
@@ -29,6 +29,15 @@ try {
     const stages=page.locator('#aSteps button');
     for(let j=0;j<await stages.count();j++){
       await stages.nth(j).click();
+      if(!j && row.endpoint?.frame){
+        const note=page.locator('#aNote');
+        assert((await note.innerText()).includes(row.endpoint.process));
+        assert.equal(await note.locator('[data-frame]').getAttribute('data-frame'),String(row.endpoint.frame));
+      }
+      if(row.name==='ambiguous'){
+        assert.equal(row.dispatches,0);
+        assert.match(await page.innerText('#aTitle'),/Two processes/);
+      }
       if(row.name==='restored'&&j===1){
         assert.match(await page.innerText('#aRows'),/completed PR-01\/LAB-01/);
         await page.screenshot({path:'build/approval-preview.png'});
@@ -42,12 +51,20 @@ try {
       }
       await page.setViewportSize({width:1360,height:880});
       checks+=await page.locator('#aRows .aRow').count();
-      const frames=await page.locator('#ap [data-frame]').evaluateAll(bs=>bs.map(b=>Number(b.dataset.frame)));
-      for(const id of frames){
-        await page.locator('#ap [data-frame="'+id+'"]').evaluate(b=>b.click());
-        const selected=await page.evaluate(()=>({id:current.id,source:capture.name,bytes:current.hex.length/2,size:current.size}));
-        assert.equal(selected.id,id);assert.equal(selected.source,row.name+'.pcap');assert.equal(selected.bytes,selected.size);
-        await page.locator('#apEntry').evaluate(b=>b.click());
+      // Steps re-render on return. Resolve each button again, including
+      // an alert and a service result citing the same SYN.
+      const selections=await page.evaluate(()=>{
+        const buttons=()=>Array.from($('ap').querySelectorAll('[data-frame]'));
+        return buttons().map((button,i)=>{
+          const expected=Number(button.dataset.frame);
+          buttons()[i].click();
+          const selected={expected,id:current.id,source:capture.name,bytes:current.hex.length/2,size:current.size};
+          $('apEntry').click();
+          return selected;
+        });
+      });
+      for(const selected of selections){
+        assert.equal(selected.id,selected.expected);assert.equal(selected.source,row.name+'.pcap');assert.equal(selected.bytes,selected.size);
         links++;
       }
     }

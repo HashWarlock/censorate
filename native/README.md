@@ -8,6 +8,8 @@ Extract the entire ZIP into a new folder. Keep the sibling folders together. Fro
 
 Open the private link printed by the launcher on this computer. The **DEMO** has 48 packets. Press **/** and enter **#20** to follow the HTTP 404 back to the request. **Open** reads local PCAP and PCAPNG files in the browser. Press **H** for hex, **F** for the selected flow, **I** for statistics and **S** to export a diagram. **Ctrl+C** in the terminal ends the session.
 
+**Endpoint correlation preview** — In the demo, open **Devices → Import registry** and select `sample/example-workstation.json`. Choose **Endpoint telemetry** with `sample/traffic.endpoint.json`. Follow the simulated alert to frame 25. The [endpoint guide](docs/endpoint.md) covers live and offline MCP review.
+
 **Linux controller pilot** — [Compare signed controller readback](docs/pilot.md) with accounting and packet evidence in **Devices → Sessions** or MCP. Use the [Linux reference exporters](docs/exporters.md) at the sources. Add `--watch` to either Linux reviewer to track source changes between checks. Only the isolated lab can change access.
 
 **Service segmentation** — Start with a recorded case directory from the [service lab](docs/segmentation.md). Use `./bin/censorate controllers segmentation DIR` to check the capture and application outcomes against the journal. Use `./bin/censorate mcp --segmentation DIR` for packet and controller queries in one read-only session. The installed runtime has no service lab dispatcher.
