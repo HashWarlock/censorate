@@ -51,15 +51,17 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
-    'docs/design-review.md', 'docs/decisions/ADR-0023-code-memory.md',
+    'docs/design-review.md', 'docs/evidence-provider.md', 'docs/decisions/ADR-0031-evidence-provider.md',
+    'docs/decisions/ADR-0023-code-memory.md',
     'docs/decisions/ADR-0024-design-review.md', ...entries.map(e => e.path)];
   for (const doc of docs) {
     for (const path of links(doc, read(doc))) {
       assert.ok(!path.startsWith('../') && statSync(path, {throwIfNoEntry: false})?.isFile(), doc + ' -> ' + path);
     }
   }
-  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers', 'providers/clamav', 'providers/yara'].flatMap(dir =>
-    readdirSync(dir).filter(f => /\.(cpp|hpp|inc|js|html|css)$/.test(f)).map(f => dir + '/' + f));
+  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers'].flatMap(dir =>
+    readdirSync(dir, {recursive: dir === 'providers'}).filter(f => /\.(cpp|hpp|inc|js|html|css)$/.test(f))
+      .map(f => dir + '/' + f.replaceAll('\\', '/')));
   assert.deepEqual(impact(entries, sources).unmapped, []);
 });
 
@@ -69,6 +71,9 @@ test('questions point to the relevant history, source, constraint and checks', (
     ['Where do I add a DNS decoder?', 'decoder'],
     ['Where would I add a new vendor profile?', 'controllers'],
     ['How do we verify signed sessions?', 'identity'],
+    ['How do I implement a new evidence provider?', 'providers'],
+    ['How do I add an endpoint security provider?', 'providers'],
+    ['What can a Wazuh adapter publish?', 'providers'],
     ['Where do we verify ClamAV signed endpoint reports?', 'identity'],
     ['Where does YARA sign endpoint reports?', 'identity'],
     ['Where does endpoint telemetry match a socket?', 'identity'],
@@ -106,6 +111,30 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(first('native/unknown.hpp'), undefined);
   assert.ok(ask(entries, 'native/mcp.cpp').matches.some(e => e.path === 'docs/areas/packet-graph.md'));
   assert.ok(first('docs/mcp-tools.json').refs.includes('rule:mcp-contract'));
+});
+
+test('the provider trait leads to the rule, implementation, decision and conformance tests', async () => {
+  const trait = 'trait:evidence-provider', rule = 'rule:evidence-provider';
+  const area = 'document:docs/areas/providers.md', blueprint = 'document:docs/evidence-provider.md';
+  const [links, active, guide, results, edges] = await queryGraph([
+    ['memory_neighbors', {id: trait}], ['memory_get', {id: rule}],
+    ['memory_get', {id: blueprint}], ['memory_search', {query: 'evidence provider adapter', kind: 'document', limit: 10}],
+    ['memory_neighbors', {id: area}]
+  ]);
+  assert.ok(links.some(e => e.relation === 'hasTrait' && e.node.id === 'product:censorate'));
+  assert.ok(links.some(e => e.relation === 'activates' && e.node.id === rule));
+  assert.deepEqual(active.data, standards.rules['evidence-provider']);
+  assert.equal(guide.data.content, read('docs/evidence-provider.md'));
+  for (const id of [area, blueprint]) assert.ok(results.some(r => r.id === id), id);
+  for (const id of [trait, rule, blueprint, 'adr:0031-evidence-provider', 'component:Evidence publisher',
+      'data:Endpoint telemetry', 'document:docs/endpoint-report-v1.json', 'document:docs/areas/recovery.md'])
+    assert.ok(edges.some(e => e.direction === 'out' && e.node.id === id), id);
+  const planned = ask(entries, 'providers/future/adapter.cpp');
+  assert.deepEqual(planned.unmapped, ['providers/future/adapter.cpp']);
+  assert.equal(planned.matches[0].path, 'docs/areas/providers.md');
+  const r = review(entries, ask(entries, 'providers/evidence.hpp'));
+  assert.equal(r.guidance[rule], active.data.statement);
+  assert.match(r.matches[0].verify, /make provider-contract-test/);
 });
 
 test('diff uses paths across staged, unstaged, deleted and new files and flags unmapped changes', async t => {

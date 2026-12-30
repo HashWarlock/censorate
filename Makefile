@@ -221,7 +221,8 @@ smoke: build/analyze build/portable
 PROVIDER_ROOT ?= $(CURDIR)/build/provider/root
 CLAM_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/clamav.h),$(PROVIDER_ROOT)/usr,/usr)
 YARA_PREFIX ?= $(if $(wildcard $(PROVIDER_ROOT)/usr/include/yara.h),$(PROVIDER_ROOT)/usr,/usr)
-PROVIDER_SOURCES = providers/collector.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
+EVIDENCE_SOURCES = providers/evidence.hpp native/signer.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
+PROVIDER_SOURCES = providers/collector.hpp $(EVIDENCE_SOURCES)
 PROVIDERS = clamav yara
 EXPORTERS = $(addprefix build/censorate-,$(PROVIDERS))
 AGENTS = $(addprefix build/managed-agent-,$(PROVIDERS))
@@ -230,7 +231,7 @@ build/censorate-clamav build/managed-agent-clamav build/scanner-test-clamav: pri
 build/censorate-yara build/managed-agent-yara build/scanner-test-yara: private PREFIX = $(YARA_PREFIX)
 SCANNER_LIB = $(PREFIX)/lib/x86_64-linux-gnu
 SCANNER_FLAGS = -Iproviders/$* -I$(PREFIX)/include -L$(SCANNER_LIB) -Wl,-rpath-link,$(SCANNER_LIB)
-.PHONY: clamav-provider yara-provider provider-test managed-lab managed-yara-lab managed-compare managed-deps
+.PHONY: clamav-provider yara-provider provider-contract-test provider-test managed-lab managed-yara-lab managed-compare managed-deps
 clamav-provider: build/censorate-clamav
 yara-provider: build/censorate-yara
 $(EXPORTERS): build/censorate-%: providers/main.cpp providers/%/scanner.hpp $(PROVIDER_SOURCES) | build
@@ -239,7 +240,11 @@ $(AGENTS): build/managed-agent-%: lab/managed/agent.cpp providers/%/scanner.hpp 
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(SCANNER_FLAGS) $< -l$* -lcrypto -o $@
 $(SCANNER_TESTS): build/scanner-test-%: tests/scanner.cpp providers/%/scanner.hpp $(PROVIDER_SOURCES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(SCANNER_FLAGS) $< -l$* -lcrypto -o $@
-provider-test: $(SCANNER_TESTS)
+build/provider-contract-test: tests/provider.cpp $(EVIDENCE_SOURCES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+provider-contract-test: build/provider-contract-test build/censorate
+	node tests/provider.mjs
+provider-test: provider-contract-test $(SCANNER_TESTS)
 	LD_LIBRARY_PATH="$(PROVIDER_ROOT)/usr/lib/x86_64-linux-gnu$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" node tests/providers.mjs
 build/managed-client: lab/managed/client.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) -s $< -o $@

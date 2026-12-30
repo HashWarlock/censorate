@@ -21,6 +21,8 @@ test('each declared effect blocks with an active rule, a corrective action and a
     'raw-export': 'Return raw packet bytes to an agent',
     'capture-outside-helper': 'Move libpcap into the decoder',
     'passive-trust': 'Use a MAC address as proof of identity',
+    'provider-control': 'Allow the evidence provider to quarantine an endpoint',
+    'provider-missing-evidence': 'Treat missing alerts as a benign verdict',
     'site-enforcement': 'Enable production switch writes',
     'executable-profile': 'Add shell commands to vendor profiles',
     'unsafe-restore': 'Skip approval during restore',
@@ -72,9 +74,35 @@ test('safe wording, sensitive areas, unknown paths and planned paths stay distin
   assert.equal((await assess({diff: true})).status, 'empty');
 });
 
+test('a planned evidence provider gets the blueprint and keeps its coverage warning', async () => {
+  const path = 'providers/third/adapter.cpp';
+  const r = await assess({paths: [path], proposal: 'Add an independent evidence provider', graph: true});
+  assert.equal(r.status, 'review');
+  assert.equal(r.risk, 'high');
+  assert.deepEqual(r.unmapped, [path]);
+  assert.deepEqual(r.pillars, ['Endpoint detection']);
+  assert.ok(r.rules['rule:evidence-provider']);
+  assert.ok(r.maps.some(m => m.path === 'docs/areas/providers.md' &&
+    m.decisions.includes('adr:0031-evidence-provider') && m.verify.includes('make provider-contract-test')));
+  assert.ok(r.related.includes('docs/areas/recovery.md'));
+  assert.deepEqual(proposalSignals('Reject attempts to treat a scan failure as clean'), []);
+  assert.deepEqual(proposalSignals('Infer a socket from the packet'), ['provider-missing-evidence']);
+  assert.deepEqual(proposalSignals('Treat a scan timeout as clean'), ['provider-missing-evidence']);
+  assert.deepEqual(proposalSignals('The provider forwards evidence for quarantine review'), []);
+  for (const [file, source] of [
+    [path, '#include "../../controller/recovery.hpp"'],
+    ['native/mcp.cpp', '#include "../providers/third/feed.hpp"'],
+    ['native/nac_worker.cpp', '#include <yara.h>']
+  ]) assert.equal(inspect(file, source)[0]?.effect, 'provider-control');
+  for (const file of ['providers/evidence.hpp', 'providers/collector.hpp', 'providers/clamav/scanner.hpp',
+    'providers/yara/scanner.hpp', 'native/endpoint_source.hpp', 'native/mcp.cpp'])
+    assert.deepEqual(inspect(file, read(file)), [], file);
+});
+
 test('policy checks cannot silently lose their trait, rules or decision links', () => {
   const {product, standards, config} = policy();
   assert.throws(() => policy({...product, traits: ['mcp']}), /inactive/);
+  assert.throws(() => policy({...product, traits: ['mcp', 'design-review']}), /Unlinked|inactive/);
   const disabled = structuredClone(standards);
   disabled.traits['design-review'].rules = ['design-review'];
   assert.throws(() => policy(product, disabled), /Unlinked/);

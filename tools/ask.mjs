@@ -56,7 +56,14 @@ export function impact(entries, files) {
   for (const path of files) {
     const hits = entries.filter(e => e.path === path || (!e.summary &&
       (e.files.includes(path) || e.refs.some(ref => /^(adr|ddr):/.test(ref) && refPath(ref) === path))));
-    if (!hits.length) unmapped.push(path);
+    if (!hits.length) {
+      unmapped.push(path);
+      // Guide new adapters to the blueprint without hiding the coverage gap.
+      if (path.startsWith('providers/')) {
+        const provider = entries.find(e => e.path === 'docs/areas/providers.md');
+        if (provider) hits.push(provider);
+      }
+    }
     for (const hit of hits) {
       if (!matched.has(hit)) matched.set(hit, {...hit, affected: []});
       matched.get(hit).affected.push(path);

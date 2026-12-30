@@ -8,6 +8,8 @@ Run the review before editing. Use the proposal to identify affected pillars and
 mise run review -- "Add a vendor profile" --path profiles/aruba-cx-6200.v1.json
 mise run review -- "Let MCP change a device role"
 node tools/review.mjs --json --effect mcp-write --path native/mcp.cpp
+node tools/review.mjs "Add a remote evidence provider" --path providers/new/adapter.cpp
+node tools/review.mjs --effect provider-missing-evidence
 node tools/review.mjs --help
 ```
 
@@ -16,6 +18,8 @@ The vendor example needs a high-risk review. Check the independent inventory, pr
 - Supply a quoted proposal, one or more `--path` arguments, or repeatable `--effect` names. Paths are repository-relative. Planning reads no proposed source files. Use exact paths when known. With only a description, the reviewer selects the highest-ranked code map and detects common conflicting phrases. Confirm the match.
 - Use `--effect` for an explicit, machine-readable conflict. The [effect table](design-review.json) lists supported names, corrective actions and links. Phrasing and negation can cause misses or false alarms. For example, testing a forbidden operation differs from enabling it. Describe those cases precisely.
 - Inspect **Preserve**, the decisions and milestones, and the related maps. Related maps are explicit incoming or outgoing neighbors, a single hop. Confirm callers in the source. **Verify** lists recommended checks. Record actual results separately.
+
+For an [evidence provider](evidence-provider.md), the reviewer surfaces the [provider map](areas/providers.md) even for a planned path under `providers/`. It reports that path as unmapped until a maintainer links the file. `provider-control` flags direct access changes or imports that cross the producer boundary. `provider-missing-evidence` flags treating missing alerts as clean or guessing a socket from a packet. These checks cover common wording and direct includes. Inspect the adapter's upstream authentication and mapping separately.
 
 ## Before merge
 
@@ -45,4 +49,4 @@ Exit 2 indicates a command, policy, parsing or graph error. No report grants app
 
 See [ADR 0024](decisions/ADR-0024-design-review.md) for the reasoning. Use `memory_neighbors` on `trait:design-review` to see activated rules. Follow `document:docs/design-review.json` to the affected maps and decisions.
 
-[[trait:design-review]] [[rule:design-review]] [[philosophy:design]] [[adr:0024-design-review]] [[document:docs/design-review.json]] [[document:docs/areas/catalog.md]]
+[[trait:evidence-provider]] [[rule:evidence-provider]] [[document:docs/areas/providers.md]] [[trait:design-review]] [[rule:design-review]] [[philosophy:design]] [[adr:0024-design-review]] [[document:docs/design-review.json]] [[document:docs/areas/catalog.md]]

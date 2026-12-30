@@ -2,6 +2,12 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## Evidence provider adapter
+
+After extracting the [common publisher](evidence-provider.md), `make provider-contract-test` ran a synthetic producer with no scanner or Linux socket collector. The native MCP reader verified the signature and cited frame 25 for each verdict. Only malicious prompted quarantine review. The producer withheld output for missing digests, conflicting events, stale or future times, an unknown verdict, invalid requests, a different key and sequence rollback.
+
+A new `make managed-compare` run repeated all six cases below with the shared publisher. Both engines produced the same access decisions. The prior Linux reader from `b0c961a` and the offline TUI verified all 16 reports. Both reviewers rejected the six exchanged pins. All 60 journaled service checks passed. The maximum observed packet-to-socket difference was 55.571 ms for ClamAV and 69.515 ms for YARA under controlled guest clocks. No remote EDR source was connected.
+
 ## Managed Linux endpoint
 
 The [managed endpoint lab](managed-endpoint.md) ran `make managed-compare` on six isolated x86-64 Linux 6.12.117 guests under QEMU TCG. Each engine scanned a real running executable using a different harmless test rule. Both saw the same marked and replacement image digests. The test used FreeRADIUS 3.2.7, the test NAS and private Open vSwitch 3.5.0.

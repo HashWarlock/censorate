@@ -1,8 +1,7 @@
 #pragma once
 // Optional Linux source, never linked to the reviewer. Observe a single
 // operator-selected outbound socket while its owner is still running.
-#include "../native/endpoint_source.hpp"
-#include "../native/signer.hpp"
+#include "evidence.hpp"
 #include "../native/digest.hpp"
 #include "scanner.hpp"
 #include <sstream>
@@ -11,10 +10,6 @@ namespace provider {
 using namespace app;
 using namespace nac::endpoint;
 using std::to_string;
-inline uint64_t micros() {
-    return std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-}
 inline string line(const string& path) {
     std::ifstream in(path);
     string s;
@@ -57,8 +52,7 @@ inline Socket connection(const string& proc,const string& fd) {
     throw Error("No matching open TCP socket.");
 }
 class Collector {
-    Signer signer;
-    Json pin;
+    Publisher publisher;
     string mac,nicName;
     void verifyLocal(const string& proc,const string& local) const {
         require(fs::read_symlink(proc+"ns/net")==fs::read_symlink("/proc/self/ns/net") &&
@@ -82,14 +76,14 @@ class Collector {
     Scanner scanner;
 public:
     Collector(const string& key,const string& trustFile,const string& db,const string& nic):
-        signer(key),pin(trust(ConfigFile(trustFile).bytes())),scanner(db) {
-        require(pin.at("issuer")==signer.pin && nac::label(nic) && nic!="." && nic!="..");
+        publisher(key,trustFile),scanner(db) {
+        require(nac::label(nic) && nic!="." && nic!="..");
         nicName=nic;
         mac=line("/sys/class/net/"+nic+"/address");
-        require(pin.at("mac")==mac && pin.at("segment")=="untagged","Interface differs from enrollment.");
+        publisher.checkSender(mac,"untagged");
         require(nac::label(scanner.engine()) && nac::hex64(scanner.policy));
     }
-    string observe(unsigned pid,unsigned fd,uint64_t sequence,const string& challenge) const {
+    string observe(unsigned pid,unsigned fd,uint64_t sequence,const string& challenge) {
         require(pid>0 && sequence && sequence<=9007199254740991ull && nac::hex64(challenge));
         const auto proc="/proc/"+to_string(pid)+"/",descriptor=to_string(fd);
         auto name=line(proc+"comm"),launch=instance(proc);
@@ -117,17 +111,11 @@ public:
                 scanned>=observed && scanned-observed<alertUs && nac::label(rule),
                 "Ambiguous process, clock or result.");
         verifyLocal(proc,local);
-        Json socket={{"instance",launch},{"process",name},{"mac",mac},{"segment",pin.at("segment")}};
-        Json detection=socket;
-        socket.update({{"transport","TCP"},{"local",local},{"remote",remote},{"us",observed},{"id","socket-"+to_string(sequence)}});
-        detection.update({{"verdict",hit?"malicious":"benign"},{"us",scanned},{"id","scan-"+to_string(sequence)}});
-        Json batch={{"schema","censorate.endpoint.v1"},{"source",pin.at("source")},{"site",pin.at("site")},
-                    {"connections",Json::array({socket})},{"detections",Json::array({detection})}};
-        validateBatch(batch);
-        Json report={{"schema","censorate.endpoint-report.v1"},{"batch",batch},{"sequence",sequence},
-            {"challenge",challenge},{"issuedUs",micros()},{"asset",pin.at("asset")},{"imageSha256",hash},
-            {"engine",scanner.engine()},{"rule",rule},{"policySha256",scanner.policy}};
-        return signer.sign(report.dump());
+        const ProcessRef owner{mac,"untagged",name,launch};
+        return publisher.publish({publisher.scope(),
+            {"socket-"+to_string(sequence),observed,owner,"TCP",local,remote},
+            {"scan-"+to_string(sequence),scanned,owner,hit?Verdict::malicious:Verdict::benign,
+             scanner.engine(),rule,hash,scanner.policy}},sequence,challenge);
     }
 };
 }

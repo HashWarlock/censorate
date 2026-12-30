@@ -38,6 +38,20 @@
       "decision": "[[adr:0015-signed-sessions]]",
       "action": "Treat MAC or IP observations as candidates. Require independent enrolment and a fresh verified session."
     },
+    "provider-control": {
+      "rule": "[[rule:evidence-provider]]",
+      "area": "[[document:docs/areas/providers.md]]",
+      "also": ["[[document:docs/areas/recovery.md]]"],
+      "decision": "[[adr:0031-evidence-provider]]",
+      "action": "Publish observations only. Keep provider SDKs outside the reviewer and require independent session checks, approval and rollback in the lab."
+    },
+    "provider-missing-evidence": {
+      "rule": "[[rule:evidence-provider]]",
+      "area": "[[document:docs/areas/providers.md]]",
+      "also": ["[[document:docs/areas/identity.md]]"],
+      "decision": "[[adr:0031-evidence-provider]]",
+      "action": "Withhold the signed report. Preserve the original time and process instance. A missing alert, scan failure or incomplete event cannot establish a benign verdict."
+    },
     "site-enforcement": {
       "rule": "[[rule:reversible-control]]",
       "area": "[[document:docs/areas/controllers.md]]",

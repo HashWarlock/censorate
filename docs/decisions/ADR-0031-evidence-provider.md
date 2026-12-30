@@ -1,0 +1,11 @@
+# Give evidence providers a common publication boundary
+
+The [two scanner runs](ADR-0030-scanner-parity.md) used one Linux collector. A remote service may have its own process and socket data or only a file alert. Requiring a scanner interface for all sources would encourage guesses about process ownership. Copying the collector would duplicate the signing and validation logic.
+
+Activate [[trait:evidence-provider]] and [[rule:evidence-provider]]. An optional scanner supplies a match against the exact hashed bytes. An independent adapter authenticates the upstream source and maps events from a single enrolled asset. Both can hand a complete observation to the [C++ publisher](../../providers/evidence.hpp). Sign only the [v1 contract](../endpoint-report-v1.json). Keep vendor names, transports, secrets and SDKs out of the matcher and control path. A versioned lab profile describes expectations. It cannot load code or confer trust.
+
+This boundary constrains what can be published. It cannot establish the accuracy of a source. Each adapter must demonstrate how it resolves agent identity, process lifetime, coverage, event times, verdict, executable and policy. Missing socket ownership, stale evidence and unknown results prevent signed publication. The [blueprint](../evidence-provider.md) distinguishes a lead from a complete observation and describes the conformance checks. A field mapping alone cannot authenticate an upstream service.
+
+Preserve the [separate approval](ADR-0027-supervised-approval.md) and [independent verification](ADR-0029-managed-endpoint.md) requirements. A security report cannot change an access policy. Revisit the contract before adding another transport to the packet join or presenting partial evidence as a new signed observation type. Plan revocation, durable replay protection and measured clock and feed coverage before qualifying a remote source.
+
+[[philosophy:design]] [[component:Evidence publisher]] [[data:Endpoint telemetry]] [[document:docs/evidence-provider.md]] [[document:docs/areas/providers.md]] [[adr:0030-scanner-parity]] [[adr:0029-managed-endpoint]] [[adr:0028-endpoint-correlation]] [[adr:0027-supervised-approval]] [[rule:trusted-identity]] [[rule:reversible-control]] [[rule:mcp-contract]]

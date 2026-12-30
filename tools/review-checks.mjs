@@ -10,6 +10,8 @@ const signals = {
   'raw-export': /\b(?:export|expose|return|send|include)\b.{0,45}\braw (?:packet |payload )?bytes\b/,
   'capture-outside-helper': /\b(?:libpcap|npcap|pcap_open_live)\b.{0,40}\b(?:host|decoder|compiler|agent|mcp|plugin)\b|\b(?:decoder|compiler|plugin|host)\b.{0,40}\b(?:open (?:an? |the )?interface|load libpcap|capture live traffic)\b/,
   'passive-trust': /\b(?:trust|authenticate|authorize|admit|verify|grant access)\b.{0,60}\b(?:mac|ip)(?: address)? (?:alone|only)\b|\b(?:mac|ip)(?: address)? (?:alone |only )?as (?:proof of |verified )identity\b/,
+  'provider-control': /\b(?:provider|scanner|edr|evidence adapter)\b.{0,45}\b(?:quarantine (?:an? |the )?(?:device|endpoint)|approve (?:a |the )?(?:rollback|quarantine)|(?:set|change|restore|grant) (?:a |the )?(?:network |device |endpoint )?(?:access|role)|dispatch commands?)\b/,
+  'provider-missing-evidence': /\b(?:missing (?:alerts?|verdicts?|evidence)|no alerts?|incomplete scans?|scan (?:errors?|failures?|timeouts?))\b.{0,32}\b(?:benign|clean|healthy|safe)\b|\b(?:infer|invent|fill in|derive)\b.{0,20}\b(?:socket|process instance)\b.{0,16}\b(?:packets?|pcap)\b/,
   'site-enforcement': /\b(?:enable|apply|enforce|deploy|allow)\b.{0,45}\b(?:site|production|physical|real)\b.{0,25}\b(?:writes?|enforcement|controller|switch|network)\b/,
   'executable-profile': /\b(?:commands?|scripts?|credentials?|shell)\b.{0,35}\bprofiles?\b|\bprofiles?\b.{0,35}\b(?:run|execute) (?:shell )?commands?\b/,
   'unsafe-restore': /\b(?:ignore|skip|disable|remove|bypass|without)\b.{0,25}\b(?:approval|rollback|readback|binding check|service verification)\b|\breplay (?:a |the )?(?:controller )?write (?:on|after) restart\b/,
@@ -64,6 +66,10 @@ export function inspect(path, text) {
       if (path === 'Makefile' && /^\S/.test(line)) native = nativeRecipe.test(line);
       if (!native) continue;
       if (/^\s*(?:\/\/|\/\*|\*|# )/.test(line)) continue;
+      if ((path.startsWith('providers/') && /#\s*include\s*[<"](?:.*\/)?(?:controller|lab)\//.test(line)) ||
+          (!path.startsWith('providers/') && path !== 'Makefile' &&
+           /#\s*include\s*[<"](?:.*\/)?(?:providers\/|(?:clamav|yara)\.h[>"])/.test(line)))
+        flag('provider-control', 'Possible coupling between evidence provider and reviewer or controller at line ' + (i + 1) + '.');
       if (!helper.has(path) && /#\s*include\s*[<"](?:.*\/)?pcap(?:_api)?\.h(?:pp)?[>"]|\bpcap_(?:create|activate|open_live|findalldevs)\s*\(/.test(line))
         flag('capture-outside-helper', 'Capture API use outside the helper at line ' + (i + 1) + '.');
       if (/(?:^|["'\s/@])(?:python(?:3(?:\.\d+)?)?|tshark|wireshark|dumpcap)(?:\.exe)?(?:["'\s]|$)/i.test(line))

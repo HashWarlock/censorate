@@ -45,13 +45,14 @@ export function policy(product = load('product.json'), standards = load('standar
 async function verifyGraph(p, areas) {
   const get = id => ['memory_get', {id}];
   const neighbors = id => ['memory_neighbors', {id}];
-  const [product, trait, philosophy, checks, ...links] = await queryGraph([
-    neighbors('product:censorate'), neighbors('trait:design-review'), get('philosophy:design'),
-    get('document:docs/design-review.json'), ...areas.map(e => neighbors(document(e.path)))
+  const [product, philosophy, checks, ...links] = await queryGraph([
+    neighbors('product:censorate'), get('philosophy:design'), get('document:docs/design-review.json'),
+    ...p.product.traits.map(name => neighbors('trait:' + name)), ...areas.map(e => neighbors(document(e.path)))
   ]);
+  const traits = links.splice(0, p.product.traits.length);
   const has = (edges, relation, id) => edges.some(e => e.relation === relation && e.direction === 'out' && e.node.id === id);
-  if (!has(product, 'hasTrait', 'trait:design-review') ||
-      !p.trait.rules.every(name => has(trait, 'activates', 'rule:' + name)) ||
+  if (!p.product.traits.every((name, i) => has(product, 'hasTrait', 'trait:' + name) &&
+        p.standards.traits[name].rules.every(rule => has(traits[i], 'activates', 'rule:' + rule))) ||
       !Object.keys(p.rules).every(id => has(product, 'applies', id) &&
         product.some(edge => edge.node.id === id && edge.node.title === p.rules[id])) ||
       !isDeepStrictEqual(philosophy.data, p.standards.philosophy) ||

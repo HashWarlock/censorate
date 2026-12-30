@@ -12,6 +12,7 @@ Use the pinned Node 24.22.3 from the project root. No package install, network, 
 
 ```sh
 node tools/ask.mjs "What is our design philosophy?"
+node tools/ask.mjs "How do I implement a new evidence provider?"
 node tools/ask.mjs "What changed in 0.13?"
 node tools/ask.mjs "Where do we handle certificate revocation and session movement?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
@@ -67,6 +68,8 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 | Ask the coding agent | Call on `censorate-code` | What to inspect |
 | --- | --- | --- |
 | What principles govern this design? | `memory_get({"id":"philosophy:design"})` | Check the pillar, evidence and privilege boundaries. |
+| How do I implement a new evidence provider? | `memory_neighbors({"id":"trait:evidence-provider"})` | Follow `rule:evidence-provider` to the [blueprint](evidence-provider.md), [code map](areas/providers.md) and [ADR 0031](decisions/ADR-0031-evidence-provider.md). |
+| What can a Wazuh adapter publish? | `memory_get({"id":"document:docs/evidence-provider.md"})` | Check source authenticity, observed socket, verdict, policy and clock limits. An incomplete alert stays outside signed v1. |
 | What changed in 0.13? | `memory_get({"id":"document:docs/changes/0.13.0.md"})` | Read the milestone, commits and decisions. |
 | Why can a late receipt block restore? | `memory_neighbors({"id":"document:docs/changes/0.13.0.md"})` | Follow `adr:0021-application-evidence` and `adr:0022-segmentation-review`. |
 | Which code evaluates the receipt? | `memory_search({"query":"remediation receipt","kind":"document","limit":10})` | Choose a source under `docs/areas/`. A release entry also links directly to its maps. |
@@ -80,7 +83,7 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 | Pillar | Code maps |
 | --- | --- |
 | Packet analysis | [Decoder](areas/decoder.md) · [Capture](areas/capture.md) · [Measurements](areas/measurements.md) · [Viewer](areas/viewer.md) · [Packet MCP](areas/packet-graph.md) · [Timelines](areas/timelines.md) · [Snapshots](areas/snapshots.md) · [Failure history and retries](areas/incidents.md) |
-| Endpoint detection | [Inventory and policy simulation](areas/inventory.md) · [Signed identity](areas/identity.md) |
+| Endpoint detection | [Inventory and policy simulation](areas/inventory.md) · [Signed identity](areas/identity.md) · [Evidence providers](areas/providers.md) |
 | Endpoint control | [Admission](areas/admission.md) · [Controller profiles](areas/controllers.md) · [Recovery](areas/recovery.md) · [Service segmentation](areas/segmentation.md) |
 | Development | [Build and packaging](areas/build.md) · [Virtual lab](areas/lab.md) · [Code memory](areas/catalog.md) |
 
@@ -93,4 +96,4 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 
 The [design decision](decisions/ADR-0023-code-memory.md) explains the limits of this catalog. The agent server does not crawl source files or accept live packet inputs.
 
-[[philosophy:design]] [[rule:traceability]] [[trait:design-review]] [[rule:design-review]] [[document:docs/design-review.md]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]
+[[philosophy:design]] [[document:docs/areas/providers.md]] [[document:docs/evidence-provider.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[rule:traceability]] [[trait:design-review]] [[rule:design-review]] [[document:docs/design-review.md]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]

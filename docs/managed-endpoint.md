@@ -49,6 +49,8 @@ The capture and report are frozen at startup. For live monitoring replace `--pca
 
 ## Connect a provider
 
+Use the [adapter blueprint](evidence-provider.md) and `make provider-contract-test` to develop a scanner or an independent producer. The [provider map](areas/providers.md) links implementation files and tests.
+
 1. Provision a distinct Ed25519 signing key per endpoint. Independently distribute the [enrollment](endpoint-trust-v1.json) to the reviewer. Bind the raw 32-byte public key in lowercase hex to a site, source label, asset ID, MAC and segment. Use one active registry entry for that MAC. Obtain this pin through trusted administration. The copy bundled with a lab report is for reproduction only.
 2. Produce a [report](endpoint-report-v1.json) with one [socket and verdict](endpoint-v1.json) for the same process instance. Include a positive sequence, Unix issue time in microseconds, 32-byte challenge, executable and policy SHA-256 digests, engine and rule. All three binary identifiers use 64 lowercase hex characters. Events must precede or equal issue time by less than 30 seconds. The independent packet comparison allows 250 ms of skew.
 3. Sign the exact UTF-8 JSON bytes with Ed25519. Write 128 lowercase hex signature characters, one LF and the unchanged body, at most 256 KiB in total. No extra keys, duplicates or unsigned fallback while pinned. The reviewer verifies the signature and scope. Live review also requires issue time within the last 30 seconds, rejects future timestamps and rejects decreasing time or sequence and altered repeats. This history lasts for one live session or browser pin.

@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-30T18:37:07.334Z",
+    "lastGenerated": "2026-12-30T19:08:50.326Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:a6bbc5d67d9b1f492c0d1a8e18af1bac772b6425291e4d587a55c810e5f1799e"
+    "digest": "sha256:bf8ab022ee912b36b6a20253ee4f2ed67955a034a45696a56b2b37d5ef9b414f"
   },
   "identity": {
     "name": "Censorate",
@@ -153,6 +153,17 @@
       "matchedBy": "source tree"
     },
     {
+      "name": "Evidence publisher",
+      "kind": "Optional signed endpoint exporter",
+      "language": "C++23",
+      "description": "Validate scoped socket and detection observations, then sign one v1 report outside the packet reviewer. Providers have no control authority.",
+      "repoUrl": "https://github.com/HashWarlock/censorate",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "source tree"
+    },
+    {
       "name": "Lab adapter",
       "kind": "Supervised network access control in the disposable lab",
       "language": "C++23",
@@ -183,6 +194,7 @@
       "docs/endpoint.md",
       "docs/endpoint-v1.json",
       "docs/managed-endpoint.md",
+      "docs/evidence-provider.md",
       "docs/endpoint-report-v1.json",
       "docs/endpoint-trust-v1.json",
       "docs/pilot.md",
@@ -209,6 +221,7 @@
       "docs/areas/lab.md",
       "docs/areas/measurements.md",
       "docs/areas/packet-graph.md",
+      "docs/areas/providers.md",
       "docs/areas/recovery.md",
       "docs/areas/segmentation.md",
       "docs/areas/snapshots.md",
@@ -262,7 +275,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 30,
+    "count": 31,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -277,6 +290,7 @@
   "stack": "catalog",
   "traits": [
     "mcp",
+    "evidence-provider",
     "design-review"
   ],
   "technology": [

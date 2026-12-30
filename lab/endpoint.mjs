@@ -21,14 +21,14 @@ export function telemetry(sockets,conflict=false) {
 
 // Exercise the installed, read-only MCP surface against the selected PCAP.
 // Every run has a new capture ID, so save the evidence with its actual scope.
-export function correlate(file,capture=file('services.pcap'),signed=false) {
+export function correlate(file,capture=file('services.pcap'),signed=false,registry='sample/printer.nac.json') {
   const input=[
     {method:'initialize',id:1,params:{protocolVersion:'2025-11-25'}},
     {method:'notifications/initialized'},
     {method:'tools/call',id:2,params:{name:'endpoint_review',arguments:{}}}
   ].map(m=>JSON.stringify({jsonrpc:'2.0',...m})+'\n').join('');
   const result=execFileSync('build/censorate',['mcp','--pcap',capture,'--registry',
-    'sample/printer.nac.json','--telemetry',file(signed?'endpoint.signed':'endpoint.json'),
+    registry,'--telemetry',file(signed?'endpoint.signed':'endpoint.json'),
     ...(signed?['--endpoint-trust',file('trust.json')]:[])],{input,encoding:'utf8',timeout:10000,stdio:['pipe','pipe','pipe']});
   const reply=JSON.parse(result.trim().split('\n').at(-1));
   assert.equal(reply.id,2);
