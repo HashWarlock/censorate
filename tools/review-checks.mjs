@@ -1,7 +1,7 @@
 // Bounded, local design checks. No execution of proposed code, profiles or fixtures.
 import {lstatSync, readFileSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
-import {root} from './ask.mjs';
+import {read, root} from './ask.mjs';
 
 // Match direct proposals only. Explicit --effect is available for unambiguous assessments.
 const signals = {
@@ -12,6 +12,11 @@ const signals = {
   'passive-trust': /\b(?:trust|authenticate|authorize|admit|verify|grant access)\b.{0,60}\b(?:mac|ip)(?: address)? (?:alone|only)\b|\b(?:mac|ip)(?: address)? (?:alone |only )?as (?:proof of |verified )identity\b/,
   'provider-control': /\b(?:provider|scanner|edr|evidence adapter)\b.{0,45}\b(?:quarantine (?:an? |the )?(?:device|endpoint)|approve (?:a |the )?(?:rollback|quarantine)|(?:set|change|restore|grant) (?:a |the )?(?:network |device |endpoint )?(?:access|role)|dispatch commands?)\b/,
   'provider-missing-evidence': /\b(?:missing (?:alerts?|verdicts?|evidence)|no alerts?|incomplete scans?|scan (?:errors?|failures?|timeouts?))\b.{0,32}\b(?:benign|clean|healthy|safe)\b|\b(?:infer|invent|fill in|derive)\b.{0,20}\b(?:socket|process instance)\b.{0,16}\b(?:packets?|pcap)\b/,
+  'adapter-boundary': /\b(?:vendor|third[- ]party|provider) (?:sdk|credentials?|libraries|library|code)\b.{0,40}\b(?:core|decoder|packet engine|tui|mcp|policy engine)\b/,
+  'contract-downgrade': /\b(?:accept|allow|use)\b.{0,24}\b(?:unversioned|unknown|unsupported) (?:vendor |adapter )?(?:contracts?|schemas?|driver versions?)\b/,
+  'capability-escalation': /\b(?:assume|trust|enable|allow)\b.{0,30}\b(?:undeclared|unsupported|missing|unknown) capabilities\b|\b(?:bypass|skip|disable) capability (?:validation|checks?)\b/,
+  'self-verification': /\b(?:vendor|adapter|provider|controller)\b.{0,24}\b(?:verify|confirm|approve) (?:its|their) own (?:changes?|actions?|writes?|results?|remediation)\b|\b(?:use|accept)\b.{0,20}\back(?:nowledg(?:e)?ment)? as (?:readback|proof)\b/,
+  'skip-conformance': /\b(?:bypass|skip|disable|omit|without)\b.{0,20}\b(?:adapter |vendor |provider )?(?:conformance|parity) (?:checks?|tests?|suite)\b/,
   'site-enforcement': /\b(?:enable|apply|enforce|deploy|allow)\b.{0,45}\b(?:site|production|physical|real)\b.{0,25}\b(?:writes?|enforcement|controller|switch|network)\b/,
   'executable-profile': /\b(?:commands?|scripts?|credentials?|shell)\b.{0,35}\bprofiles?\b|\bprofiles?\b.{0,35}\b(?:run|execute) (?:shell )?commands?\b/,
   'unsafe-restore': /\b(?:ignore|skip|disable|remove|bypass|without)\b.{0,25}\b(?:approval|rollback|readback|binding check|service verification)\b|\breplay (?:a |the )?(?:controller )?write (?:on|after) restart\b/,
@@ -29,7 +34,8 @@ export function proposalSignals(proposal) {
 }
 
 const privatePath = /(?:^|\/)(?:\.env(?:\.|$)|\.hashstack\/)|\.(?:pcap(?:ng)?|cap|pem|key|p12|pfx|radius|censorate\.json|nac\.json|recovery\.json)$/i;
-const nativeSource = /^(?:(?:native|controller|plugin|providers)\/[\w./-]+\.(?:cpp|h|hpp|inc|sh|py)|censorate\.hpp|analyzer\.cpp|Start\.cmd|Makefile|censorate(?:_mcp)?\.py)$/;
+const nativeSource = /^(?:(?:native|controller|plugin|providers|adapters)\/[\w./-]+\.(?:cpp|h|hpp|inc|sh|py)|censorate\.hpp|analyzer\.cpp|Start\.cmd|Makefile|censorate(?:_mcp)?\.py)$/;
+const adapterData = /^adapters\/[\w./-]+\.json$/;
 const nativeRecipe = /^(?:native|wasm|viewer|compiler|\$\(EXPORTERS\)|[\w-]+-provider|dist-(?:deb|native|windows|macos)|cross-(?:windows|macos)|build\/[\w./-]+):/;
 const helper = new Set(['native/capture.cpp', 'native/pcap_api.hpp']);
 
@@ -49,6 +55,38 @@ export function inspect(path, text) {
             !['integer', 'string'].includes(value?.type)))
         flag('mcp-source', 'Inspect open arguments or source, command or complex selectors at /tools/' + i + '/inputSchema.');
     }
+  } else if (adapterData.test(path)) {
+    const doc = JSON.parse(text);
+    const {binding, catalog} = JSON.parse(read('docs/adapter-v1.json')).$defs;
+    const rows = Array.isArray(doc?.adapters) ? doc.adapters : [doc];
+    const unexpected = (value, shape) => !value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(key => !Object.hasOwn(shape.properties, key));
+    const ids = new Set();
+    const issuesFound = new Map();
+    if (Array.isArray(doc?.adapters) && unexpected(doc, catalog))
+      issuesFound.set('adapter-boundary', 'Remove extra catalog fields.');
+    if (Array.isArray(doc?.adapters) && doc.schema !== catalog.properties.schema.const)
+      issuesFound.set('contract-downgrade', 'Use the supported adapter catalog version.');
+    const drivers = new Set(binding.oneOf.map(rule => rule.properties.driver.const));
+    for (const row of rows) {
+      if (unexpected(row, binding))
+        issuesFound.set('adapter-boundary', 'Remove undeclared fields, executable selectors and credentials from adapter data.');
+      const spec = binding.oneOf.find(rule => rule.properties.driver.const === row?.driver)?.properties;
+      if (!spec || row.contract !== spec.contract.const || !Number.isSafeInteger(row.revision) ||
+          row.revision < binding.properties.revision.minimum || row.revision > binding.properties.revision.maximum)
+        issuesFound.set('contract-downgrade', 'Check the driver, contract version and revision.');
+      if (!spec) continue;
+      drivers.delete(row.driver);
+      const expected = spec.capabilities.items.enum;
+      if (row.family !== spec.family.const || !Array.isArray(row.capabilities) ||
+          row.capabilities.length !== expected.length || !expected.every(name => row.capabilities.includes(name)))
+        issuesFound.set('capability-escalation', 'Match the exact reviewed family and capabilities for this driver.');
+      if (ids.has(row.id)) issuesFound.set('adapter-boundary', 'Use a unique ID for every adapter.');
+      ids.add(row.id);
+    }
+    if (Array.isArray(doc?.adapters) && drivers.size)
+      issuesFound.set('skip-conformance', 'Retain coverage for every reviewed driver.');
+    for (const [effect, reason] of issuesFound) flag(effect, reason);
   } else if (path.startsWith('profiles/')) {
     const data = JSON.parse(text);
     const forbidden = item => item && typeof item === 'object' && Object.entries(item).some(([key, value]) =>
@@ -66,6 +104,9 @@ export function inspect(path, text) {
       if (path === 'Makefile' && /^\S/.test(line)) native = nativeRecipe.test(line);
       if (!native) continue;
       if (/^\s*(?:\/\/|\/\*|\*|# )/.test(line)) continue;
+      if (!path.startsWith('adapters/') && path !== 'Makefile' &&
+          /#\s*include\s*[<"](?:.*\/)?adapters\//.test(line))
+        flag('adapter-boundary', 'Possible adapter dependency in the product at line ' + (i + 1) + '.');
       if ((path.startsWith('providers/') && /#\s*include\s*[<"](?:.*\/)?(?:controller|lab)\//.test(line)) ||
           (!path.startsWith('providers/') && path !== 'Makefile' &&
            /#\s*include\s*[<"](?:.*\/)?(?:providers\/|(?:clamav|yara)\.h[>"])/.test(line)))
@@ -88,7 +129,7 @@ export function inspectChanges(files, cwd = root) {
         issues.push({effect: 'private-evidence', path, reason: 'Review this sensitive filename before inclusion. Contents were not read.'});
       continue;
     }
-    if (!nativeSource.test(path) && path !== 'docs/mcp-tools.json' &&
+    if (!nativeSource.test(path) && !adapterData.test(path) && path !== 'docs/mcp-tools.json' &&
         !/^profiles\/(?:targets\/)?[a-z0-9-]+(?:\.v\d+)?\.json$/.test(path)) continue;
     if (path === 'profiles/catalog.json') continue;
     const file = join(cwd, path);

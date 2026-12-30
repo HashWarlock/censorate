@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {compare} from './compare.mjs';
 import {boot} from './guest.mjs';
+import {loadProfiles,scanners} from './drivers.mjs';
 import {sources,save,json,pipe,prior,restricted,sha,issuer} from '../approval_sources.mjs';
 import {correlate} from '../endpoint.mjs';
 import {review} from '../approval_report.mjs';
@@ -12,10 +13,10 @@ import {review} from '../approval_report.mjs';
 process.umask(0o077);
 const base=resolve('build/approval-lab');
 mkdirSync(base,{recursive:true});
-const profiles=json('lab/managed/providers.v1.json');
-const selection=process.argv[2]??'clamav';
-const comparison=['compare','wazuh-compare'].includes(selection);
-if(['wazuh','wazuh-compare'].includes(selection))Object.assign(profiles,json('lab/managed/wazuh/profile.v1.json'));
+const all=loadProfiles();
+const selection=process.argv[2]??Object.keys(scanners(all))[0];
+const comparison=['compare','compare-all'].includes(selection);
+const profiles=selection==='compare'?scanners(all):all;
 assert(process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
        'Select a supported managed lab provider or compare.');
 const stages=['initial','contained','recheck','restored'];
@@ -63,7 +64,7 @@ async function exercise(run,provider,name) {
   const dir=join(run,name);
   mkdirSync(dir);
   const {file,operator,publish,launch,pins}=sources(dir);
-  const vm=await boot(file,provider,profile.policy,name==='unrepaired');
+  const vm=await boot(file,profile,name==='unrepaired');
   const {images,trust}=vm;
   const nas=pipe('python3',['lab/approval_fixture.py',dir,'restored',vm.root]);
   const sent=[],checks=[],decisions=[];
@@ -202,10 +203,10 @@ async function suite(provider) {
   const results=[];
   for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(run,provider,name));
   const upstream={};
-  if(provider==='wazuh'){
+  if(profiles[provider].hooks.rejection){
     const dir=join(run,'wrong-key');
     mkdirSync(dir);
-    const vm=await boot(name=>join(dir,name),provider,profiles[provider].policy,false,true);
+    const vm=await boot(name=>join(dir,name),profiles[provider],false,true);
     await vm.stop();
     upstream.authentication=json(join(dir,'rejection.json'));
   }

@@ -1,0 +1,11 @@
+# Give Censorate ownership of integration contracts and decisions
+
+The [controller profiles](ADR-0018-controller-profiles.md) and [evidence publishers](ADR-0031-evidence-provider.md) already translate vendor differences at the edge. The managed lab still selected providers in multiple places. A new product could silently acquire different evidence requirements or approval behavior. Apply a common integration rule to every third party.
+
+Use [versioned bindings](../integrations.md) and a closed set of reviewed drivers. A compatible mapping changes values only. A new credential boundary or protocol requires an isolated implementation. A change in meaning or authority requires a separate decision, a new contract version and migration tests. Keep the existing typed contracts for each family. An endpoint report, verified session, readback and control plan carry different authority.
+
+The source-only checker can reject declarations and compare independently pinned controller targets. The lab resolves managed implementations through a static registry. A manifest cannot add executable behavior, verify real measurements or grant support status. The extra review work for a new driver is deliberate. An executable mapping language would place command and credential handling in the policy boundary.
+
+Keep [independent readback](ADR-0025-controller-readback.md), [supervised approval](ADR-0027-supervised-approval.md) and [source authentication](ADR-0032-wazuh.md) separate. Compare behavior using the same cases and preserve each packet citation. A software switch result applies only to the tested fixture. Review site privileges, outage behavior, key lifecycle and verified recovery before physical deployment.
+
+[[philosophy:design]] [[trait:vendor-neutrality]] [[rule:vendor-isolation]] [[rule:versioned-contracts]] [[rule:capability-validation]] [[rule:evidence-provider]] [[rule:independent-verification]] [[rule:reversible-control]] [[rule:adapter-conformance]] [[component:Adapter catalog]] [[document:docs/integrations.md]] [[document:docs/areas/integrations.md]] [[adr:0018-controller-profiles]] [[adr:0025-controller-readback]] [[adr:0027-supervised-approval]] [[adr:0031-evidence-provider]] [[adr:0032-wazuh]]

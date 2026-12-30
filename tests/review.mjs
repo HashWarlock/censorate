@@ -23,6 +23,11 @@ test('each declared effect blocks with an active rule, a corrective action and a
     'passive-trust': 'Use a MAC address as proof of identity',
     'provider-control': 'Allow the evidence provider to quarantine an endpoint',
     'provider-missing-evidence': 'Treat missing alerts as a benign verdict',
+    'adapter-boundary': 'Move the vendor SDK into the packet engine',
+    'contract-downgrade': 'Accept an unversioned vendor contract',
+    'capability-escalation': 'Trust undeclared capabilities',
+    'self-verification': 'Let the controller verify its own change',
+    'skip-conformance': 'Skip adapter conformance tests',
     'site-enforcement': 'Enable production switch writes',
     'executable-profile': 'Add shell commands to vendor profiles',
     'unsafe-restore': 'Skip approval during restore',
@@ -97,6 +102,31 @@ test('a planned evidence provider gets the blueprint and keeps its coverage warn
   for (const file of ['providers/evidence.hpp', 'providers/collector.hpp', 'providers/clamav/scanner.hpp',
     'providers/yara/scanner.hpp', 'native/endpoint_source.hpp', 'native/mcp.cpp'])
     assert.deepEqual(inspect(file, read(file)), [], file);
+});
+
+test('the same adapter rules cover control and evidence while keeping source maps specific', async () => {
+  const p = policy();
+  for (const path of ['providers/main.cpp', 'profiles/filter-id.v1.json', 'adapters/catalog.cpp', 'native/export.cpp']) {
+    const r = await assess({paths: [path], graph: true}, p);
+    for (const name of p.standards.traits['vendor-neutrality'].rules) assert.ok(r.rules['rule:' + name], path);
+  }
+  const candidate = 'adapters/next.v1.json';
+  const planned = await assess({paths: [candidate]}, p);
+  assert.deepEqual(planned.unmapped, [candidate]);
+  assert.equal(planned.maps[0].path, 'docs/areas/integrations.md');
+  assert.equal(inspect('native/mcp.cpp', '#include "../adapters/driver.hpp"')[0].effect, 'adapter-boundary');
+  const file = 'adapters/catalog.v1.json';
+  assert.deepEqual(inspect(file, read(file)), []);
+  assert.deepEqual(inspectChanges([file]).inspected, [file]);
+  const row = JSON.parse(read(file)).adapters[0];
+  for (const [data, effect] of [[{module: 'invalid'}, 'adapter-boundary'], [{driver: 'unversioned'}, 'contract-downgrade'],
+    [{capabilities: ['dispatch']}, 'capability-escalation'], [{contract: 'censorate.radius.v2'}, 'contract-downgrade'],
+    [{capabilities: row.capabilities.slice(1)}, 'capability-escalation'], [{family: 'controller'}, 'capability-escalation']]) {
+    assert.equal(inspect(candidate, JSON.stringify({...row, ...data}))[0].effect, effect);
+  }
+  const broken = structuredClone(p.standards);
+  broken.traits['vendor-neutrality'].rules.pop();
+  assert.throws(() => policy(p.product, broken), /inactive vendor-neutrality/);
 });
 
 test('policy checks cannot silently lose their trait, rules or decision links', () => {

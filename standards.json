@@ -5,6 +5,7 @@
     "Generate checked C++23 wire readers at build time. Parse variable lengths and relate packets in one decoder per stream.",
     "Require a byte range or an observed relationship for each conclusion. Mark uncertain associations explicitly. Keep TUI and MCP conclusions consistent and agent tools read-only.",
     "Keep passive senders, registered assets and verified sessions distinct. Stop recommendations when identity evidence is stale, lost or ambiguous.",
+    "Treat third-party systems as replaceable sources or drivers. Censorate owns the contracts, interpretation, policy and recovery. Prove compatibility and verify outcomes independently.",
     "Treat each endpoint evidence provider as a separate publisher. Authenticate its source, preserve observed facts and leave identity, approval and access decisions to independent checks.",
     "Keep vendor mappings declarative and enforcement inside the isolated lab. Bind approval to one session, record intent before a change, verify independently and require a safe rollback path.",
     "Build, package and run the native product without Python or Wireshark. Exercise live paths with isolated lab traffic before testing a device.",
@@ -80,6 +81,51 @@
         "documents.networkDiagram"
       ]
     },
+    "vendor-isolation": {
+      "statement": "Keep vendor SDKs, credentials, protocols and naming in isolated adapters. Use data-only mappings. Keep packet analysis, identity decisions, policy, approval, recovery, TUI and MCP independent of vendor selection.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.other",
+        "decisions.location"
+      ]
+    },
+    "versioned-contracts": {
+      "statement": "Bind each adapter to a versioned driver and a Censorate-owned contract. Reuse an existing mapping only for equivalent semantics. Document and version changes to meaning or authority before implementation.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.other",
+        "decisions.location"
+      ]
+    },
+    "capability-validation": {
+      "statement": "Allow only explicitly supported capabilities for the selected driver, contract and role. Reject undeclared operations and withhold a plan on missing capabilities or a mismatch with the independent target.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.other",
+        "decisions.location"
+      ]
+    },
+    "independent-verification": {
+      "statement": "Keep observations, requested actions and their verification separate. A command acknowledgment or alert cannot prove the resulting access or a successful repair. Require fresh independent evidence and fail closed on conflicts.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.other",
+        "decisions.location"
+      ]
+    },
+    "adapter-conformance": {
+      "statement": "Test the adapter against the shared contract, rejected inputs and a reference implementation. Compare operational outcomes in the isolated lab. Distinguish offline compatibility, lab validation and physical qualification.",
+      "requires": [
+        "components.*.description",
+        "documents.tad",
+        "documents.other",
+        "decisions.location"
+      ]
+    },
     "evidence-provider": {
       "statement": "Keep vendor code and credentials in a separate adapter. Publish only complete, scoped observations through the signed v1 contract. Never invent socket facts, turn missing evidence into a benign verdict or authorize a change. Verify packet citations, rejected inputs and provider parity before claiming support.",
       "requires": [
@@ -115,6 +161,18 @@
     }
   },
   "traits": {
+    "vendor-neutrality": {
+      "description": "Integrate third-party systems through versioned, isolated adapters under shared Censorate contracts.",
+      "rules": [
+        "vendor-isolation",
+        "versioned-contracts",
+        "capability-validation",
+        "evidence-provider",
+        "independent-verification",
+        "reversible-control",
+        "adapter-conformance"
+      ]
+    },
     "mcp": {
       "description": "Serve the local packet graph over stdio.",
       "rules": [

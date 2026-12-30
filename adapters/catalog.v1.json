@@ -1,0 +1,41 @@
+{
+  "schema": "censorate.adapters.v1",
+  "adapters": [
+    {
+      "id": "clamav", "revision": 1,
+      "family": "endpoint", "driver": "linux-scanner.v1",
+      "contract": "censorate.endpoint-report.v1",
+      "capabilities": ["socketOwner", "imageVerdict", "signedReport"]
+    },
+    {
+      "id": "yara", "revision": 1,
+      "family": "endpoint", "driver": "linux-scanner.v1",
+      "contract": "censorate.endpoint-report.v1",
+      "capabilities": ["socketOwner", "imageVerdict", "signedReport"]
+    },
+    {
+      "id": "wazuh", "revision": 1,
+      "family": "endpoint", "driver": "managed-alert.v1",
+      "contract": "censorate.endpoint-report.v1",
+      "capabilities": ["authenticatedAlert", "socketWitness", "imageVerdict", "signedReport"]
+    },
+    {
+      "id": "radius-export", "revision": 1,
+      "family": "identity", "driver": "auth-accounting.v1",
+      "contract": "censorate.radius.v2",
+      "capabilities": ["reconcileSessions", "signedIdentity"]
+    },
+    {
+      "id": "switch-export", "revision": 1,
+      "family": "readback", "driver": "switch-snapshot.v1",
+      "contract": "censorate.readback.v1",
+      "capabilities": ["observeSessionRole", "signedReadback"]
+    },
+    {
+      "id": "wired-access", "revision": 1,
+      "family": "controller", "driver": "radius-role.v1",
+      "contract": "censorate.plan.v1",
+      "capabilities": ["authorizeJoin", "changeSession", "readSessionRole", "restorePriorRole"]
+    }
+  ]
+}

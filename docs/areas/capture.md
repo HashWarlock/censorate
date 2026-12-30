@@ -14,4 +14,4 @@ Run `make native-test` and `make native-live` with [tests/native.py](../../tests
 
 ## Graph
 
-[[philosophy:design]] [[rule:capture-isolation]] [[component:Capture helper]] [[component:Viewer]] [[rule:architecture]] [[rule:evidence]] [[data:Capture profile]] [[adr:0003-native-host]] [[ddr:0004-capture-evidence]] [[ddr:0005-live-device-validation]] [[adr:0009-linux-beta]] [[document:docs/areas/viewer.md]]
+[[philosophy:design]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[rule:capture-isolation]] [[component:Capture helper]] [[component:Viewer]] [[rule:architecture]] [[rule:evidence]] [[data:Capture profile]] [[adr:0003-native-host]] [[ddr:0004-capture-evidence]] [[ddr:0005-live-device-validation]] [[adr:0009-linux-beta]] [[document:docs/areas/viewer.md]]

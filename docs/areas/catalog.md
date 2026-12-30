@@ -16,4 +16,4 @@ After editing inputs run `hashstack sync --root .` and review the metadata. Run 
 
 ## Graph
 
-[[philosophy:design]] [[document:docs/areas/providers.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[rule:design-review]] [[trait:design-review]] [[adr:0024-design-review]] [[document:docs/design-review.md]] [[document:docs/design-review.json]] [[rule:traceability]] [[rule:architecture]] [[adr:0023-code-memory]] [[document:docs/agent.md]] [[document:docs/CHANGELOG.md]]
+[[philosophy:design]] [[trait:vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/providers.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[rule:design-review]] [[trait:design-review]] [[adr:0024-design-review]] [[document:docs/design-review.md]] [[document:docs/design-review.json]] [[rule:traceability]] [[rule:architecture]] [[adr:0023-code-memory]] [[document:docs/agent.md]] [[document:docs/CHANGELOG.md]]

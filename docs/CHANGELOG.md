@@ -4,7 +4,7 @@ This history tracks [project milestones](roadmap.md) on the current branch. Only
 
 | Milestone | Change |
 | --- | --- |
-| [Unreleased](changes/unreleased.md) | Wazuh evidence adapter, comparison with ClamAV and YARA, signed reports, packet correlation and automated design review |
+| [Unreleased · 0.15.0](changes/unreleased.md) | Vendor adapter catalog, contract checks and Hashstack rules across four families. Signed endpoint correlation and Wazuh comparison with ClamAV and YARA. |
 | [0.14.3](changes/0.14.3.md) | Signed approvals, supervised quarantine and verified rollback on a private software switch |
 | [0.14.2](changes/0.14.2.md) | Reference exporters and continuous session monitoring in the TUI and MCP |
 | [0.14.1](changes/0.14.1.md) | Read-only controller pilot and signed switch reconciliation |

@@ -59,9 +59,11 @@ export function impact(entries, files) {
     if (!hits.length) {
       unmapped.push(path);
       // Guide new adapters to the blueprint without hiding the coverage gap.
-      if (path.startsWith('providers/')) {
-        const provider = entries.find(e => e.path === 'docs/areas/providers.md');
-        if (provider) hits.push(provider);
+      const guide = path.startsWith('providers/') ? 'providers' :
+        path.startsWith('adapters/') ? 'integrations' : null;
+      if (guide) {
+        const area = entries.find(e => e.path === 'docs/areas/' + guide + '.md');
+        if (area) hits.push(area);
       }
     }
     for (const hit of hits) {
@@ -89,7 +91,8 @@ export function ask(entries, question) {
       [...(e.title + ' ' + e.summary).matchAll(/FTLC (\d+\.\d+\.\d+)/g)]
         .some(([, pin]) => versions.some(v => pin === v || pin.startsWith(v + '.')))), unmapped: []};
     const matches = releases.filter(e => versions.some(v => {
-      const name = posix.basename(e.path, '.md');
+      const base = posix.basename(e.path, '.md');
+      const name = base === 'unreleased' ? e.title.match(/Unreleased .*?(\d+\.\d+\.\d+)/)?.[1] ?? base : base;
       return name === v || name.startsWith(v + '.') || name + '.0' === v;
     }));
     matches.sort((a, b) => b.path.localeCompare(a.path, 'en', {numeric: true}));
@@ -112,8 +115,11 @@ export function ask(entries, question) {
 }
 
 export function review(entries, result) {
-  const {rules} = JSON.parse(read('standards.json'));
-  const ids = new Set(result.matches.flatMap(e => e.refs).filter(id => id.startsWith('rule:')));
+  const {rules, traits} = JSON.parse(read('standards.json'));
+  const refs = result.matches.flatMap(e => e.refs);
+  const ids = new Set(refs.filter(id => id.startsWith('rule:')));
+  if (refs.includes('trait:vendor-neutrality'))
+    for (const name of traits['vendor-neutrality'].rules) ids.add('rule:' + name);
   const guidance = Object.fromEntries([...ids].map(id => [id, rules[id.slice(5)].statement]));
   const matches = result.matches.map(e => e.change ? {...e,
     history: entries.filter(m => m.summary && m.refs.includes('document:' + e.path)).map(m => m.path)

@@ -2,6 +2,14 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## 0.15.0 integration checks
+
+The [catalog](integrations.md) checked six bindings across four families and three pinned controller plans. A fourth synthetic profile changed the model, revision and role mapping. The existing host and the new checker produced identical plans. A changed digest, incompatible software, missing readback or missing restoration blocked planning. The tests also rejected executable selectors, undeclared capabilities and cross-family contracts.
+
+A fresh `make managed-wazuh-compare` run using the checked registry repeated the three cases below for all three engines. Six quarantines and three verified restorations accounted for all nine changes. Three replays produced none. All 90 service checks agreed. MCP rejected 18 swapped pins. The offline TUI verified 24 signed reports, opened the matching packets and rejected nine mismatched pins. The separate Wazuh enrollment test produced zero signed alerts. The existing reviewer binary matched the previous Linux build byte for byte.
+
+The maximum packet-to-socket offsets in this run were 41.933 ms for ClamAV, 70.401 ms for YARA and 158.206 ms for Wazuh. These results cover disposable guests, real software services and a virtual switch. They do not qualify physical hardware or site enforcement.
+
 ## Wazuh manager and agent
 
 The [Wazuh adapter](wazuh.md) used the 4.14.12-1 amd64 packages in two separate Linux 6.12.117 guests per case. The Wazuh stable repository metadata dated 22 December 2026 verified with key fingerprint `0DCFCA5547B19D2A6099506096B3EE5F29111145` obtained from Wazuh over HTTPS. The compressed index and both archives matched the signed metadata. The packages report version 4.14.12, stage `rc2`, commit `885499b`. This check relies on the vendor's published key.

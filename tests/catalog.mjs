@@ -51,6 +51,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
+    'docs/integrations.md', 'docs/decisions/ADR-0033-vendor-neutrality.md',
     'docs/wazuh.md', 'docs/decisions/ADR-0032-wazuh.md',
     'docs/design-review.md', 'docs/evidence-provider.md', 'docs/decisions/ADR-0031-evidence-provider.md',
     'docs/decisions/ADR-0023-code-memory.md',
@@ -60,8 +61,8 @@ test('review links resolve in the checkout and cover the native sources', () => 
       assert.ok(!path.startsWith('../') && statSync(path, {throwIfNoEntry: false})?.isFile(), doc + ' -> ' + path);
     }
   }
-  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers'].flatMap(dir =>
-    readdirSync(dir, {recursive: dir === 'providers'}).filter(f => /\.(cpp|hpp|inc|js|html|css)$/.test(f))
+  const sources = ['native', 'controller', 'plugin', 'local', 'viewer', 'providers', 'adapters'].flatMap(dir =>
+    readdirSync(dir, {recursive: ['providers','adapters'].includes(dir)}).filter(f => /\.(cpp|hpp|inc|js|html|css)$/.test(f))
       .map(f => dir + '/' + f.replaceAll('\\', '/')));
   assert.deepEqual(impact(entries, sources).unmapped, []);
 });
@@ -70,6 +71,8 @@ test('questions point to the relevant history, source, constraint and checks', (
   const first = q => ask(entries, q).matches[0];
   for (const [query, area] of [
     ['Where do I add a DNS decoder?', 'decoder'],
+    ['How do I integrate a third-party vendor?', 'integrations'],
+    ['Where are the adapter conformance checks?', 'integrations'],
     ['Where would I add a new vendor profile?', 'controllers'],
     ['How do we verify signed sessions?', 'identity'],
     ['How do I implement a new evidence provider?', 'providers'],
@@ -98,6 +101,7 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.match(approval.change, /controller\/approval.hpp/);
   assert.match(approval.verify, /make approval-check/);
   assert(approval.refs.includes('adr:0027-supervised-approval'));
+  assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/unreleased.md');
   assert.equal(first('What changed in 0.14.2?').path, 'docs/changes/0.14.2.md');
   assert.equal(first('Where do we handle certificate revocation and session movement?').path, 'docs/areas/identity.md');
   assert.equal(first('What changed in 0.14.1?').path, 'docs/changes/0.14.1.md');
@@ -112,6 +116,28 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(first('native/unknown.hpp'), undefined);
   assert.ok(ask(entries, 'native/mcp.cpp').matches.some(e => e.path === 'docs/areas/packet-graph.md'));
   assert.ok(first('docs/mcp-tools.json').refs.includes('rule:mcp-contract'));
+});
+
+test('vendor-neutrality connects all seven rules to the adapter catalog and onboarding guide', async () => {
+  const trait = 'trait:vendor-neutrality', area = 'document:docs/areas/integrations.md';
+  const guide = 'document:docs/integrations.md';
+  const [edges, links, doc] = await queryGraph([
+    ['memory_neighbors', {id: trait}], ['memory_neighbors', {id: area}], ['memory_get', {id: guide}]
+  ]);
+  const active = edges.filter(e => e.relation === 'activates').map(e => e.node.id).sort();
+  assert.deepEqual(active, standards.traits['vendor-neutrality'].rules.map(n => 'rule:' + n).sort());
+  assert.equal(active.length, 7);
+  assert.ok(edges.some(e => e.relation === 'hasTrait' && e.node.id === 'product:censorate'));
+  for (const id of [...active, trait, guide, 'component:Adapter catalog', 'adr:0033-vendor-neutrality', 'document:docs/adapter-v1.json',
+       'document:docs/areas/providers.md', 'document:docs/areas/controllers.md', 'document:docs/areas/identity.md'])
+    assert.ok(links.some(e => e.direction === 'out' && e.node.id === id), id);
+  assert.equal(doc.data.content, read('docs/integrations.md'));
+  const result = review(entries, ask(entries, 'adapters/catalog.v1.json'));
+  assert.match(result.matches[0].verify, /make adapter-conformance/);
+  for (const path of ['providers/main.cpp', 'profiles/filter-id.v1.json', 'native/export.cpp']) {
+    const guidance = review(entries, ask(entries, path)).guidance;
+    for (const rule of active) assert.ok(result.guidance[rule] && guidance[rule], path);
+  }
 });
 
 test('the provider trait leads to the rule, implementation, decision and conformance tests', async () => {

@@ -17,6 +17,12 @@ const load = file => JSON.parse(read(file));
 export function policy(product = load('product.json'), standards = load('standards.json'),
                        config = load('docs/design-review.json')) {
   const trait = standards.traits['design-review'];
+  const vendor = standards.traits['vendor-neutrality'];
+  if (!product.traits.includes('vendor-neutrality') || !product.traits.includes('evidence-provider') ||
+      !['vendor-isolation', 'versioned-contracts', 'capability-validation', 'evidence-provider',
+        'independent-verification', 'reversible-control', 'adapter-conformance'].every(name =>
+          vendor?.rules.includes(name) && standards.rules[name]?.statement))
+    throw Error('Incomplete or inactive vendor-neutrality policy.');
   if (!product.traits.includes('design-review') || !trait?.rules.includes('design-review') ||
       !product.documents.other.includes('docs/design-review.json') ||
       config.schema !== 'censorate.design-review.v1' || idOf(config.trait) !== 'trait:design-review' ||
@@ -100,6 +106,12 @@ export async function assess({proposal = '', paths = [], effects = [], diff = fa
   const status = empty ? 'empty' : findings.length ? 'blocked' : unknown || !docsOnly ? 'review' : 'low-risk';
   const rules = new Set(['rule:design-review', ...scope.flatMap(e => e.refs.filter(r => r.startsWith('rule:')))]);
   const related = new Set();
+  if (scope.some(e => e.refs.includes('trait:vendor-neutrality')) ||
+      /\b(?:vendors?|third[- ]party|adapters?)\b/i.test(proposal)) {
+    for (const name of p.standards.traits['vendor-neutrality'].rules) rules.add('rule:' + name);
+    const guide = 'docs/areas/integrations.md';
+    if (!areas.has(guide)) related.add(guide);
+  }
   const maps = scope.map(e => {
     for (const other of p.maps) {
       if (!areas.has(other.path) && (e.refs.includes(document(other.path)) || other.refs.includes(document(e.path))))

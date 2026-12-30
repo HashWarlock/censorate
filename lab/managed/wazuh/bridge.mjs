@@ -16,7 +16,7 @@ export function enroll(p,trust,key){
   provision();
   return {witnessPin,managerPin,agent,provision};
 }
-export function managerImage(p,file,trust,keys,images,badKey){
+export function prepare({p,file,trust,keys,images,badKey}){
   const {witnessPin,managerPin,agent,provision}=keys;
   if(badKey)provision(); // endpoint image was sealed with a different enrollment
   assert.equal(images.clean,sha(readFileSync('build/managed-client')));
@@ -32,7 +32,7 @@ export function managerImage(p,file,trust,keys,images,badKey){
   save(p('binding.json'),binding);
   save(file('binding.json'),binding);
 }
-export const link=(p,manager)=>['-netdev','stream,id=secure,server='+(manager?'on':'off')+',addr.type=unix,addr.path='+p('lan'),
+const link=(p,manager)=>['-netdev','stream,id=secure,server='+(manager?'on':'off')+',addr.type=unix,addr.path='+p('lan'),
   '-device','virtio-net-pci,netdev=secure,mac=02:00:00:01:00:0'+(manager?'1':'2')+',romfile='];
 
 function log(path){
@@ -40,7 +40,7 @@ function log(path){
   assert(statSync(path).size<=256*1024,'Wazuh channel exceeded limit');
   return read(path);
 }
-export async function ready(file,child){
+async function ready(file,child){
   for(let n=0;n<400;n++){
     const text=log(file('manager.log'));
     if(text.includes('1514/TCP (secure)') && text.includes("Total rules enabled: '10'"))return;
@@ -64,7 +64,7 @@ export async function rejection(p,file){
   }
   assert.fail('Expected explicit Wazuh authentication error');
 }
-export function bridge(p,file){
+function bridge(p,file){
   let next=1;
   const seen=new Set();
   return async (socket,challenge,sequence,stage)=>{
@@ -103,4 +103,11 @@ export function bridge(p,file){
     }
     assert.fail('Missing or incomplete Wazuh alert');
   };
+}
+
+export async function start({p,file,launch}){
+  const manager=launch('manager','manager.img','768M',[
+    '-chardev','file,id=signed,path='+p('alerts'),'-device','virtconsole,chardev=signed',...link(p,true)]);
+  await ready(file,manager);
+  return {ram:'512M',devices:link(p,false),exportReport:bridge(p,file)};
 }

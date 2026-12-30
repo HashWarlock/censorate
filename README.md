@@ -51,6 +51,7 @@ The [decoder](docs/TAD.md) describes observed operations. Encrypted payloads sta
 | --- | --- |
 | Why did packet 20 fail? | [Packet MCP](docs/mcp.md) · Launch `./build/censorate mcp` and call `diagnose_flow` with `{"id":"packet:20"}`. Select a different source at startup. |
 | Do the switch and RADIUS agree about this device? | [Read-only pilot](docs/pilot.md) · Call `identity_review` on an operator-configured Linux sensor. Check `pilot.status` and the row’s `controller.reason`. With `--watch`, inspect `watch.events` for recent changes. |
+| How do I integrate a vendor? | [Choose a profile, driver or new contract](docs/integrations.md) · Run `make adapter-test` and ask Hashstack for `trait:vendor-neutrality`. |
 | How do I add a new evidence provider? | [Adapter blueprint](docs/evidence-provider.md) · Ask Hashstack for `trait:evidence-provider` and follow the [code map](docs/areas/providers.md). |
 | What changed in 0.13, and where would I change receipt checks? | [Hashstack code memory](docs/agent.md) · Follow the [0.13.0 entry](docs/changes/0.13.0.md) to the code, design constraints and tests. This catalog contains no captures. |
 

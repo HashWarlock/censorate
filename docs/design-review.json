@@ -52,6 +52,36 @@
       "decision": "[[adr:0031-evidence-provider]]",
       "action": "Withhold the signed report. Preserve the original time and process instance. A missing alert, scan failure or incomplete event cannot establish a benign verdict."
     },
+    "adapter-boundary": {
+      "rule": "[[rule:vendor-isolation]]",
+      "area": "[[document:docs/areas/integrations.md]]",
+      "decision": "[[adr:0033-vendor-neutrality]]",
+      "action": "Keep the SDK, credentials and upstream protocol in a separate producer or driver. Accept only data in profiles."
+    },
+    "contract-downgrade": {
+      "rule": "[[rule:versioned-contracts]]",
+      "area": "[[document:docs/areas/integrations.md]]",
+      "decision": "[[adr:0033-vendor-neutrality]]",
+      "action": "Pin the driver and contract versions. Review new semantics under a new version and decision."
+    },
+    "capability-escalation": {
+      "rule": "[[rule:capability-validation]]",
+      "area": "[[document:docs/areas/integrations.md]]",
+      "decision": "[[adr:0033-vendor-neutrality]]",
+      "action": "Require an exact reviewed capability set. Check the target independently and block missing or unsupported capabilities."
+    },
+    "self-verification": {
+      "rule": "[[rule:independent-verification]]",
+      "area": "[[document:docs/areas/integrations.md]]",
+      "decision": "[[adr:0033-vendor-neutrality]]",
+      "action": "Verify the result using a separate observation. Withhold recovery on missing, conflicting or stale evidence."
+    },
+    "skip-conformance": {
+      "rule": "[[rule:adapter-conformance]]",
+      "area": "[[document:docs/areas/integrations.md]]",
+      "decision": "[[adr:0033-vendor-neutrality]]",
+      "action": "Run the family checks and compare outcomes in the isolated lab before claiming support."
+    },
     "site-enforcement": {
       "rule": "[[rule:reversible-control]]",
       "area": "[[document:docs/areas/controllers.md]]",

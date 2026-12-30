@@ -216,6 +216,16 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-ftlc.jsonl
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
+# Source-only compatibility checks. No driver loading or device access.
+.PHONY: adapters adapter-test adapter-conformance
+build/censorate-adapters: adapters/catalog.cpp controller/profile.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+adapters: build/censorate-adapters
+	build/censorate-adapters check
+adapter-test: build/censorate-adapters build/censorate build/censorate-export
+	node tests/adapters.mjs
+adapter-conformance: adapter-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
+
 # Optional exporters and isolated Linux guests. Link exactly one engine into
 # each producer. The packet reviewer has no dependency on either scanner.
 PROVIDER_ROOT ?= $(CURDIR)/build/provider/root
@@ -262,7 +272,7 @@ wazuh-test: wazuh-provider
 wazuh-deps: managed-deps
 	bash lab/managed/wazuh/deps.sh
 managed-wazuh-lab: private SELECTION = wazuh
-managed-wazuh-compare: private SELECTION = wazuh-compare
+managed-wazuh-compare: private SELECTION = compare-all
 managed-wazuh-lab managed-wazuh-compare: wazuh-provider
 managed-wazuh-compare: $(AGENTS) $(EXPORTERS)
 managed-deps:
@@ -273,6 +283,6 @@ managed-compare: private SELECTION = compare
 managed-lab: build/managed-agent-clamav clamav-provider
 managed-yara-lab: build/managed-agent-yara yara-provider
 managed-compare: $(AGENTS) $(EXPORTERS)
-managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/managed-client build/services build/lab-adapter native
+managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh managed $(SELECTION)

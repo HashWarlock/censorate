@@ -8,11 +8,9 @@ import {join,resolve} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {sha,save} from '../approval_sources.mjs';
-import * as wz from './wazuh/bridge.mjs';
 
-export async function boot(file,provider,policy,hold=false,badKey=false) {
-  const remote=provider==='wazuh';
-  assert(!badKey || remote);
+export async function boot(file,{id,policy,hooks},hold=false,badKey=false) {
+  assert(!badKey || hooks.rejection);
   const root=mkdtempSync(resolve('build/vm-')),p=name=>join(root,name);
   const base=resolve('build/provider/root'),usr=join(base,'usr');
   const children=[];
@@ -28,18 +26,13 @@ export async function boot(file,provider,policy,hold=false,badKey=false) {
   try {
     const trust={schema:'censorate.endpoint-trust.v1',issuer:key('key.pem'),site:'Lab',source:'Managed Linux',
       asset:'a'.repeat(32),mac:'02:00:00:00:00:11',segment:'untagged'};
-    const keys=remote && wz.enroll(p,trust,key);
+    const keys=hooks.enroll?.(p,trust,key);
     save(p('trust.json'),trust);
     save(file('trust.json'),trust);
-    execFileSync('sh',['lab/managed/image.sh',root,hold?'hold':'repair',provider,policy],{timeout:20000});
+    execFileSync('sh',['lab/managed/image.sh',root,hold?'hold':'repair',id,policy],{timeout:20000});
     const hash=name=>sha(readFileSync(p('ram/'+name)));
     const images={clean:hash('app/replacement'),marked:hash('app/QueueHelper')};
-    if(remote)wz.managerImage(p,file,trust,keys,images,badKey);
-    else{
-      images.policy=hash('policy.'+policy.split('.').at(-1));
-      assert.equal(images.policy,sha(readFileSync(join('lab/managed',policy))));
-      rmSync(p('key.pem'));
-    }
+    hooks.prepare({p,file,trust,keys,images,badKey,policy,hash});
     assert.notEqual(images.clean,images.marked);
     save(file('images.json'),images);
     rmSync(p('ram'),{recursive:true});
@@ -58,22 +51,18 @@ export async function boot(file,provider,policy,hold=false,badKey=false) {
       children.push({child,done});
       return child;
     };
-    if(remote){
-      const manager=start('manager','manager.img','768M',[
-        '-chardev','file,id=signed,path='+p('alerts'),'-device','virtconsole,chardev=signed',...wz.link(p,true)]);
-      await wz.ready(file,manager);
-    }
-    const guest=start('guest','initrd',remote?'512M':'384M',[
+    const {ram,devices,exportReport}=await hooks.start({p,file,launch:start});
+    const guest=start('guest','initrd',ram,[
       '-chardev','socket,id=mgmt,path='+p('mgmt')+',server=on,wait='+(badKey?'off':'on'),
       '-device','virtconsole,chardev=mgmt','-netdev','stream,id=isolated,server=on,addr.type=unix,addr.path='+p('wire'),
       '-device','virtio-net-pci,netdev=isolated,mac='+trust.mac+',romfile=,csum=off,guest_csum=off,gso=off,host_tso4=off,host_tso6=off,host_ufo=off',
-      ...(remote?wz.link(p,false):[])]);
-    if(badKey)await wz.rejection(p,file);
+      ...devices]);
+    if(badKey)await hooks.rejection(p,file);
     for(let i=0;i<300 && !existsSync(p('mgmt'));i++){
       assert.equal(guest.exitCode,null,'Guest exited during startup');
       await wait(10);
     }
     assert(existsSync(p('mgmt')));
-    return {root,stop,images,trust,exportReport:remote?wz.bridge(p,file):null};
+    return {root,stop,images,trust,exportReport};
   }catch(e){await stop();throw e}
 }

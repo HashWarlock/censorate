@@ -14,4 +14,4 @@ Run `make test` with [tests/test_admission.py](../../tests/test_admission.py), `
 
 ## Graph
 
-[[philosophy:design]] [[rule:trusted-identity]] [[rule:reversible-control]] [[component:Admission lab]] [[component:Session review]] [[rule:architecture]] [[rule:mcp-contract]] [[data:Admission audit]] [[adr:0017-admission-lab]] [[document:docs/areas/controllers.md]] [[document:docs/areas/recovery.md]]
+[[philosophy:design]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[rule:trusted-identity]] [[rule:reversible-control]] [[component:Admission lab]] [[component:Session review]] [[rule:architecture]] [[rule:mcp-contract]] [[data:Admission audit]] [[adr:0017-admission-lab]] [[document:docs/areas/controllers.md]] [[document:docs/areas/recovery.md]]

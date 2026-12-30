@@ -14,4 +14,4 @@ Run `make test` with [tests/test_nac.py](../../tests/test_nac.py). Rebuild `make
 
 ## Graph
 
-[[philosophy:design]] [[rule:trusted-identity]] [[component:Access simulator]] [[component:Decoder]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Device registry]] [[data:Simulation decision]] [[adr:0014-passive-nac]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]]
+[[philosophy:design]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[rule:trusted-identity]] [[component:Access simulator]] [[component:Decoder]] [[rule:evidence]] [[rule:mcp-contract]] [[data:Device registry]] [[data:Simulation decision]] [[adr:0014-passive-nac]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]]

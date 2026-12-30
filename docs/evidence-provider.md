@@ -1,6 +1,6 @@
 # Evidence provider adapter blueprint
 
-Start here when adding an endpoint security provider to Censorate. The adapter answers one question. **What did the source observe about the program that opened this connection?** Censorate verifies the signature and compares the observation to a packet. An independent supervisor decides whether to request an operator's approval.
+Use the [integration guide](integrations.md) to select a contract and register the binding. Follow this blueprint when adding an endpoint security provider to Censorate. The adapter answers one question. **What did the source observe about the program that opened this connection?** Censorate verifies the signature and compares the observation to a packet. An independent supervisor decides whether to request an operator's approval.
 
 ```text
 Local scanner ─── Linux socket collector ───┐

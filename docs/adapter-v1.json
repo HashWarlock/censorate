@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate adapter binding or complete catalog v1",
+  "description": "A declaration confers no authority. The native checker also rejects duplicate JSON keys, duplicate IDs, incomplete driver coverage, non-integer revision tokens and oversized documents.",
+  "oneOf": [{"$ref":"#/$defs/binding"}, {"$ref":"#/$defs/catalog"}],
+  "$defs": {
+    "catalog": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema","adapters"],
+      "properties": {
+        "schema": {"const":"censorate.adapters.v1"},
+        "adapters": {"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"#/$defs/binding"}}
+      }
+    },
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id","revision","family","driver","contract","capabilities"],
+      "properties": {
+        "id": {"type":"string","maxLength":48,"pattern":"^[a-z0-9][a-z0-9-]*$"},
+        "revision": {"type":"integer","minimum":1,"maximum":1000000},
+        "family": {"type":"string"},
+        "driver": {"type":"string"},
+        "contract": {"type":"string"},
+        "capabilities": {"type":"array","uniqueItems":true}
+      },
+      "oneOf": [
+        {"properties":{
+          "driver":{"const":"linux-scanner.v1"},
+          "family":{"const":"endpoint"},
+          "contract":{"const":"censorate.endpoint-report.v1"},
+          "capabilities":{"minItems":3,"maxItems":3,"items":{"enum":["socketOwner","imageVerdict","signedReport"]}}
+        }},
+        {"properties":{
+          "driver":{"const":"managed-alert.v1"},
+          "family":{"const":"endpoint"},
+          "contract":{"const":"censorate.endpoint-report.v1"},
+          "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["authenticatedAlert","socketWitness","imageVerdict","signedReport"]}}
+        }},
+        {"properties":{
+          "driver":{"const":"auth-accounting.v1"},
+          "family":{"const":"identity"},
+          "contract":{"const":"censorate.radius.v2"},
+          "capabilities":{"minItems":2,"maxItems":2,"items":{"enum":["reconcileSessions","signedIdentity"]}}
+        }},
+        {"properties":{
+          "driver":{"const":"switch-snapshot.v1"},
+          "family":{"const":"readback"},
+          "contract":{"const":"censorate.readback.v1"},
+          "capabilities":{"minItems":2,"maxItems":2,"items":{"enum":["observeSessionRole","signedReadback"]}}
+        }},
+        {"properties":{
+          "driver":{"const":"radius-role.v1"},
+          "family":{"const":"controller"},
+          "contract":{"const":"censorate.plan.v1"},
+          "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["authorizeJoin","changeSession","readSessionRole","restorePriorRole"]}}
+        }}
+      ]
+    }
+  }
+}

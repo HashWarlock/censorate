@@ -1,4 +1,6 @@
-# Censorate Unreleased · Endpoint correlation and design review
+# Censorate Unreleased · 0.15.0 vendor integrations and endpoint correlation
+
+The [adapter catalog](../integrations.md) checks versioned contracts and capabilities for endpoint evidence, identity, switch readback and controller planning. The managed lab selects providers through a shared driver registry. The [vendor-neutrality decision](../decisions/ADR-0033-vendor-neutrality.md) adds seven Hashstack rules and conformance tests. Use `make adapter-test` for offline validation.
 
 The [Wazuh adapter](../wazuh.md) verifies an enrolled agent's socket observation and an independent manager export. It issues an existing signed report only for two explicit image rules. [ADR 0032](../decisions/ADR-0032-wazuh.md) keeps the join outside the packet engine and control path. Run `make managed-wazuh-compare` to check quarantine, failed repair, rollback and replay against both local scanners.
 
@@ -12,7 +14,7 @@ Compare [endpoint security telemetry](../endpoint.md) with outbound TCP SYN evid
 
 Review proposals and Git changes against active Hashstack rules. Flag potential conflicts and missing evidence, trace affected code and recommend tests. Add a searchable milestone history, code maps and a local question and diff helper. The shorter README starts with the offline packet demo. The coding agent follows design decisions and checks through Hashstack without access to live traffic.
 
-**Where to change it** · [evidence providers](../areas/providers.md) · [identity](../areas/identity.md) · [packet graph](../areas/packet-graph.md) · [recovery](../areas/recovery.md) · [catalog](../areas/catalog.md)
+**Where to change it** · [integrations](../areas/integrations.md) · [evidence providers](../areas/providers.md) · [identity](../areas/identity.md) · [packet graph](../areas/packet-graph.md) · [recovery](../areas/recovery.md) · [catalog](../areas/catalog.md)
 
 See the [controller pilot](../pilot.md) for the read-only session comparison introduced in 0.14.1 and [reference exporters](../exporters.md) for continuous session monitoring in 0.14.2. The [supervised lab](../approvals.md) adds separate approvals for quarantine, rollback and retry in 0.14.3.
 
@@ -20,4 +22,4 @@ See the [controller pilot](../pilot.md) for the read-only session comparison int
 
 [Design review guide](../design-review.md) · [ADR 0024](../decisions/ADR-0024-design-review.md)
 
-[[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[adr:0031-evidence-provider]] [[document:docs/evidence-provider.md]] [[document:docs/areas/providers.md]] [[adr:0030-scanner-parity]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[document:docs/areas/lab.md]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]
+[[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[document:docs/integrations.md]] [[component:Adapter catalog]] [[rule:adapter-conformance]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[adr:0031-evidence-provider]] [[document:docs/evidence-provider.md]] [[document:docs/areas/providers.md]] [[adr:0030-scanner-parity]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[document:docs/areas/lab.md]] [[adr:0028-endpoint-correlation]] [[document:docs/endpoint.md]] [[document:docs/areas/identity.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/recovery.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[trait:design-review]] [[rule:design-review]] [[adr:0024-design-review]] [[document:docs/areas/catalog.md]] [[adr:0023-code-memory]] [[rule:traceability]]

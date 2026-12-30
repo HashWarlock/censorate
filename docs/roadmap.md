@@ -10,7 +10,11 @@
 
 ## Endpoint correlation in development
 
-[Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. The [managed Linux lab](managed-endpoint.md) compares ClamAV and YARA through one signed contract, including supervised isolation, failed repair, replay and verified rollback. Both use the Linux socket collector. Next, test an independent event source with its own process and socket records, measure missed connections and clock skew, and exercise key revocation and reauthentication before a physical trial.
+[Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. The [managed Linux lab](managed-endpoint.md) compares ClamAV, YARA and a [Wazuh manager](wazuh.md) through one signed contract, including supervised isolation, failed repair, replay and verified rollback. Wazuh also needs a signed socket witness. Measure missed connections and clock skew and exercise key revocation and reauthentication before a physical trial.
+
+## Integration strategy
+
+Apply [one vendor integration rule](integrations.md) across all three pillars. Keep packet capture and interpretation in Censorate, normalize external observations before making identity decisions, and require independent verification for control. Qualify each new integration at the level it actually demonstrates. Work on the adapter series can proceed while the hardware trial awaits an isolated port.
 
 ## Delivery plan
 
@@ -19,9 +23,13 @@
 | **0.14.1 · Implemented in cloud** | [Read-only controller reconciliation](pilot.md) in the TUI and MCP | Compare signed fixtures with virtual switch records. Withhold proposals for unresolved sessions. |
 | **0.14.2 · Implemented in cloud** | [Reference exporters and continuous observation of identity changes](exporters.md) | Reconcile authentication and accounting with a separate readback. Test renewal, revocation, loss, stale data and device movement across refreshes. |
 | **0.14.3 · Implemented in cloud** | [Signed operator approvals, quarantine and rollback](approvals.md) with a separate native adapter | Bind one expiring approval to the session, profile and prior role. Test restart and ambiguous replies before any hardware work. |
-| **0.14.4 · Next** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
-| **0.15** | Continuous endpoint intelligence | Track an endpoint across address changes and reauthentication. Show why trust changed and expire uncertain recommendations. |
-| **0.16** | Supervised policy enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |
+| **0.14.4 · Hardware pending** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
+| **0.15.0 · In development** | [Versioned adapter catalog and conformance](integrations.md) | Check each contract and capability set. Show agreement across the three endpoint publishers and demonstrate a new data-only controller mapping. |
+| **0.15.1** | Authentication and accounting adapters | Reconcile independently authenticated session facts through the existing signed identity contract. Test lost events, movement, reauthentication and revocation. |
+| **0.15.2** | Independent controller readback | Match the effective role to the fresh device, session and port. Withhold a recommendation when observations conflict or expire. |
+| **0.15.3** | Inventory and device management adapters | Reconcile registration and posture with manual inventory. Show provenance, conflict and expiry without conferring a verified login. |
+| **0.15.4** | Remediation verification | Verify repair independently of its issuer. Keep containment when evidence is absent, stale or ambiguous. |
+| **0.16** | Supervised multi-vendor enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |
 | **0.17** | Operational resilience | Test controller outage, host failure, operator separation and audit recovery. Measure sensor loss against a site capacity target. |
 | **0.18** | Multivendor validation | Qualify a second physical vendor. Reuse declarative mappings for the same driver and review any new transport separately. |
 | **1.0** | Controlled site pilot | A second operator installs, reproduces and safely recovers the supported configuration. |
