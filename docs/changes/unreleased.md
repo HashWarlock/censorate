@@ -1,11 +1,11 @@
-# Censorate Unreleased · 0.15.3 inventory and device posture
+# Censorate Unreleased · 0.15.4 independent remediation verification
 
-The [inventory and management adapters](../inventory-adapter.md) compare two signed source reports with manual site registration. **Devices → Posture** and `inventory_review` show issuer labels, issue times, expiry and conflicts. Only an agreed active binding can expose management and compliance. The comparison leaves login verification, endpoint detections and access decisions unchanged.
+A signed completion and a successful receipt lookup can coexist with a failed repair. The [remediation adapter](../remediation-adapter.md) compares the service claim with a fresh, separately signed observation of the running process. A clean verdict must match the approved image and scanner policy for this quarantine and session. The managed lab binds the exact records to a separate rollback approval and rechecks them before release.
 
-Run `make inventory-demo` to change the printer's status. Run `make inventory-test` for publisher, live fixture, MCP and viewer checks. The [cloud replay](../verification.md#0153-inventory-and-device-posture) used 12 guest captures from four switch scenarios. Management and inventory were synthetic. The packaged host remains 0.14.3.
+Run `make remediation-test` for the source contract. The [cloud scenarios](../verification.md#0154-independent-remediation-verification) exercise a successful replacement, a persistent detection, an old report, a withdrawn report and an acknowledged rollback without a role change. The source milestone keeps the host at 0.14.3 and adds no production control path.
 
-**Where to change it** · [inventory](../areas/inventory.md) · [integrations](../areas/integrations.md) · [packet MCP](../areas/packet-graph.md) · [lab](../areas/lab.md)
+**Where to change it** · [recovery](../areas/recovery.md) · [integrations](../areas/integrations.md) · [segmentation](../areas/segmentation.md) · [lab](../areas/lab.md)
 
-**Why** · [ADR 0036](../decisions/ADR-0036-inventory-posture.md) · [ADR 0033](../decisions/ADR-0033-vendor-neutrality.md)
+**Why** · [ADR 0037](../decisions/ADR-0037-independent-remediation.md) · [ADR 0033](../decisions/ADR-0033-vendor-neutrality.md)
 
-[[document:docs/areas/inventory.md]] [[document:docs/areas/integrations.md]] [[document:docs/areas/packet-graph.md]] [[document:docs/areas/lab.md]] [[document:docs/inventory-adapter.md]] [[document:docs/inventory-v1.json]] [[adr:0036-inventory-posture]] [[adr:0033-vendor-neutrality]] [[adr:0014-passive-nac]] [[adr:0015-signed-sessions]] [[component:Adapter catalog]] [[component:Access simulator]] [[data:Device registry]] [[data:Inventory and posture]] [[trait:vendor-neutrality]] [[rule:trusted-identity]] [[rule:adapter-conformance]] [[rule:mcp-contract]]
+[[document:docs/areas/recovery.md]] [[document:docs/areas/integrations.md]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/lab.md]] [[document:docs/remediation-adapter.md]] [[document:docs/remediation-v1.json]] [[adr:0037-independent-remediation]] [[adr:0033-vendor-neutrality]] [[adr:0027-supervised-approval]] [[adr:0035-independent-readback]] [[component:Lab adapter]] [[component:Adapter catalog]] [[data:Remediation evidence]] [[trait:vendor-neutrality]] [[rule:independent-verification]] [[rule:reversible-control]] [[rule:adapter-conformance]]

@@ -12,7 +12,9 @@ Censorate is a local packet analyzer and network access control prototype. A nat
 
 **In development** · [Match endpoint telemetry to a packet](docs/endpoint.md). In a fresh demo tab, open **Devices → Import registry** with [example-workstation.json](sample/example-workstation.json), then **Endpoint telemetry** with [traffic.endpoint.json](sample/traffic.endpoint.json). Follow the simulated alert to frame **#25** or call `endpoint_review` over MCP.
 
-**0.15.3 in development** · Run `make inventory-demo` on Linux and open [printer.pcap](sample/printer.pcap). Compare [registration and device posture](docs/inventory-adapter.md) in **Devices → Posture**. Try `mismatch` in the terminal, then **Refresh** to see why compliance is withheld. Use `inventory_review` over MCP for the same comparison.
+**0.15.4 in development** · [Verify a reported repair](docs/remediation-adapter.md) before rollback. Run `make remediation-test` on Linux. The [cloud lab](docs/verification.md#0154-independent-remediation-verification) shows what happens when the repair service confirms success while the marked process keeps running.
+
+**0.15.3** · Run `make inventory-demo` on Linux and open [printer.pcap](sample/printer.pcap). Compare [registration and device posture](docs/inventory-adapter.md) in **Devices → Posture**. Try `mismatch` in the terminal, then **Refresh** to see why compliance is withheld. Use `inventory_review` over MCP for the same comparison.
 
 **0.15.2 source milestone** · [Verify what the switch applied](docs/readback-adapter.md) with `make readback-test`. Run `make readback-lab` to compare [four cloud scenarios](docs/verification.md#0152-independent-controller-readback), including an acknowledged quarantine that left printing available.
 
@@ -66,7 +68,7 @@ The [decoder](docs/TAD.md) describes observed operations. Encrypted payloads sta
 Read the [contributor guide](AGENTS.md), [architecture](docs/SAD.md) and [design principles](standards.json). Use Node 24 to find the code, constraints and tests for a change.
 
 ```sh
-node tools/ask.mjs "What changed in 0.15.3?"
+node tools/ask.mjs "What changed in 0.15.4?"
 node tools/ask.mjs "Where do we validate a remediation receipt?"
 node tools/review.mjs "Add a vendor profile"
 node tools/review.mjs --changed

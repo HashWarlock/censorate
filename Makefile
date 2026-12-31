@@ -192,14 +192,15 @@ build/services-test: tests/services.cpp $(SERVICE_HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $< -o $@
 services-test: build/services-test
 	build/services-test
-build/services: lab/services.cpp lab/managed/port.hpp lab/transition.hpp lab/ethernet.hpp native/segmentation.hpp native/digest.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
+build/services: lab/services.cpp native/signer.hpp lab/managed/port.hpp lab/transition.hpp lab/ethernet.hpp native/segmentation.hpp native/digest.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -ldl -lcrypto -o $@
 segmentation-lab segmentation-test: build/services build/recovery-worker build/censorate build/analyze
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh segmentation $(if $(filter segmentation-test,$@),--test)
 
+REMEDIATION_HEADERS = native/remediation.hpp native/endpoint_source.hpp native/telemetry.hpp native/digest.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp $(HOST_FILES)
 .PHONY: approval-test approval-lab approval-demo approval-check
-build/lab-adapter: lab/adapter.cpp lab/journal.hpp controller/approval.hpp controller/profile.hpp native/segmentation.hpp native/digest.hpp native/registry.hpp native/signed_feed.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
+build/lab-adapter: lab/adapter.cpp lab/remediation.hpp $(REMEDIATION_HEADERS) lab/journal.hpp controller/approval.hpp controller/profile.hpp native/segmentation.hpp native/digest.hpp native/registry.hpp native/signed_feed.hpp $(SERVICE_HEADERS) $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
 approval-test: build/lab-adapter build/analyze
 	node tests/approval.mjs
@@ -217,6 +218,18 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
 # Source-only compatibility checks. No driver loading or device access.
+.PHONY: remediation-provider remediation-test remediation-lab remediation-clamav-lab
+build/censorate-remediation: adapters/remediation/main.cpp $(REMEDIATION_HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+remediation-provider: build/censorate-remediation
+remediation-test: remediation-provider build/censorate-adapters
+	node tests/remediation.mjs
+remediation-lab: private SELECTION = yara --remediation
+remediation-clamav-lab: private SELECTION = clamav --remediation
+remediation-lab remediation-clamav-lab: readback-provider identity-provider build/guest-radius viewer
+remediation-lab: build/managed-agent-yara yara-provider
+remediation-clamav-lab: build/managed-agent-clamav clamav-provider
+
 .PHONY: inventory-provider inventory-test inventory-lab inventory-demo
 build/censorate-inventory: adapters/inventory/main.cpp native/inventory.hpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
@@ -255,7 +268,7 @@ adapters: build/censorate-adapters
 	build/censorate-adapters check
 adapter-test: build/censorate-adapters build/censorate build/censorate-export build/censorate-inventory
 	node tests/adapters.mjs
-adapter-conformance: adapter-test inventory-test identity-test readback-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
+adapter-conformance: adapter-test remediation-test inventory-test identity-test readback-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
 
 # Optional exporters and isolated Linux guests. Link exactly one engine into
 # each producer. The packet reviewer has no dependency on either scanner.
@@ -314,6 +327,6 @@ managed-compare: private SELECTION = compare
 managed-lab: build/managed-agent-clamav clamav-provider
 managed-yara-lab: build/managed-agent-yara yara-provider
 managed-compare: $(AGENTS) $(EXPORTERS)
-readback-lab identity-lab managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
+remediation-lab remediation-clamav-lab readback-lab identity-lab managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: remediation-provider build/censorate-adapters build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh managed $(SELECTION)

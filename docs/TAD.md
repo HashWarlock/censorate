@@ -112,6 +112,8 @@ The Linux [[component:Lab adapter]] uses the fixed [lab profile](../lab/recovery
 
 The adapter reuses the recovery worker’s locking and atomic storage and the service lab’s FTLC and HTTP checks. Its separate [[data:Supervised journal]] includes signed observations, approvals and capture prefixes. Replay reconstructs the evidence and starts without dispatch rights. A missing readback leaves a pending operation unresolved. A replacement login, changed policy or contradictory evidence stops the exercise. The [approval decision](decisions/ADR-0027-supervised-approval.md) describes where the lab’s trust ends. No installed command, TUI or MCP tool can reach the adapter.
 
+The [managed exercise](remediation-adapter.md) pins two additional keys and uses a v2 journal. The [native verifier](../native/remediation.hpp) compares [[data:Remediation evidence]] under a fresh challenge. A rollback signature binds both input digests. The adapter verifies the replacement and packet again before release and replays the accepted bytes on restart. A service receipt alone cannot satisfy this check. See [ADR 0037](decisions/ADR-0037-independent-remediation.md).
+
 ## Flow interpretation
 
 [[component:Decoder]] supplies operation codes and explicit earlier references. A status line with a 404 keeps its specific operation. Other 4xx and 5xx replies have separate classes that survive redaction. The underlying decoder supplies the same labels to native and WebAssembly consumers.

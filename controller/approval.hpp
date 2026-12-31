@@ -13,6 +13,7 @@ constexpr uint64_t lifetime=30;
 struct Workflow {
     string state="ready",reason="approval_required",operation,response,observed=prior;
     uint64_t intentTime=0,clock=0, sequence=0, observation=0, issued=0, expires=0;
+    uint64_t repairClockUs=0;
     unsigned intents=0, released=0, lastFrame=0, counters[5]{};
     std::set<string> used;
     Json ticket;
@@ -33,10 +34,26 @@ struct Workflow {
         const auto& b=run.at("binding");
         require(nac::hex64(id) && !used.contains(id),"duplicate_approval");
         require(now>=clock && now<b.at("sessionUntil").get<uint64_t>(),"session_expired");
-        return {{"schema",schema},{"transaction",run.at("id")},{"actor",operatorName},
+        Json result={{"schema",schema},{"transaction",run.at("id")},{"actor",operatorName},
                 {"id",id},{"operation",op},{"binding",b},{"from",isolate?prior:restricted},
                 {"to",isolate?restricted:prior},{"receipt",isolate?Json(nullptr):Json(services::receipt)},
                 {"issued",now},{"until",std::min(now+lifetime,b.at("sessionUntil").get<uint64_t>())}};
+        if(run.contains("repairTrust")){
+            result["schema"]="censorate.lab-approval.v2";
+            result["repairTrust"]=run.at("repairTrust");
+        }
+        return result;
+    }
+    // A v2 rollback is signed only after the operator has seen both original
+    // signed records. The adapter verifies these digests against the inputs.
+    static Json signedProposal(Json proposal,const Json& approval) {
+        if(proposal.contains("repairTrust") && proposal.at("operation")!="quarantine"){
+            for(auto key:{"claimSha256","reportSha256"}){
+                require(approval.contains(key) && nac::hex64(approval.at(key)),"approval_mismatch");
+                proposal[key]=approval.at(key);
+            }
+        }
+        return proposal;
     }
     // Step 0 proves initial printing. Step 1 completes repair, step 2
     // fetches the existing receipt. Step 3 proves a new print job.
@@ -55,6 +72,16 @@ struct Workflow {
         auto now=event.at("at").get<uint64_t>();
         require(now>=clock,"clock_error");
         const string kind=event.at("kind");
+        const bool repair=run.contains("repairTrust") &&
+            ((kind=="intent" && state!="ready") || (kind=="release" && operation!="quarantine"));
+        if(repair){
+            // A manager can publish in the same second as intent. Preserve
+            // the verification clock for exact freshness checks on replay.
+            number(event.at("verifiedUs"),9007199254740991ull);
+            const auto us=event.at("verifiedUs").get<uint64_t>();
+            require(us/1000000==now && us>=repairClockUs,"clock_error");
+            repairClockUs=us;
+        }
         if(kind=="reply"){
             shape(event,{"at","kind","result"});
             require(checking() && reason=="released","reply_blocked");
@@ -78,17 +105,20 @@ struct Workflow {
             sequence=src.at("accounting");observation=src.at("readback");issued=src.at("issued");
             observed=src.at("role");
             if(kind=="release"){
-                shape(event,{"at","kind","source"});
+                if(repair)shape(event,{"at","kind","source","verifiedUs"});
+                else shape(event,{"at","kind","source"});
                 require(checking() && reason=="intent_saved" && observed==ticket.at("from").get<string>(),"role_changed");
                 require(now<expires && now-intentTime<10,"approval_expired");
                 ++released;reason="released";
             } else {
-                bool intent=kind=="intent";
-                require((intent && !checking()) || (kind=="verify" && checking()),"operation_blocked");
+                const bool intent=kind=="intent",hold=kind=="repair_hold";
+                require((intent && !checking()) || (kind=="verify" && checking()) ||
+                        (hold && run.contains("repairTrust") && state=="contained"),"operation_blocked");
                 if(intent) {
-                    shape(event,{"at","kind","source","proof","approval"});
+                    if(repair)shape(event,{"at","kind","source","proof","approval","repair","verifiedUs"});
+                    else shape(event,{"at","kind","source","proof","approval"});
                     const uint64_t start=approval.at("issued");
-                    require(start<=now && approval.dump()==proposal(run,approval.at("id"),start).dump(),"approval_mismatch");
+                    require(start<=now && approval.dump()==signedProposal(proposal(run,approval.at("id"),start),approval).dump(),"approval_mismatch");
                     expires=approval.at("until");
                     require(now<expires,"approval_expired");
                 } else shape(event,{"at","kind","source","proof"});
@@ -104,6 +134,8 @@ struct Workflow {
                     intentTime=now;ticket=approval;operation=ticket.at("operation");response.clear();
                     require(used.insert(ticket.at("id")).second,"duplicate_approval");
                     ++intents;state="unresolved";reason="intent_saved";
+                } else if(hold) {
+                    state="held";reason="repair_unverified";
                 } else if(operation=="quarantine") {
                     if(observed==restricted){state="contained";reason="quarantine_verified";}
                     else {state="closed";reason="quarantine_absent";}

@@ -52,6 +52,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
     'docs/identity-adapter.md', 'docs/decisions/ADR-0034-authenticated-accounting.md',
+    'docs/remediation-adapter.md', 'docs/remediation-v1.json', 'docs/decisions/ADR-0037-independent-remediation.md',
     'docs/inventory-adapter.md', 'docs/inventory-v1.json', 'docs/decisions/ADR-0036-inventory-posture.md',
     'docs/readback-adapter.md', 'docs/readback-trust-v1.json', 'docs/decisions/ADR-0035-independent-readback.md',
     'docs/integrations.md', 'docs/decisions/ADR-0033-vendor-neutrality.md',
@@ -107,7 +108,13 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/0.15.0.md');
   assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/0.15.1.md');
   assert.equal(first('What changed in 0.15.2?').path, 'docs/changes/0.15.2.md');
-  assert.equal(first('What changed in 0.15.3?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('What changed in 0.15.3?').path, 'docs/changes/0.15.3.md');
+  assert.equal(first('What changed in 0.15.4?').path, 'docs/changes/unreleased.md');
+  const repair=first('Where do we verify a repair independently before rollback?');
+  assert.equal(repair.path,'docs/areas/recovery.md');
+  assert.match(repair.verify,/make remediation-test/);
+  for(const file of ['native/remediation.hpp','lab/remediation.hpp','adapters/remediation/main.cpp','lab/managed/remediation.mjs','tests/remediation.mjs'])
+    assert.equal(first(file).path,'docs/areas/recovery.md');
   assert.equal(first('Where do we reconcile inventory and device posture?').path,'docs/areas/inventory.md');
   for(const file of ['native/inventory.hpp','adapters/inventory/main.cpp','tests/inventory.mjs'])
     assert.equal(first(file).path,'docs/areas/inventory.md');
@@ -148,6 +155,7 @@ test('vendor-neutrality connects all seven rules to the adapter catalog and onbo
   assert.equal(active.length, 7);
   assert.ok(edges.some(e => e.relation === 'hasTrait' && e.node.id === 'product:censorate'));
   for (const id of [...active, trait, guide, 'component:Adapter catalog', 'adr:0033-vendor-neutrality', 'document:docs/adapter-v1.json',
+       'document:docs/areas/recovery.md', 'adr:0037-independent-remediation', 'data:Remediation evidence',
        'document:docs/areas/inventory.md', 'adr:0036-inventory-posture',
        'document:docs/areas/providers.md', 'document:docs/areas/controllers.md', 'document:docs/areas/identity.md'])
     assert.ok(links.some(e => e.direction === 'out' && e.node.id === id), id);

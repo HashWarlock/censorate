@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-31T03:18:47.459Z",
+    "lastGenerated": "2026-12-31T05:55:25.567Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:57907e52da221c8fb5ef8080168dbe1c33a1bd4422b74c5d0573cf443fc9fcfa"
+    "digest": "sha256:f202bbc2eaceaf4cd93d026eb5cde68aa11c0999aa7b501c63207745d629e32a"
   },
   "identity": {
     "name": "Censorate",
@@ -178,7 +178,7 @@
       "name": "Lab adapter",
       "kind": "Supervised network access control in the disposable lab",
       "language": "C++23",
-      "description": "Verify signed identity, switch readback and single-use operator approval. Reconcile quarantine and restoration against independently observed service requests and original frames.",
+      "description": "Verify signed identity, switch readback, single-use approval and independent remediation evidence in the managed lab. Reconcile quarantine and restoration against independently observed service requests and original frames.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -204,6 +204,8 @@
       "docs/identity.md",
       "docs/identity-adapter.md",
       "docs/identity-trust-v1.json",
+      "docs/remediation-adapter.md",
+      "docs/remediation-v1.json",
       "docs/inventory-adapter.md",
       "docs/inventory-v1.json",
       "docs/readback-adapter.md",
@@ -254,6 +256,7 @@
       "docs/changes/0.12.1.md",
       "docs/changes/0.12.2.md",
       "docs/changes/0.13.0.md",
+      "docs/changes/0.15.3.md",
       "docs/changes/0.15.2.md",
       "docs/changes/0.15.1.md",
       "docs/changes/0.15.0.md",
@@ -299,7 +302,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 36,
+    "count": 37,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -447,6 +450,12 @@
       "description": "Socket endpoints, process instances and reported security verdicts linked to retained packet evidence. Optional signed reports verify an enrolled source separately from identity and access.",
       "classification": "Sensitive metadata",
       "retention": "One operator-selected batch of up to 256 KiB, 128 connections and 128 detections. Replay is process-local. Live calls read a replaceable private file. The operator owns source retention."
+    },
+    {
+      "name": "Remediation evidence",
+      "description": "A signed repair claim and a separately signed observation of the running image, tied to one quarantine and rollback request.",
+      "classification": "Sensitive metadata",
+      "retention": "Two signed records up to 8 KiB each. The verifier keeps no copy. The lab operator retains private fixtures and the supervised journal."
     },
     {
       "name": "Supervised journal",

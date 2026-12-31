@@ -52,7 +52,7 @@ test('check every registered binding, driver scope and independently pinned cont
     assert.deepEqual([...spec.capabilities.items.enum].sort(),[...row.capabilities].sort());
   }
   const groups={endpoint:'lab',identity:'reference-exporter',readback:'reference-exporter',
-    inventory:'reference-exporter',management:'reference-exporter',controller:'offline-planner'};
+    remediation:'local-verifier',inventory:'reference-exporter',management:'reference-exporter',controller:'offline-planner'};
   assert.deepEqual(new Set(report.adapters.map(r=>r.family)),new Set(Object.keys(groups)));
   for(const row of report.adapters)assert.equal(row.scope,
     ['signed-auth-accounting.v1','signed-switch-snapshot.v1'].includes(row.driver)?'authenticated-publisher':groups[row.family]);
@@ -60,6 +60,8 @@ test('check every registered binding, driver scope and independently pinned cont
   for(const item of report.adapters){
     if(item.family==='endpoint')
       assert.equal(item.contract,json('docs/endpoint-report-v1.json').properties.schema.const);
+    if(item.family==='remediation')
+      assert.equal(item.contract,json('docs/remediation-v1.json').$defs.review.properties.schema.const);
     if(item.family==='inventory' || item.family==='management'){
       const contract=item.family==='inventory'?'inventory':'posture';
       assert.equal(item.contract,json('docs/inventory-v1.json').$defs[contract].properties.schema.const);

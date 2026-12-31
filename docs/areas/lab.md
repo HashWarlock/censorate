@@ -22,11 +22,15 @@ For [inventory and device posture](inventory.md), [lab/inventory.mjs](../../lab/
 
 For [independent switch observations](../readback-adapter.md), the [readback session](../../lab/readback/session.mjs) launches a separate [reader](../../lab/readback/observer.mjs) and publisher. Check the exact [OpenFlow table](../../lab/readback/flows.mjs), OVSDB binding and the ignored-write and accounting-only faults in [lab/radius_fixture.py](../../lab/radius_fixture.py). Keep faults in the fixed NAS fixture.
 
+For [independent remediation verification](../remediation-adapter.md), inspect the one-use completion signer in [lab/services.cpp](../../lab/services.cpp) and the replacement and failure cases in [lab/managed/run.mjs](../../lab/managed/run.mjs). The service key stays outside the guest. Keep the reported completion identical when the guest retains the marked image.
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
 
 ## Verify
+
+Run `make remediation-lab` and `make remediation-clamav-lab` with [the managed replay checks](../../tests/managed.mjs). Inspect both the decision and the actual role after each change.
 
 Run `make inventory-lab RUN=DIRECTORY` against an existing readback lab and `make inventory-demo` to change the printer's status by hand.
 
@@ -38,4 +42,4 @@ Run `make managed-wazuh-compare` for all three providers, `make managed-compare`
 
 ## Graph
 
-[[philosophy:design]] [[adr:0036-inventory-posture]] [[document:docs/inventory-adapter.md]] [[data:Inventory and posture]] [[adr:0035-independent-readback]] [[document:docs/readback-adapter.md]] [[data:Controller readback]] [[adr:0034-authenticated-accounting]] [[document:docs/identity-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[adr:0037-independent-remediation]] [[document:docs/remediation-adapter.md]] [[data:Remediation evidence]] [[rule:independent-verification]] [[adr:0036-inventory-posture]] [[document:docs/inventory-adapter.md]] [[data:Inventory and posture]] [[adr:0035-independent-readback]] [[document:docs/readback-adapter.md]] [[data:Controller readback]] [[adr:0034-authenticated-accounting]] [[document:docs/identity-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

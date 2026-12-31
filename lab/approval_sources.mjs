@@ -58,8 +58,8 @@ export function sources(root,identity,observer){
     save(file('aaa.signed'),identity?identity.publish({session,start,accounting},common):auth.sign(radius));
     save(file('switch.signed'),sw.sign(readback));
   }
-  return {file,operator,pins,publish,launch:start=>pipe('build/lab-adapter',
-    [start?'create':'resume',root,...pins,...(start?[String(start)]:[]),...(identity?[identity.enrollment]:[])])};
+  return {file,operator,pins,publish,launch:(start,repairPin)=>pipe('build/lab-adapter',
+    [start?'create':'resume',root,...pins,...(start?[String(start)]:[]),...(repairPin?[identity?.enrollment??sha('synthetic PR-01 enrollment'),repairPin]:identity?[identity.enrollment]:[])])};
 }
 export function pipe(exe,args) {
   const child=spawn(exe,args,{stdio:['pipe','pipe','pipe'],timeout:120000});

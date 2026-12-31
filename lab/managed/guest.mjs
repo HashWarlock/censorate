@@ -63,6 +63,8 @@ export async function boot(file,{id,policy,hooks},hold=false,badKey=false) {
       await wait(10);
     }
     assert(existsSync(p('mgmt')));
-    return {root,stop,images,trust,exportReport};
+    // Created after the guest images are sealed. The host service consumes it once.
+    const repairIssuer=key('repair.pem');
+    return {root,stop,images,trust,exportReport,repairIssuer};
   }catch(e){await stop();throw e}
 }

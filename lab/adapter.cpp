@@ -1,6 +1,7 @@
 // Linux source lab only. No interface, socket, arbitrary target, shell or
 // signing key. The sole output capable of changing the fixed NAS is 'change'.
 #include "journal.hpp"
+#include "remediation.hpp"
 #include "../controller/approval.hpp"
 #include "../controller/profile.hpp"
 #include "../native/segmentation.hpp"
@@ -106,7 +107,7 @@ struct Adapter {
     const string root;
     int dir;
     Sources& sources;
-    Json run,plan,offer;
+    Json run,plan,offer,repairTrust;
     Workflow flow;
     bool localIntent=false,localRelease=false;
     uint64_t sampleAfter=0;
@@ -114,14 +115,19 @@ struct Adapter {
     string hash;
     std::set<unsigned> flows;
 
-    Adapter(string path,int fd,Sources& keys,bool create,uint64_t start,const string& enrollment):
+    Adapter(string path,int fd,Sources& keys,bool create,uint64_t start,const string& enrollment,const string& repairPin):
         root(std::move(path)),dir(fd),sources(keys),plan(mapping(root)) {
+        if(!repairPin.empty())repairTrust=repair::configuration(root,repairPin,sources.pins);
         if(create) {
             struct stat st{};
             require(fstatat(dir,filename,&st,AT_SYMLINK_NOFOLLOW) && errno==ENOENT,"journal_exists");
             run={{"schema","censorate.supervised.v1"},{"id",uniqueId()},{"pins",sources.pins},
                  {"binding",binding(plan,start)},{"enrollment",enrollment},
                  {"events",Json::array()}};
+            if(!repairTrust.is_null()){
+                run["schema"]="censorate.supervised.v2";
+                run["repairTrust"]=repairPin;
+            }
             auto initial=current();
             require(initial.at("role")==prior,"unexpected_role");
             run["initial"]=initial;
@@ -132,8 +138,14 @@ struct Adapter {
             run=doc.at("journal");
             require(doc.at("sha256")==digest(run.dump()),"damaged_journal");
         }
-        shape(run,{"schema","id","pins","binding","enrollment","initial","events"});
-        require(run.at("schema")=="censorate.supervised.v1" && run.at("pins")==sources.pins &&
+        if(repairTrust.is_null()){
+            shape(run,{"schema","id","pins","binding","enrollment","initial","events"});
+            require(run.at("schema")=="censorate.supervised.v1","invalid_journal");
+        }else{
+            shape(run,{"schema","id","pins","binding","enrollment","initial","events","repairTrust"});
+            require(run.at("schema")=="censorate.supervised.v2" && run.at("repairTrust")==repairPin,"invalid_journal");
+        }
+        require(run.at("pins")==sources.pins &&
                 nac::hex64(enrollment) && run.at("enrollment")==enrollment && nac::hex64(run.at("id")) &&
                 run.at("binding")==binding(plan,run.at("binding").at("start")) &&
                 run.at("events").is_array() && run.at("events").size()<=maxEvents,"invalid_journal");
@@ -141,13 +153,24 @@ struct Adapter {
         require(initial.at("role")==prior && initial==sources.read(run,plan,initial.at("issued"),0,&initial));
         flow.sequence=initial.at("accounting");flow.observation=initial.at("readback");
         flow.issued=flow.clock=initial.at("issued");
+        const Json* previous=nullptr;
         for(const auto& e:run.at("events")) {
             if(e.contains("source")) {
                 const auto& src=e.at("source");
                 require(src==sources.read(run,plan,e.at("at"),flow.clock,&src),"inconsistent_source");
             }
             if(e.contains("proof"))recheck(e);
+            if(!repairTrust.is_null() && (e.contains("repair") ||
+               (e.at("kind")=="release" && flow.operation!="quarantine"))){
+                require(e.contains("repair") || previous,"missing_repair");
+                const auto& intent=e.contains("repair")?e:*previous;
+                const auto& p=intent.at("proof");
+                const auto a=sources.signature(intent.at("approval"));
+                repair::assess(run,repairTrust,a,intent.at("repair"),p,capture().substr(0,p.at("bytes").get<size_t>()),
+                               nac::endpoint::timeUs(e.at("verifiedUs")));
+            }
             flow.apply(e,run,e.contains("approval")?sources.signature(e.at("approval")):Json(nullptr));
+            previous=&e;
             if(e.contains("proof"))retain(e.at("proof"));
         }
         require(now()>=flow.clock,"clock_error");
@@ -161,7 +184,7 @@ struct Adapter {
     }
     void record(Json e) {
         require(run.at("events").size()<maxEvents,"journal_full");
-        e["at"]=now();
+        e["at"]=e.contains("verifiedUs")?e.at("verifiedUs").get<uint64_t>()/1000000:now();
         auto next=flow;
         next.apply(e,run,e.contains("approval")?sources.signature(e.at("approval")):Json(nullptr));
         run.at("events").push_back(e);
@@ -257,13 +280,19 @@ struct Adapter {
         }
         if(kind=="intent"){
             shape(msg,{"kind","approval","trials"});
-            require(!offer.is_null() && sources.signature(msg.at("approval")).dump()==offer.dump(),"approval_mismatch");
+            const auto approval=sources.signature(msg.at("approval"));
+            require(!offer.is_null() && approval.dump()==Workflow::signedProposal(offer,approval).dump(),"approval_mismatch");
+            offer=approval;
             if(now()>=offer.at("until")) {
                 record({{"kind","halt"},{"reason","approval_expired"}});
                 offer=nullptr;
                 return result();
             }
             sampleAfter=offer.at("issued").get<uint64_t>()*1000000;
+        } else if(kind=="repair_hold"){
+            shape(msg,{"kind","trials"});
+            require(!repairTrust.is_null() && !offer.is_null() && flow.state=="contained","operation_blocked");
+            sampleAfter=flow.clock*1000000;
         } else if(kind=="release") {
             shape(msg,{"kind"});
             require(localIntent,"release_blocked");
@@ -274,7 +303,8 @@ struct Adapter {
         }
         // A failed preflight or contradictory service observation latches
         // this transaction. A malformed/unsigned request never gets here.
-        Json src,checks;
+        Json src,checks,evidence;
+        uint64_t verifiedUs=0;
         try {
             src=current();
             require(src.at("accounting")>flow.sequence && src.at("readback")>flow.observation &&
@@ -288,6 +318,20 @@ struct Adapter {
                 try {checks=proof(msg,src.at("role"),capture(),now());}
                 catch(const std::exception&) {throw std::runtime_error("service_unverified");}
             }
+            if(!repairTrust.is_null() && ((kind=="intent" && offer.at("operation")!="quarantine") ||
+               (kind=="release" && flow.operation!="quarantine"))){
+                try{
+                    const bool release=kind=="release";
+                    const auto& intent=run.at("events").back();
+                    const auto& a=release?flow.ticket:offer;
+                    const auto& p=release?intent.at("proof"):checks;
+                    const auto t=repair::configuration(root,run.at("repairTrust"),sources.pins);
+                    evidence=repair::inputs(root);
+                    if(release)require(evidence==intent.at("repair"),"repair_evidence_changed");
+                    verifiedUs=app::remediation::nowUs();
+                    repair::assess(run,t,a,evidence,p,capture(),verifiedUs);
+                }catch(const std::exception&){throw std::runtime_error("repair_unverified");}
+            }
         } catch(const std::exception& error) {
             string why=error.what();
             if(!nac::label(why))why="invalid_evidence";
@@ -297,7 +341,9 @@ struct Adapter {
             return result();
         }
         if(kind=="release"){
-            record({{"kind","release"},{"source",src}});
+            Json release={{"kind","release"},{"source",src}};
+            if(verifiedUs)release["verifiedUs"]=verifiedUs;
+            record(release);
             localIntent=false;
             require(now()<flow.expires && now()-flow.intentTime<10 && now()-flow.issued<10,"approval_expired");
             const auto& b=run.at("binding");
@@ -313,6 +359,7 @@ struct Adapter {
         }
         Json e={{"kind",kind},{"source",src},{"proof",checks}};
         if(kind=="intent")e["approval"]=msg.at("approval");
+        if(verifiedUs){e["verifiedUs"]=verifiedUs;e["repair"]=std::move(evidence);}
         record(e);
         offer=nullptr;localIntent=kind=="intent";localRelease=false;
         return result();
@@ -326,15 +373,17 @@ int main(int argc,char** argv) {
         require(geteuid()!=0 && getuid()==geteuid() && getgid()==getegid(),"Use an ordinary account.");
         bool create=argc>=7 && string(argv[1])=="create";
         int expected=create?7:6;
-        require((argc==expected || argc==expected+1) && (create || string(argv[1])=="resume"),"Use make approval-lab.");
+        require((argc>=expected && argc<=expected+2) && (create || string(argv[1])=="resume"),"Use make approval-lab.");
         const string enrollment=argc>expected?string(argv[expected]):digest("synthetic PR-01 enrollment");
         require(nac::hex64(enrollment),"invalid_enrollment");
+        const string repairPin=argc==expected+2?argv[expected+1]:"";
+        require(argc!=expected+2 || nac::hex64(repairPin),"invalid_repair_pin");
         journal::File dir(open(argv[2],O_DIRECTORY|O_NOFOLLOW|O_RDONLY|O_CLOEXEC));
         journal::safe(dir.fd,true);
         require(!flock(dir.fd,LOCK_EX|LOCK_NB),"journal_busy");
         const string path="/proc/self/fd/"+std::to_string(dir.fd);
         Sources keys(path,argv[3],argv[4],argv[5]);
-        Adapter adapter(path,dir.fd,keys,create,create?SignedFeed::num(parse(argv[6])):0,enrollment);
+        Adapter adapter(path,dir.fd,keys,create,create?SignedFeed::num(parse(argv[6])):0,enrollment,repairPin);
         std::cout<<adapter.result().dump()<<std::endl;
         string line;
         while(journal::next(line)){

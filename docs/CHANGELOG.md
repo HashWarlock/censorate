@@ -4,7 +4,8 @@ This history tracks [project milestones](roadmap.md) on the current branch. Only
 
 | Milestone | Change |
 | --- | --- |
-| [Unreleased · 0.15.3](changes/unreleased.md) | Signed inventory and device posture, conflicts and packet references in the TUI and MCP. |
+| [Unreleased · 0.15.4](changes/unreleased.md) | Independent verification of a reported repair before supervised rollback. |
+| [0.15.3](changes/0.15.3.md) | Signed inventory and device posture, conflicts and packet references in the TUI and MCP. |
 | [0.15.2](changes/0.15.2.md) | Independent switch readback and detection of acknowledged but unapplied quarantine and rollback in four cloud cases. |
 | [0.15.1](changes/0.15.1.md) | Signed authentication and accounting, session continuity, guest EAP-TLS, supervised quarantine and rollback in seven cloud cases. |
 | [0.15.0](changes/0.15.0.md) | Vendor adapter catalog, contract checks and Hashstack rules across four families. Signed endpoint correlation and Wazuh comparison with ClamAV and YARA. |
@@ -34,7 +35,7 @@ Try `node tools/ask.mjs "What changed in 0.13?"` from the project root. To compa
 <details>
 <summary>Hashstack links</summary>
 
-[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.15.2.md]] [[document:docs/changes/0.15.1.md]] [[document:docs/changes/0.15.0.md]] [[document:docs/changes/0.14.3.md]] [[document:docs/changes/0.14.2.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
+[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.15.3.md]] [[document:docs/changes/0.15.2.md]] [[document:docs/changes/0.15.1.md]] [[document:docs/changes/0.15.0.md]] [[document:docs/changes/0.14.3.md]] [[document:docs/changes/0.14.2.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
 [[document:docs/agent.md]] [[rule:traceability]]
 
 </details>

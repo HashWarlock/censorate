@@ -4,6 +4,7 @@ import {readFileSync,mkdirSync,mkdtempSync,renameSync,unlinkSync} from 'node:fs'
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {compare} from './compare.mjs';
+import {repairSession} from './remediation.mjs';
 import {readbackSession} from '../readback/session.mjs';
 import {identitySession} from '../identity/session.mjs';
 import {boot} from './guest.mjs';
@@ -19,8 +20,10 @@ const all=loadProfiles();
 const selection=process.argv[2]??Object.keys(scanners(all))[0];
 const comparison=['compare','compare-all'].includes(selection);
 const profiles=selection==='compare'?scanners(all):all;
-const independent=process.argv[3]==='--readback';
-const authenticated=(independent || process.argv[3]==='--identity') && selection==='yara' && process.argv.length===4;
+const remediation=process.argv[3]==='--remediation';
+const independent=remediation || process.argv[3]==='--readback';
+const authenticated=(independent || process.argv[3]==='--identity') &&
+  Object.hasOwn(scanners(all),selection) && process.argv.length===4;
 assert(authenticated || process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
        'Select a supported managed lab provider or compare.');
 const stages=independent?['initial','after-quarantine','recheck','after-rollback']:['initial','contained','recheck','restored'];
@@ -53,14 +56,14 @@ function bound(report,proposal,seq,now=Date.now()*1000){
 }
 // All candidate releases use this same gate. The source has no controller
 // capability. Its only authority is to supply evidence for one proposal.
-function gate(review,a,seq,images){
+function gate(review,a,seq,images,repair){
   if(!bound(review,a,seq))return 'unbound_source';
   const p=review.sourceReport,[item]=review.items;
   if(p.policySha256!==images.policy)return 'policy_mismatch';
   if(a.operation==='quarantine')
     return item.reason==='review_quarantine' && review.reviewCount===1?'eligible':'no_detection';
   if(a.operation==='restore' && item.reason==='reported_benign' &&
-      review.reviewCount===0 && p.imageSha256===images.clean)return 'eligible';
+      review.reviewCount===0 && repair?.verified && repair.challenge===a.id)return 'eligible';
   return 'repair_unverified';
 }
 const readbackCases={
@@ -69,6 +72,13 @@ const readbackCases={
   'ack-rollback':['retry_required','still_quarantined',2,restricted],
   'ack-drift':['held','role_disagreement',1,prior]
 };
+const repairCases={
+  restored:readbackCases.restored,
+  unrepaired:['held','repair_unverified',1,restricted],
+  'replayed-repair':['held','repair_unverified',1,restricted],
+  'withdrawn-report':['held','repair_unverified',1,restricted],
+  'ack-rollback':readbackCases['ack-rollback']
+};
 async function exercise(run,provider,name,identity,observer) {
   const profile=profiles[provider];
   const dir=join(run,name);
@@ -76,9 +86,10 @@ async function exercise(run,provider,name,identity,observer) {
   const {file,operator,publish,launch,pins}=sources(dir,identity,observer);
   const vm=await boot(file,identity?.profile??profile,name==='unrepaired');
   const {images,trust}=vm;
+  const verifier=repairSession(file,vm,pins);
   const nas=pipe('python3',['lab/approval_fixture.py',dir,observer?'readback':identity?'identity':'restored',vm.root]);
   const sent=[],checks=[],decisions=[];
-  let adapter,decision,guest;
+  let adapter,decision,guest,repair;
   const read=()=>nas.ask({kind:'read'});
   const step=async msg=>{
     decision=await adapter.ask(msg);
@@ -87,7 +98,12 @@ async function exercise(run,provider,name,identity,observer) {
   };
   async function sample(a,stage) {
     const before=await read();
-    const {trials,report:source,guest:current}=await nas.ask({kind:'sample',lookup:stage>=2,challenge:a.id});
+    const query={kind:'sample',lookup:stage>=2,challenge:a.id};
+    if(stage===1 && before.role===restricted)
+      query.repair={transaction:a.transaction,quarantine:a.id,start:a.binding.start};
+    const {trials,report:source,guest:current,completion}=await nas.ask(query);
+    if(query.repair)save(file('completion.signed'),completion);
+    else assert.equal(completion,undefined);
     const bytes=vm.exportReport?await vm.exportReport(source,a.id,stage+1,stages[stage]):source;
     const after=await read();
     assert.deepEqual(before,after);
@@ -140,17 +156,32 @@ async function exercise(run,provider,name,identity,observer) {
       assert.notEqual(a.id,next.id);
       a=next;
     }
-    const result=gate(review,a,seq,images);
+    if(!isolate){
+      if(name==='replayed-repair')save(file('endpoint.signed'),readFileSync(file(stages[1]+'.signed')));
+      repair=verifier.assess(a,decisions[0].id,seq,checks[stage].reportSha256);
+      save(file('repair-review.json'),repair);
+      if(name==='unrepaired')assert.equal(repair.reason,'detection_persists');
+      else if(name==='replayed-repair')assert.equal(repair.reason,'invalid_evidence');
+      else assert.equal(repair.reason,'replacement_verified');
+      console.log('REPAIR',name,repair.reason,'recheck frame',checks[stage].frame);
+    }
+    const result=gate(review,a,seq,images,repair);
     decisions.push({operation:a.operation,id:a.id,result,reportSha256:checks[stage].reportSha256});
-    if(result!=='eligible')return step({kind:'decline',id:a.id});
-    const approval=operator.sign(a);
+    if(result!=='eligible')return step(isolate?{kind:'decline',id:a.id}:{kind:'repair_hold',trials});
+    const approval=operator.sign(isolate?a:{...a,claimSha256:repair.claimSha256,reportSha256:repair.reportSha256});
     const intent=await step({kind:'intent',approval,trials});
     assert.equal(intent.reason,'intent_saved',JSON.stringify(intent));
     const hold=identity && (isolate?['moved','gap','stopped'].includes(name):name==='revoked');
     if(hold)identity.inject(name);
     await publish(await read());
-    assert.equal(gate(review,a,seq,images),'eligible');
+    assert.equal(gate(review,a,seq,images,repair),'eligible');
+    if(!isolate && name==='withdrawn-report')unlinkSync(file('endpoint.signed'));
     const {change}=await step({kind:'release'});
+    if(!isolate && name==='withdrawn-report'){
+      assert.equal(change,null);
+      assert.equal(decision.reason,'repair_unverified');
+      return;
+    }
     if(hold){
       assert.equal(change,null);
       assert.equal(decision.reason,'identity_unverified');
@@ -172,7 +203,7 @@ async function exercise(run,provider,name,identity,observer) {
       assert.equal(decision.state,'unresolved');
       assert.equal(decision.reason,'source_unavailable');
       await adapter.end();
-      adapter=launch();
+      adapter=launch(undefined,verifier.digest);
       await step();
       assert.equal(decision.state,'unresolved');
       assert.equal(decision.reason,'source_unavailable');
@@ -194,7 +225,7 @@ async function exercise(run,provider,name,identity,observer) {
     const start=await read();
     assert.equal(start.role,prior);
     await publish(start);
-    adapter=launch(start.start);
+    adapter=launch(start.start,verifier.digest);
     assert.equal((await step()).state,'ready');
     await change(0);
     if(decision.state==='contained')await change(2);
@@ -202,19 +233,20 @@ async function exercise(run,provider,name,identity,observer) {
     const final=await read();
     assert.equal(final.session,name==='stopped'?'LAB-02':'LAB-01');
     if(observer){
-      assert.deepEqual([decision.state,decision.reason,sent.length,final.role],readbackCases[name]);
+      assert.deepEqual([decision.state,decision.reason,sent.length,final.role],(remediation?repairCases:readbackCases)[name]);
       assert.equal(final.accounting,name==='ack-drift'?restricted:final.role);
-      assert(decisions.every(d=>d.result==='eligible'));
+      assert.equal(decisions.at(-1).result,['unrepaired','replayed-repair'].includes(name)?'repair_unverified':'eligible');
     }else{
       const held=['moved','gap','stopped','revoked'].includes(name);
       const expected=name==='restored'?2:['unrepaired','revoked'].includes(name)?1:0;
       assert.equal(sent.length,expected);
-      assert.equal(decision.reason,held?'identity_unverified':expected===2?'restoration_verified':'operator_declined');
+      assert.equal(decision.reason,held?'identity_unverified':expected===2?'restoration_verified':name==='unrepaired'?'repair_unverified':'operator_declined');
       assert.equal(final.role,expected===1?restricted:prior);
       assert.equal(decisions.at(-1).result,held||expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
     }
     assert.equal(decision.released,sent.length);
-    outcome={name,guest,final,state:decision.state,reason:decision.reason,sent,checks,decisions};
+    outcome={name,guest,final,state:decision.state,reason:decision.reason,sent,checks,decisions,
+      ...(repair && {repair:{...repair,rollbackDispatched:sent.length===2}})};
     if(observer){
       outcome.observations=observer.timeline();
       for(const [index,reply] of sent.entries()){
@@ -234,7 +266,7 @@ async function exercise(run,provider,name,identity,observer) {
     try{if(adapter)await adapter.end()}finally{try{await nas.end()}finally{await vm.stop()}}
   }
   const sealed=json(file('adapter.json'));
-  review(sealed,readFileSync(file('services.pcap')),outcome,identity?.enrollment);
+  review(sealed,readFileSync(file('services.pcap')),outcome,identity?.enrollment,verifier.bytes);
   const approved=sealed.journal.events.filter(e=>e.approval).map(e=>JSON.parse(e.approval.slice(129)).id);
   assert.deepEqual(approved,decisions.filter(d=>d.result==='eligible').map(d=>d.id));
   const rules=json(file('rules.json'));
@@ -246,7 +278,7 @@ async function exercise(run,provider,name,identity,observer) {
   }
   const proofs=sealed.journal.events.filter(e=>e.proof).map(e=>e.proof);
   const expectedProofs=observer?checks.length-(name==='ack-drift'?1:0):
-    2*sent.length+(outcome.reason==='identity_unverified'?1:0);
+    2*sent.length+(['identity_unverified','repair_unverified'].includes(outcome.reason)?1:0);
   assert.equal(proofs.length,expectedProofs);
   for(const [stage,proof] of proofs.entries()){
     assert.equal(proof.stage,name==='ack-quarantine' && stage===1?3:name==='ack-rollback' && stage===3?2:stage);
@@ -259,10 +291,10 @@ async function exercise(run,provider,name,identity,observer) {
   return outcome;
 }
 async function suite(provider) {
-  const run=mkdtempSync(join(base,independent?'readback-':authenticated?'identity-':'managed-'));
+  const run=mkdtempSync(join(base,remediation?'remediation-':independent?'readback-':authenticated?'identity-':'managed-'));
   console.log('Managed lab',provider,run);
   const results=[];
-  const cases=independent?Object.keys(readbackCases):authenticated?['stopped','restored','revoked','moved','gap','unrepaired','replayed']:['restored','unrepaired','replayed'];
+  const cases=remediation?Object.keys(repairCases):independent?Object.keys(readbackCases):authenticated?['stopped','restored','revoked','moved','gap','unrepaired','replayed']:['restored','unrepaired','replayed'];
   for(const name of cases){
     const identity=authenticated?await identitySession(profiles[provider],name==='stopped'):null;
     let observer;
@@ -291,10 +323,13 @@ async function suite(provider) {
     summary.totals.applied=changes.filter(c=>c.effective===c.requested).length;
     summary.totals.unapplied=changes.length-summary.totals.applied;
   }
-  assert.deepEqual(summary.totals,independent?
+  if(remediation)summary.remediation='repair-check';
+  assert.deepEqual(summary.totals,remediation?
+    {sessions:5,signedReports:17,changes:7,verifiedServiceChecks:85,observations:30,applied:6,unapplied:1}:
+    independent?
     {sessions:4,signedReports:12,changes:6,verifiedServiceChecks:55,observations:22,applied:3,unapplied:3}:
-    authenticated?{sessions:7,signedReports:14,changes:4,verifiedServiceChecks:60}:
-    {sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
+    authenticated?{sessions:7,signedReports:14,changes:4,verifiedServiceChecks:65}:
+    {sessions:3,signedReports:8,changes:3,verifiedServiceChecks:35});
   save(join(run,'validation.json'),summary);
   return run;
 }

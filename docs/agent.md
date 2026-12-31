@@ -15,6 +15,8 @@ Use the pinned Node 24.22.3 from the project root. No package install, network, 
 ```sh
 node tools/ask.mjs "What is our design philosophy?"
 node tools/ask.mjs "How do I integrate a third-party vendor?"
+node tools/ask.mjs "What changed in 0.15.4?"
+node tools/ask.mjs "Where do we verify a repair independently before rollback?"
 node tools/ask.mjs "What changed in 0.15.3?"
 node tools/ask.mjs "Where do we reconcile inventory and device posture?"
 node tools/ask.mjs "What changed in 0.15.2?"
@@ -78,6 +80,7 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 | What principles govern this design? | `memory_get({"id":"philosophy:design"})` | Check the pillar, evidence and privilege boundaries. |
 | Which contract fits a new vendor? | `memory_neighbors({"id":"trait:vendor-neutrality"})` | Follow the [guide](integrations.md) to the [binding schema](adapter-v1.json) and [family tests](areas/integrations.md). |
 | How do I implement a new evidence provider? | `memory_neighbors({"id":"trait:evidence-provider"})` | Follow `rule:evidence-provider` to the [blueprint](evidence-provider.md), [code map](areas/providers.md) and [ADR 0031](decisions/ADR-0031-evidence-provider.md). |
+| What proves a reported repair before rollback? | `memory_neighbors({"id":"adr:0037-independent-remediation"})` | Check the [remediation contract](remediation-adapter.md) and [recovery map](areas/recovery.md). Inspect both signatures and the observed replacement. |
 | Where do we reconcile inventory and device posture? | `memory_neighbors({"id":"adr:0036-inventory-posture"})` | Follow the [source contracts](inventory-adapter.md) and [inventory map](areas/inventory.md). Keep login verification separate. |
 | Where do we verify independent controller readback? | `memory_neighbors({"id":"adr:0035-independent-readback"})` | Follow the [publisher](readback-adapter.md) through the [controller map](areas/controllers.md) and test acknowledged changes with `make readback-lab`. |
 | Where do we verify signed authentication and accounting? | `memory_neighbors({"id":"adr:0034-authenticated-accounting"})` | Use the [driver guide](identity-adapter.md) and [identity map](areas/identity.md). Check both pins, continuity, fresh readback and reauthentication after a Stop. |
@@ -108,4 +111,4 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 
 The [design decision](decisions/ADR-0023-code-memory.md) explains the limits of this catalog. The agent server does not crawl source files or accept live packet inputs.
 
-[[philosophy:design]] [[adr:0036-inventory-posture]] [[document:docs/inventory-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[document:docs/areas/providers.md]] [[document:docs/evidence-provider.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[rule:traceability]] [[trait:design-review]] [[rule:design-review]] [[document:docs/design-review.md]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]
+[[philosophy:design]] [[adr:0037-independent-remediation]] [[document:docs/remediation-adapter.md]] [[adr:0036-inventory-posture]] [[document:docs/inventory-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[document:docs/areas/providers.md]] [[document:docs/evidence-provider.md]] [[trait:evidence-provider]] [[rule:evidence-provider]] [[rule:traceability]] [[trait:design-review]] [[rule:design-review]] [[document:docs/design-review.md]] [[document:docs/CHANGELOG.md]] [[adr:0023-code-memory]] [[document:docs/areas/catalog.md]]

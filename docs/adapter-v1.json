@@ -61,6 +61,12 @@
           "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["verifyObserver","pinInventory","observeSessionRole","signedReadback"]}}
         }},
         {"properties":{
+          "driver":{"const":"signed-remediation.v1"},
+          "family":{"const":"remediation"},
+          "contract":{"const":"censorate.remediation-review.v1"},
+          "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["verifyCompletion","verifyEndpoint","bindSession","compareImage"]}}
+        }},
+        {"properties":{
           "driver":{"const":"asset-register.v1"},
           "family":{"const":"inventory"},
           "contract":{"const":"censorate.inventory.v1"},

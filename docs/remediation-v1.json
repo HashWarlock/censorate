@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate remediation verification v1",
+  "description": "One closed document. Use endpoint-report-v1.json for the separate endpoint report. The native verifier also enforces signatures, distinct issuers, challenge, scope and time. Only a positive result can support a separate rollback review.",
+  "oneOf": [
+    {"$ref": "#/$defs/trust"},
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/claim"},
+    {"$ref": "#/$defs/review"}
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "not": {"const": "0000000000000000000000000000000000000000000000000000000000000000"}
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "trust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "service", "issuer", "endpoint", "process", "policySha256", "approvedSha256"],
+      "properties": {
+        "schema": {"const": "censorate.remediation-trust.v1"},
+        "service": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "issuer": {"$ref": "#/$defs/digest"},
+        "endpoint": {"$ref": "endpoint-trust-v1.json"},
+        "process": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "policySha256": {"$ref": "#/$defs/digest"},
+        "approvedSha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "transaction", "quarantine", "session", "start", "receipt", "challenge", "issued", "until", "sequence"],
+      "properties": {
+        "schema": {"const": "censorate.remediation-request.v1"},
+        "transaction": {"$ref": "#/$defs/digest"},
+        "quarantine": {"$ref": "#/$defs/digest"},
+        "session": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "start": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._/-]{1,128}$"
+        },
+        "challenge": {"$ref": "#/$defs/digest"},
+        "issued": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sequence": {"$ref": "#/$defs/number"}
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "service", "site", "asset", "mac", "transaction", "quarantine", "session", "start", "receipt", "completedUs", "status"],
+      "properties": {
+        "schema": {"const": "censorate.repair-claim.v1"},
+        "service": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "site": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "asset": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "mac": {"$ref": "endpoint-trust-v1.json#/properties/mac"},
+        "transaction": {"$ref": "#/$defs/digest"},
+        "quarantine": {"$ref": "#/$defs/digest"},
+        "session": {"$ref": "endpoint-v1.json#/$defs/label"},
+        "start": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._/-]{1,128}$"
+        },
+        "completedUs": {"$ref": "#/$defs/number"},
+        "status": {"const": "completed"}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "reason", "verified", "enforced", "challenge", "claimSha256", "reportSha256", "completedUs", "observedUs", "sequence"],
+      "properties": {
+        "schema": {"const": "censorate.remediation-review.v1"},
+        "reason": {
+          "enum": ["replacement_verified", "detection_persists", "inconclusive_verdict", "unexpected_image"]
+        },
+        "verified": {"type": "boolean"},
+        "enforced": {"const": false},
+        "challenge": {"$ref": "#/$defs/digest"},
+        "claimSha256": {"$ref": "#/$defs/digest"},
+        "reportSha256": {"$ref": "#/$defs/digest"},
+        "completedUs": {"$ref": "#/$defs/number"},
+        "observedUs": {"$ref": "#/$defs/number"},
+        "sequence": {"$ref": "#/$defs/number"}
+      },
+      "if": {
+        "properties": {
+          "reason": {"const": "replacement_verified"}
+        }
+      },
+      "then": {
+        "properties": {
+          "verified": {"const": true}
+        }
+      },
+      "else": {
+        "properties": {
+          "verified": {"const": false}
+        }
+      }
+    }
+  }
+}

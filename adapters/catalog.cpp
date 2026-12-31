@@ -29,6 +29,8 @@ const std::map<string,Driver> drivers={
         {"assetBinding","lifecycle","signedInventory"}}},
     {"device-posture.v1",{"management","censorate.posture.v1","reference-exporter",
         {"assetBinding","managementState","complianceState","signedPosture"}}},
+    {"signed-remediation.v1",{"remediation","censorate.remediation-review.v1","local-verifier",
+        {"verifyCompletion","verifyEndpoint","bindSession","compareImage"}}},
     {"radius-role.v1",{"controller","censorate.plan.v1","offline-planner",
         {std::begin(capabilities),std::end(capabilities)}}}
 };

@@ -2,6 +2,26 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## 0.15.4 independent remediation verification
+
+The [remediation lab](remediation-adapter.md) ran five scenarios each with YARA 4.5.2 and ClamAV 1.4.6. Ten disposable Linux 6.12.117 guests authenticated over EAP-TLS with FreeRADIUS 3.2.7. Open vSwitch 3.5.0 provided independent forwarding observations. Each guest first used a rejected certificate, then its enrolled certificate. Each detected a harmless executable marker in the process that tried to contact Finance. All ten quarantines took effect.
+
+| Case per scanner | Independent evidence and decision | Final access |
+| --- | --- | --- |
+| Approved replacement | New running image, pinned policy and benign result. A separate rollback approval led to a successful new print job. | Print only |
+| Service reported success but repair failed | The original image still matched. The supervisor withheld the rollback approval and sent no restore command. | Quarantine |
+| Earlier report presented again | An authentic observation belonged to an earlier challenge. The verifier rejected it despite a current receipt. | Quarantine |
+| Report withdrawn after approval | The operator approved the clean image. The adapter found the report missing at release and withheld dispatch. | Quarantine |
+| Rollback acknowledged but unapplied | The repair was valid. The switch kept the restricted role and printing stayed blocked. A retry needs fresh approval. | Quarantine |
+
+In the YARA failed repair capture the service returned a completion receipt at frame **47**. The endpoint publisher associated the still-marked executable with the Finance SYN at **53**. A fresh receipt lookup succeeded at **69**. Frame numbers can vary with the guest and capture. The job and the lookup were both genuine. The new observation of the running image determined the outcome.
+
+Together the runs recorded **34 signed endpoint reports**, **60 independent switch observations**, **70 signed authentication and accounting pairs** and **170 service checks**. Of 14 acknowledged commands, all ten quarantine commands and two of four rollback commands took effect. All ten sessions kept Finance blocked for the printer and printing blocked for the guest. The separate control endpoint retained Finance. The archived cases use the same role, service, evidence and approval checks with different keys and policies. Journal replay rejected altered evidence, a changed capture and substituted or missing trust pins.
+
+A separate Wazuh 4.14.12 manager and agent regression used the managed lab's simulated identity and switch publications. The new journal retained the order of publication, intent and release within one second. Replay recovered a successful rollback, a persistent detection with no rollback and an old challenge with no quarantine. The manager also rejected the wrong agent key. Its eight endpoint reports and 35 service checks are outside the totals above.
+
+The service and approval authority were lab fixtures. The exercise validates the contract with two endpoint scanners and one simulated repair source. It does not establish physical switch support, compatibility with an enterprise repair API or whole-device recovery.
+
 ## 0.15.3 inventory and device posture
 
 A fresh [readback run](#0152-independent-controller-readback) produced 12 captures across four disposable Linux guests. FreeRADIUS, YARA and Open vSwitch supplied the session, security and switch evidence. Each guest started with the lab marker. The [inventory replay](inventory-adapter.md#check-conformance) paired each capture with two synthetic, separately signed reports and the original signed endpoint verdict. The reports were assigned independently for testing and had no influence on the switch.

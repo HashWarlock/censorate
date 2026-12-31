@@ -44,6 +44,12 @@
       "capabilities": ["verifyObserver", "pinInventory", "observeSessionRole", "signedReadback"]
     },
     {
+      "id": "repair-check", "revision": 1,
+      "family": "remediation", "driver": "signed-remediation.v1",
+      "contract": "censorate.remediation-review.v1",
+      "capabilities": ["verifyCompletion","verifyEndpoint","bindSession","compareImage"]
+    },
+    {
       "id": "asset-register", "revision": 1,
       "family": "inventory", "driver": "asset-register.v1",
       "contract": "censorate.inventory.v1",

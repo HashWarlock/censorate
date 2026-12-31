@@ -1,6 +1,7 @@
 // Disposable Linux lab only. The supervisor supplies the fixed switch ports
 // and owns RADIUS. Only a new, journalled controller intent can cause a change.
 #include "transition.hpp"
+#include "../native/signer.hpp"
 #include <fcntl.h>
 
 namespace fixture {
@@ -17,6 +18,7 @@ void save(const string& path,const string& bytes) {
 struct Lab {
     string root;
     std::unique_ptr<ManagedPort> managed;
+    std::unique_ptr<Signer> repairSigner;
     Network net;
     std::map<int,int> ports;
     Exercise run;
@@ -25,6 +27,13 @@ struct Lab {
     Lab(const string& dir,const string& tmp,const string& scenario,const string& guest):
         root(dir),managed(guest.empty()?nullptr:std::make_unique<ManagedPort>(guest)),net(tmp,managed.get()),run(scenario) {
         apps.scenario=scenario;
+        // This key is outside the guest image. Only the service fixture
+        // attests that it issued a receipt, never that the repair worked.
+        if(managed) {
+            const auto path=guest+"/repair.pem";
+            repairSigner=std::make_unique<Signer>(path);
+            require(!unlink(path.c_str()));
+        }
         auto fds=next();
         for(int n:{17,20,34,35})ports[n]=fds.at(to_string(n)).get<int>();
         net.drain();
@@ -41,6 +50,21 @@ struct Lab {
         save(root+"/services.pcap",net.pcap);
         save(root+"/sockets.json",net.sockets.dump()+"\n");
         return trials;
+    }
+    string completion(const Json& input,const Json& trials) {
+        require(managed && repairSigner && input.at("lookup")==false && apps.completed==receipt &&
+                trials.at(4).at("received")==expected(1,fix));
+        const auto& job=input.at("repair");
+        nac::shape(job,{"transaction","quarantine","start"});
+        require(nac::hex64(job.at("transaction")) && job.at("quarantine")==input.at("challenge"));
+        Json report={{"schema","censorate.repair-claim.v1"},{"service","Lab repair"},{"site","Lab"},
+            {"asset","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"mac","02:00:00:00:00:11"},
+            {"transaction",job.at("transaction")},{"quarantine",job.at("quarantine")},
+            {"session","LAB-01"},{"start",job.at("start")},{"receipt",apps.completed},
+            {"completedUs",stamp()},{"status","completed"}};
+        auto bytes=repairSigner->sign(report.dump());
+        repairSigner.reset();
+        return bytes;
     }
     void check(Json input) {
         input["trials"]=sample(run.phase>=2);
@@ -86,6 +110,7 @@ struct Lab {
             const auto& kind=input.at("kind");
             if(kind=="sample"){
                 Json response={{"trials",sample(input.at("lookup"),input.value("challenge",""))}};
+                if(input.contains("repair"))response["completion"]=completion(input,response.at("trials"));
                 if(managed){response["report"]=managed->report;response["guest"]=managed->boot;}
                 send(response);
             }

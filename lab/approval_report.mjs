@@ -21,7 +21,7 @@ function decode(raw){
   assert.equal(pos,raw.length);
   return records;
 }
-export function review(snapshot,pcap,expect,enrollment){
+export function review(snapshot,pcap,expect,enrollment,trustBytes){
   // Copy only known lab files. Replay even drifted cases against the original
   // reviewed profile. No active session or input channel can be supplied.
   const tmp=mkdtempSync('build/approval-replay-');
@@ -29,10 +29,12 @@ export function review(snapshot,pcap,expect,enrollment){
     const file=n=>join(tmp,n);
     save(file('mapping.json'),read('lab/recovery-switch.v1.json'));
     save(file('inventory.json'),read('lab/recovery-target.json'));
-    const run=(doc,bytes,ok)=>{
+    if(trustBytes)save(file('repair-trust.json'),trustBytes);
+    const pins=trustBytes?[enrollment??sha('synthetic PR-01 enrollment'),sha(trustBytes)]:enrollment?[enrollment]:[];
+    const run=(doc,bytes,ok,extra=pins)=>{
       save(file('adapter.json'),doc);
       if(bytes)save(file('services.pcap'),bytes);
-      const r=spawnSync('build/lab-adapter',['resume',tmp,...snapshot.journal.pins,...(enrollment?[enrollment]:[])],
+      const r=spawnSync('build/lab-adapter',['resume',tmp,...snapshot.journal.pins,...extra],
         {stdio:['ignore','pipe','pipe'],encoding:'utf8',timeout:10000});
       assert.equal(r.status,ok?0:1,r.stderr);
       if(!ok){assert.equal(r.stdout,'');return}
@@ -46,6 +48,9 @@ export function review(snapshot,pcap,expect,enrollment){
     if(expect.name==='restored'){
       // Reseal edited files to exercise semantic checks beyond the checksum.
       for(const edit of [
+        ...(trustBytes?[e=>delete e[4].repair,e=>e[4].repair.report+=' ',e=>e[4].repair.claim+=' ',
+          e=>e[4].repair.report=e[4].repair.claim,e=>e[4].repair.verified=true,
+          e=>delete e[4].verifiedUs,e=>e[4].verifiedUs+=1000000,e=>e[5].verifiedUs=e[4].verifiedUs-1]:[]),
         e=>e[0].source.aaaRecord+=' ',e=>e[1].source.switchRecord+=' ',
         e=>e[0].approval+=' ',e=>e[4].approval=e[0].approval,
         e=>e[4].proof.rows[4].reply--,e=>e[4].proof.rows[4].result='wrong receipt',
@@ -64,7 +69,11 @@ export function review(snapshot,pcap,expect,enrollment){
       for(const e of altered.journal.events)if(e.proof)e.proof.sha256=sha(bytes.subarray(0,e.proof.bytes));
       altered.sha256=sha(JSON.stringify(altered.journal));
       run(altered,bytes,false);
-      console.log('PASS Rejected 10 modified records and captures with recomputed checksums');
+      if(trustBytes){
+        run(snapshot,pcap,false,pins.slice(0,1));
+        run(snapshot,pcap,false,[pins[0],sha('different repair pin')]);
+      }
+      console.log('PASS Rejected modified records, capture and invalid trust configuration');
     }
   } finally {rmSync(tmp,{force:true,recursive:true})}
 }
