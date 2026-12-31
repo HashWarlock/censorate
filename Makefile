@@ -49,7 +49,7 @@ design-review: catalog
 # FTLC provider. No Python or Wireshark executable participates in this build.
 NATIVE_FLAGS = -std=c++23 -O2 -Wall -Wextra -pthread
 HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
-SESSION_FILES = native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
+SESSION_FILES = native/inventory.hpp native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
 .PHONY: native native-test native-live nac-test endpoint-test dist-native
 native: build/censorate build/censorate-capture $(if $(filter Linux,$(shell uname -s)),build/censorate-export)
 build/censorate-export: native/export.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
@@ -217,6 +217,17 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
 # Source-only compatibility checks. No driver loading or device access.
+.PHONY: inventory-provider inventory-test inventory-lab inventory-demo
+build/censorate-inventory: adapters/inventory/main.cpp native/inventory.hpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+inventory-provider: build/censorate-inventory
+inventory-test: inventory-provider native build/censorate-adapters build/capture-fixture
+	node tests/inventory.mjs
+inventory-demo: inventory-provider native
+	node lab/inventory.mjs --demo
+inventory-lab: inventory-provider native build/censorate-adapters
+	node lab/inventory.mjs "$(RUN)"
+
 .PHONY: readback-provider readback-test readback-lab
 build/censorate-readback: adapters/readback/main.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
@@ -242,9 +253,9 @@ build/censorate-adapters: adapters/catalog.cpp controller/profile.hpp native/dig
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
 adapters: build/censorate-adapters
 	build/censorate-adapters check
-adapter-test: build/censorate-adapters build/censorate build/censorate-export
+adapter-test: build/censorate-adapters build/censorate build/censorate-export build/censorate-inventory
 	node tests/adapters.mjs
-adapter-conformance: adapter-test identity-test readback-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
+adapter-conformance: adapter-test inventory-test identity-test readback-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
 
 # Optional exporters and isolated Linux guests. Link exactly one engine into
 # each producer. The packet reviewer has no dependency on either scanner.

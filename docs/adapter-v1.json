@@ -61,6 +61,18 @@
           "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["verifyObserver","pinInventory","observeSessionRole","signedReadback"]}}
         }},
         {"properties":{
+          "driver":{"const":"asset-register.v1"},
+          "family":{"const":"inventory"},
+          "contract":{"const":"censorate.inventory.v1"},
+          "capabilities":{"minItems":3,"maxItems":3,"items":{"enum":["assetBinding","lifecycle","signedInventory"]}}
+        }},
+        {"properties":{
+          "driver":{"const":"device-posture.v1"},
+          "family":{"const":"management"},
+          "contract":{"const":"censorate.posture.v1"},
+          "capabilities":{"minItems":4,"maxItems":4,"items":{"enum":["assetBinding","managementState","complianceState","signedPosture"]}}
+        }},
+        {"properties":{
           "driver":{"const":"radius-role.v1"},
           "family":{"const":"controller"},
           "contract":{"const":"censorate.plan.v1"},

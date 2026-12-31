@@ -81,8 +81,11 @@ inline bool publish(const fs::path& path,const Signer& signer,Json doc,Transitio
         SignedFeed validator;
         validator.configure(path,signer.pin);
         prior=validator.previousDocument(ConfigFile(path).bytes(true));
-        for(auto k:{"schema","site","interface","NAS-Identifier"})
-            require(prior.at(k)==doc.at(k),"Use a separate output for each issuer and scope.");
+        const auto same=[&](const char* k){return prior.at(k)==doc.at(k);};
+        require(same("schema") && same("site"),"Use a separate output for each issuer and site.");
+        if(doc.at("schema")=="censorate.inventory.v1" || doc.at("schema")=="censorate.posture.v1")
+            require(same("source"),"Use a separate output for each inventory source.");
+        else require(same("interface") && same("NAS-Identifier"),"Use a separate output for each switch.");
         if(!transition && prior==doc)return false;
         require(prior.at("sequence")<doc.at("sequence") && prior.at("issued")<=doc.at("issued"),
                 "The collection is older or its sequence was reused.");

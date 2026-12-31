@@ -52,6 +52,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
     'docs/identity-adapter.md', 'docs/decisions/ADR-0034-authenticated-accounting.md',
+    'docs/inventory-adapter.md', 'docs/inventory-v1.json', 'docs/decisions/ADR-0036-inventory-posture.md',
     'docs/readback-adapter.md', 'docs/readback-trust-v1.json', 'docs/decisions/ADR-0035-independent-readback.md',
     'docs/integrations.md', 'docs/decisions/ADR-0033-vendor-neutrality.md',
     'docs/wazuh.md', 'docs/decisions/ADR-0032-wazuh.md',
@@ -105,7 +106,11 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert(approval.refs.includes('adr:0027-supervised-approval'));
   assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/0.15.0.md');
   assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/0.15.1.md');
-  assert.equal(first('What changed in 0.15.2?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('What changed in 0.15.2?').path, 'docs/changes/0.15.2.md');
+  assert.equal(first('What changed in 0.15.3?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('Where do we reconcile inventory and device posture?').path,'docs/areas/inventory.md');
+  for(const file of ['native/inventory.hpp','adapters/inventory/main.cpp','tests/inventory.mjs'])
+    assert.equal(first(file).path,'docs/areas/inventory.md');
   const readback=first('Where do we verify independent controller readback?');
   assert.equal(readback.path,'docs/areas/controllers.md');
   assert.match(readback.change,/adapters\/readback\/main.cpp/);
@@ -143,6 +148,7 @@ test('vendor-neutrality connects all seven rules to the adapter catalog and onbo
   assert.equal(active.length, 7);
   assert.ok(edges.some(e => e.relation === 'hasTrait' && e.node.id === 'product:censorate'));
   for (const id of [...active, trait, guide, 'component:Adapter catalog', 'adr:0033-vendor-neutrality', 'document:docs/adapter-v1.json',
+       'document:docs/areas/inventory.md', 'adr:0036-inventory-posture',
        'document:docs/areas/providers.md', 'document:docs/areas/controllers.md', 'document:docs/areas/identity.md'])
     assert.ok(links.some(e => e.direction === 'out' && e.node.id === id), id);
   assert.equal(doc.data.content, read('docs/integrations.md'));

@@ -44,6 +44,18 @@
       "capabilities": ["verifyObserver", "pinInventory", "observeSessionRole", "signedReadback"]
     },
     {
+      "id": "asset-register", "revision": 1,
+      "family": "inventory", "driver": "asset-register.v1",
+      "contract": "censorate.inventory.v1",
+      "capabilities": ["assetBinding", "lifecycle", "signedInventory"]
+    },
+    {
+      "id": "device-posture", "revision": 1,
+      "family": "management", "driver": "device-posture.v1",
+      "contract": "censorate.posture.v1",
+      "capabilities": ["assetBinding", "managementState", "complianceState", "signedPosture"]
+    },
+    {
       "id": "wired-access", "revision": 1,
       "family": "controller", "driver": "radius-role.v1",
       "contract": "censorate.plan.v1",

@@ -1,4 +1,5 @@
 #include "radius.hpp"
+#include "inventory.hpp"
 #include <httplib.h>
 #ifdef __linux__
 #include <sys/random.h>
@@ -242,14 +243,24 @@ void ui(const string& registry,const string& radius,const string& issuer,const P
     string sensor,scopeName;
     Json workspace;
 #ifdef __linux__
+    inventory::Review inventoryReview;
+    inventoryReview.configure(pilot.assets,registry,{issuer,pilot.issuer});
     if(!registry.empty()) {
+        if(inventoryReview.enabled() && !fs::exists(registry))throw Error("Select the existing registry to compare inventory.");
         if(!fs::exists(registry)) write_registry(registry,nac::empty(),nullptr);
         workspace=configuration(registry,false,true);
     }
 #else
     (void)registry;
 #endif
-    const auto page = viewer(true);
+    auto page = viewer(true);
+#ifdef __linux__
+    if(inventoryReview.enabled()){
+        const auto marker=page.find("<body data-native-host>");
+        if(marker==string::npos)throw Error("Viewer assets are out of date.");
+        page.insert(marker+5," data-inventory");
+    }
+#endif
     const auto key = token();
     std::mutex mutex;
     std::map<string, std::pair<string,string>> adapters;
@@ -273,6 +284,16 @@ void ui(const string& registry,const string& radius,const string& issuer,const P
             return;
         }
 #ifdef __linux__
+        if(req.target=="/inventory" && !req.has_header("Transfer-Encoding") && req.body.empty()){
+            std::lock_guard guard(mutex);
+            if(!inventoryReview.enabled()){reply(res,200,nullptr);return;}
+            try {
+                if(configuration(registry,false,true)!=workspace)throw Error("Registry changed. Refresh Devices.");
+                reply(res,200,inventoryReview.read(workspace));
+            }catch(const Error& e){reply(res,400,{{"error",e.what()}});}
+            return;
+        }
+        if(req.path=="/inventory"){reply(res,400,{{"error","Expected an empty local request."}});return;}
         if(req.target=="/registry" && !req.has_header("Transfer-Encoding")) {
             std::lock_guard guard(mutex);
             if(registry.empty()) {reply(res,200,nullptr);return;}
@@ -349,6 +370,9 @@ void ui(const string& registry,const string& radius,const string& issuer,const P
             }
         } catch (const Error& e) { reply(res, 400, {{"error",e.what()}}); }
     };
+#ifdef __linux__
+    server.Post("/inventory",handle);
+#endif
     for (auto path : {"/interfaces","/start","/next","/stop","/registry","/sessions"}) server.Post(path, handle);
     std::signal(SIGINT, interrupt);
     std::signal(SIGTERM, interrupt);

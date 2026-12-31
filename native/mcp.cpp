@@ -1,5 +1,6 @@
 #include "snapshot.hpp"
 #include "radius.hpp"
+#include "inventory.hpp"
 #include "admission.hpp"
 #include "endpoint_source.hpp"
 #include <sys/stat.h>
@@ -29,6 +30,7 @@ class Session {
     string sensor,filterName,registryPath,endpointPath;
     Json frozenBatch,sourceReport;
 #ifdef __linux__
+    inventory::Review inventoryReview;
     Json endpointPin;
     SignedFeed endpointSigner;
     string lastSignature;
@@ -118,6 +120,37 @@ class Session {
         result["nextOffset"]=offset+limit<items.size()?Json(offset+limit):Json(nullptr);
         return result;
     }
+    Json inventoryReport(const Json& args,const Json& observed){
+#ifdef __linux__
+        if(!inventoryReview.enabled())throw Error("Select inventory and posture sources at startup.");
+        if(configuration(registryPath,false,true)!=registry)
+            throw Error("Registry changed. Restart inventory review.");
+        auto data=inventoryReview.read(registry);
+        // A citation identifies a packet candidate only. Never source the
+        // manual binding, posture or certificate claim from this lookup.
+        std::map<string,unsigned> frames;
+        for(const auto& d:observed.at("items"))
+            if(d.at("identity")=="candidate")frames.emplace(d.at("asset"),d.at("lastFrame"));
+        auto items=std::move(data["items"]);
+        const size_t offset=args.value("offset",0u),limit=args.value("limit",20u);
+        data["total"]=items.size();
+        data["source"]=live?"live":"replay";
+        data["captureId"]=capture;
+        data["items"]=Json::array();
+        for(size_t j=offset;j<items.size() && j<offset+limit;++j){
+            auto& row=items[j];
+            const auto frame=frames.find(row.at("asset").get<string>());
+            row["citation"]=frame!=frames.end() && row.at("binding")=="matched"?
+                Json(capture+"#"+std::to_string(frame->second)):Json(nullptr);
+            data["items"].push_back(std::move(row));
+        }
+        data["nextOffset"]=offset+limit<items.size()?Json(offset+limit):Json(nullptr);
+        return data;
+#else
+        (void)args; (void)observed;
+        throw Error("Signed inventory review requires Linux.");
+#endif
+    }
     Json devices(const string& name,const Json& args) {
         auto [events,idleUs]=window.observations();
         nac::Inventory index;
@@ -133,6 +166,7 @@ class Session {
                      {"proof",args.value("proof","none")},{"current",args.value("current","Onboarding")}};
         }
         auto data=index.evaluate(registry,session,live?idleUs:0);
+        if(name=="inventory_review") return inventoryReport(args,data);
         if(name=="identity_review") {
 #ifdef __linux__
             data=nac::compare(registry,data,sample());
@@ -236,7 +270,7 @@ class Session {
             if(decision.is_null()) throw Error("Start with --decision FILE to review a saved simulation.");
             return decision;
         }
-        if(name=="device_list" || name=="policy_simulate" || name=="identity_review") return devices(name,args);
+        if(name=="device_list" || name=="policy_simulate" || name=="identity_review" || name=="inventory_review") return devices(name,args);
         if (name!="failure_get") {
             if(args.contains("id")) {
                 const string id=args.at("id");
@@ -312,6 +346,12 @@ public:
             auto key=endpointPin.at("issuer").get<string>();
             if(key==aaa || key==pilot.issuer)throw Error("Pin an independent endpoint issuer.");
             endpointSigner.configure(path,key);
+        }
+        if(pilot.assets.enabled()){
+            std::set<string> keys={aaa,pilot.issuer};
+            if(!endpointPin.is_null())keys.insert(endpointPin.at("issuer"));
+            inventoryReview.configure(pilot.assets,registryPath,std::move(keys));
+            if(configuration(registryPath,false,true)!=registry)throw Error("Registry changed. Restart inventory review.");
         }
 #else
         (void)trust;(void)aaa;(void)pilot;

@@ -2,6 +2,19 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## 0.15.3 inventory and device posture
+
+A fresh [readback run](#0152-independent-controller-readback) produced 12 captures across four disposable Linux guests. FreeRADIUS, YARA and Open vSwitch supplied the session, security and switch evidence. Each guest started with the lab marker. The [inventory replay](inventory-adapter.md#check-conformance) paired each capture with two synthetic, separately signed reports and the original signed endpoint verdict. The reports were assigned independently for testing and had no influence on the switch.
+
+| Guest workflow | Captures | Current report and comparison | Actual switch outcome |
+| --- | ---: | --- | --- |
+| Normal quarantine and rollback | 4 | Active and compliant. The initial marker still warranted investigation. | Printing returned after verified repair and approved rollback. |
+| Quarantine acknowledged only | 2 | Active and noncompliant. The sender still matched. | Printing remained available. |
+| Rollback acknowledged only | 4 | External retirement conflicted with active manual registration. Compliance withheld. | The guest stayed quarantined. |
+| Accounting advanced alone | 2 | Manager MAC differed. Compliance withheld. | The switch retained Print only. The supervisor held the case before accepting the last service round. |
+
+The replay preserved all 12 endpoint verdicts and their frame numbers. Six matched records linked to sender packets. The six conflicting records had no sender link. All 12 still required separate session proof. `make inventory-test` also checked failed signatures, wrong scope, sequence reuse, missing and expired files, manual edits, live fixture updates, and the local viewer's expiry and packet navigation. These checks cover the two reference publishers. Vendor collectors and physical hardware remain unverified.
+
 ## 0.15.2 independent controller readback
 
 The [readback lab](readback-adapter.md) used four disposable Linux 6.12.117 guests, FreeRADIUS 3.2.7, Open vSwitch 3.5.0 and YARA 4.5.2. Each guest received Access-Reject for an unregistered certificate and Access-Accept for the enrolled one. All six supervised commands received a CoA-ACK. Three changed the forwarding rules. Censorate detected the other three without repeating a write.

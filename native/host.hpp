@@ -74,7 +74,19 @@ public:
     }
 };
 
+struct InventoryOptions {
+    string inventory,posture,trust;
+    bool enabled() const {return !trust.empty() || !inventory.empty() || !posture.empty();}
+    bool option(const string& flag,const string& value) {
+        if(flag=="--inventory" && inventory.empty())inventory=value;
+        else if(flag=="--posture" && posture.empty())posture=value;
+        else if(flag=="--inventory-trust" && trust.empty())trust=value;
+        else return false;
+        return true;
+    }
+};
 struct PilotOptions {
+    InventoryOptions assets;
     string profile,target,readback,issuer;
     bool watch=false;
     bool enabled() const { return !readback.empty(); }

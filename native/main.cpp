@@ -27,6 +27,7 @@ static constexpr char usage[] =
     "  censorate ui --registry FILE      Keep a private local NAC inventory and policy\n"
     "  ui or mcp --registry FILE --radius FILE --issuer HEX   Read signed RADIUS sessions (Linux)\n"
     "      [--controller PROFILE --target TARGET --readback FILE --readback-issuer HEX [--watch]]\n"
+    "  ui or mcp --registry FILE --inventory FILE --posture FILE --inventory-trust FILE   Compare signed inventory (Linux)\n"
     "  censorate doctor                  Check local files and permissions offline\n"
 #endif
     "  censorate interfaces              List local adapters\n"
@@ -210,7 +211,7 @@ int main(int argc,char** argv) {
                 if(flag=="--registry" && registry.empty()) registry=argv[i+1];
                 else if(flag=="--radius" && radius.empty()) radius=argv[i+1];
                 else if(flag=="--issuer" && issuer.empty()) issuer=argv[i+1];
-                else if(!pilot.option(flag,argv[i+1]))throw Error(usage);
+                else if(!pilot.option(flag,argv[i+1]) && !pilot.assets.option(flag,argv[i+1]))throw Error(usage);
                 i+=2;
             }
             if(registry.empty())throw Error("Use --registry FILE for session review.");
@@ -259,7 +260,7 @@ int main(int argc,char** argv) {
                 else if (mode=="mcp" && flag=="--endpoint-trust" && endpointTrust.empty()) endpointTrust=argv[i];
                 else if (mode=="mcp" && flag=="--radius" && radius.empty()) radius=argv[i];
                 else if (mode=="mcp" && flag=="--issuer" && issuer.empty()) issuer=argv[i];
-                else if (mode=="mcp" && pilot.option(flag,argv[i]))continue;
+                else if (mode=="mcp" && (pilot.option(flag,argv[i]) || pilot.assets.option(flag,argv[i])))continue;
 #endif
                 else if (mode=="mcp" && flag=="--decision" && argc==4) {file=argv[i];decision=true;}
                 else if ((flag=="--pcap" || flag=="--snapshot") && mode=="mcp" && file.empty() && live.empty()) {
@@ -290,6 +291,8 @@ int main(int argc,char** argv) {
             }
             if (mode=="profile") profile(live,scope,seconds?seconds:10,progress);
             else {
+                if(pilot.assets.enabled() && (registry.empty() || snapshot || (file.empty() && live.empty())))
+                    throw Error("Inventory review requires --registry and an explicit --pcap or --live source.");
                 if(!endpointTrust.empty() && telemetry.empty())throw Error("Use --endpoint-trust with --telemetry.");
                 if(!telemetry.empty() && (registry.empty() || snapshot || (live.empty() && file.empty())))
                     throw Error("Endpoint review requires --registry and an explicit --pcap or --live source.");

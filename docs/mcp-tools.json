@@ -283,6 +283,33 @@
       }
     },
     {
+      "name": "inventory_review",
+      "description": "Compare current signed registration and management posture with the selected manual inventory. Source status, conflicts and expiry are independent of login verification. A citation links a unique registered sender in the selected capture, without attributing posture to packet time. Read only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "policy_simulate",
       "description": "Preview one hypothetical session against the operator-selected policy. Use the exact device and asset IDs from device_list. No credential is verified and no role is applied.",
       "inputSchema": {

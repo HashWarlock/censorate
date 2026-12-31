@@ -102,6 +102,12 @@ Try the [three-frame printer lab](nac.md). Start `./bin/censorate mcp --pcap sam
 - `policy_simulate` takes the exact `id`, the matching `asset` and optional `proof` and `current` role. The proof can be `none`, `certificate`, `managed`, `expired` or `conflict`. A preview uses an assumed current role of `Onboarding` by default. The result contains one item, `simulationOnly: true` and `enforced: false`. Recheck its `inputs`, `decision.reason`, `proposed` and `rule`. No state changes.
 - `./bin/censorate mcp --decision /absolute/review.decision.json` exposes only `decision_get` with empty arguments. This checks the reported classification against redacted facts and opens no capture. It cannot verify the physical device or the authenticity of an export. It excludes free-form roles, service names, MAC and IP addresses.
 
+## Compare inventory and posture
+
+On Linux, add `--inventory FILE --posture FILE --inventory-trust FILE` alongside a private `--registry FILE` and an explicit PCAP or live interface. See [source setup](inventory-adapter.md). Call `inventory_review` with `{}` or `{"offset":0,"limit":20}` (maximum 100). Read `sources` and `checked` before interpreting `items`. Follow `nextOffset` until null. Each request rechecks both sources. Restart pagination if either status or sequence changes. Restart the process if the selected registry changes.
+
+The result includes the asset ID, manual and inventory states, binding, management and compliance. It omits owner names and raw MACs. Only a matched registration and unique sender can return a packet citation for `memory_get`. Current posture cannot reconstruct a device's status when the packet was sent. Check `identity_review` separately for a verified live attachment. This tool accepts no paths, trust keys or control requests.
+
 ## Inspect an admission exercise
 
 Start `./bin/censorate mcp --admission sample/admission-example.json` or select a saved lab audit. Only `admission_get` with `{}` is available in this mode. Compare `report.events`, including the two approvals, readbacks, guest role and open alerts. A reconstructed exercise has no authority over a session. No caller can supply an operation or another file. [Exercise and limits](admission.md#review-the-audit-with-an-agent).

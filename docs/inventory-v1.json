@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate inventory, posture and local trust",
+  "description": "Validate a single document before signing or a private trust configuration. Native checks also enforce distinct issuers, unique asset IDs and MACs, time limits and signed source continuity.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/inventory"
+    },
+    {
+      "$ref": "#/$defs/posture"
+    },
+    {
+      "$ref": "#/$defs/trust"
+    }
+  ],
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^[a-zA-Z0-9_.-]([a-zA-Z0-9_. -]*[a-zA-Z0-9_.-])?$"
+    },
+    "time": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "issuer"],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/label"
+        },
+        "issuer": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "site", "inventory", "posture"],
+      "properties": {
+        "schema": {
+          "const": "censorate.inventory-trust.v1"
+        },
+        "site": {
+          "$ref": "#/$defs/label"
+        },
+        "inventory": {
+          "$ref": "#/$defs/pin"
+        },
+        "posture": {
+          "$ref": "#/$defs/pin"
+        }
+      }
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mac", "lifecycle"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "mac": {
+          "type": "string",
+          "pattern": "^[0-9a-f][02468ace]:([0-9a-f]{2}:){4}[0-9a-f]{2}$",
+          "not": {
+            "const": "00:00:00:00:00:00"
+          }
+        },
+        "lifecycle": {
+          "enum": ["active", "retired"]
+        }
+      }
+    },
+    "management": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mac", "management", "compliance"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "mac": {
+          "type": "string",
+          "pattern": "^[0-9a-f][02468ace]:([0-9a-f]{2}:){4}[0-9a-f]{2}$",
+          "not": {
+            "const": "00:00:00:00:00:00"
+          }
+        },
+        "management": {
+          "enum": ["managed", "unmanaged", "unknown"]
+        },
+        "compliance": {
+          "enum": ["compliant", "noncompliant", "unknown"]
+        }
+      },
+      "if": {
+        "properties": {
+          "management": {
+            "enum": ["unmanaged", "unknown"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "compliance": {
+            "const": "unknown"
+          }
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "site", "source", "issued", "expires", "sequence", "assets"],
+      "properties": {
+        "schema": {
+          "const": "censorate.inventory.v1"
+        },
+        "site": {
+          "$ref": "#/$defs/label"
+        },
+        "source": {
+          "$ref": "#/$defs/label"
+        },
+        "issued": {
+          "$ref": "#/$defs/time"
+        },
+        "expires": {
+          "$ref": "#/$defs/time"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "assets": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/registration"
+          }
+        }
+      }
+    },
+    "posture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "site", "source", "issued", "expires", "sequence", "assets"],
+      "properties": {
+        "schema": {
+          "const": "censorate.posture.v1"
+        },
+        "site": {
+          "$ref": "#/$defs/label"
+        },
+        "source": {
+          "$ref": "#/$defs/label"
+        },
+        "issued": {
+          "$ref": "#/$defs/time"
+        },
+        "expires": {
+          "$ref": "#/$defs/time"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "assets": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/management"
+          }
+        }
+      }
+    }
+  }
+}

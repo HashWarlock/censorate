@@ -96,7 +96,69 @@ function clearEndpointExpiry(){
   clearTimeout(nacState.endpointExpiry);
   nacState.endpointExpiry=null;
 }
+// Only the native host can select, authenticate and compare these sources.
+// The offline viewer and training exercises never import current site data.
+async function readPosture(){
+  const s=nacState;
+  const response=await fetch('/inventory',{method:'POST',headers:{'X-Censorate-Key':key}});
+  const report=await response.json();
+  if(!response.ok || !report || report.version!==s.registry.version || report.site!==s.registry.site)
+    throw Error(report?.error||'Inventory changed. Refresh Devices.');
+  s.posture=report;
+  const deadlines=Object.values(report.sources).filter(v=>v.status==='ready').map(v=>v.expires);
+  if(deadlines.length){
+    const expire=()=>{
+      if(!nacDialog.open || s.posture!==report)return;
+      s.posture=null;
+      if(s.pane==='posture'){
+        nacRender();
+        nacNotice('Inventory evidence expired. Refresh to compare current sources.');
+      }
+    };
+    const delay=Math.min(...deadlines)*1000-Date.now();
+    if(delay<=0){s.posture=null;return}
+    s.postureTimer=setTimeout(expire,delay);
+  }
+}
+function clearPosture(){
+  clearTimeout(nacState.postureTimer);
+  nacState.posture=null;
+}
+function postureAsset(row){
+  const reg=configuration();
+  return reg.assets.find(a=>a.site===reg.site && a.id===row.asset);
+}
+function postureDetail(row){
+  const s=nacState,report=s.posture,detail=$('nacDetail');
+  if(!report){detail.textContent='Refresh to check current registration and management evidence.';return}
+  const text=value=>esc(value.replaceAll('_',' '));
+  const stamp=value=>new Date(value*1000).toISOString().replace('T',' ').slice(0,19)+' UTC';
+  const sources=Object.entries(report.sources).map(([kind,source])=>
+    '<div class="decision '+(source.status==='ready'?'good':'alarm')+'"><div class="cap">'+esc(kind)+' · '+esc(source.source)+'</div>'+
+    '<strong>'+text(source.status)+'</strong>'+
+    (source.issued?'<div class="sub">Sequence '+source.sequence+' · Issued '+stamp(source.issued)+
+      '<br>Expires '+stamp(source.expires)+'</div>':'')+'</div>').join('');
+  const heading='<div class="cap">Signed source comparison · '+esc(report.site)+'</div>';
+  if(!row){detail.innerHTML=heading+'<p>No records for this site.</p>'+sources;return}
+  const local=postureAsset(row);
+  const observed=row.binding==='matched' && s.report.items.find(d=>d.identity==='candidate' && d.asset===row.asset);
+  const fact=(k,v)=>'<div><span>'+k+'</span><b>'+text(v)+'</b></div>';
+  const reason={binding_conflict:'The asset ID or MAC conflicts with another claim. Check both identifiers.',
+    lifecycle_conflict:'Inventory and the manual registry disagree on retirement.',
+    retired:'Retired in the manual registry.',unregistered:'No manual registration at this site.',
+    inventory_missing:'No current inventory binding. Check the source status below.',
+    matched:row.postureReported?'The asset ID and MAC agree. Management status is reported separately.':
+      'Registration matches. No current posture report is available.'};
+  detail.innerHTML=heading+'<h2>'+esc(local?.name||'Unregistered asset')+'</h2>'+
+    '<div class="sub">ASSET ID / '+esc(row.asset)+'</div><p>'+esc(reason[row.binding])+'</p>'+
+    '<div class="facts">'+fact('Manual registry',row.manual)+fact('Inventory',row.inventory)+
+      fact('Management',row.management)+fact('Compliance',row.compliance)+'</div>'+
+    (observed?'<button id="postureFrame">Sender packet #'+observed.lastFrame+' →</button>':'')+
+    '<p>Current reports only. A sender packet cannot establish posture at capture time or verify a login. No access changes.</p>'+sources;
+  if(observed)$('postureFrame').onclick=()=>nacJump(observed.lastFrame);
+}
 function nacPane(pane,index=0){
+  if(pane!=='posture')clearPosture();
   clearEndpointExpiry();
   if(pane!=='sessions')stopWatch();
   nacState.pane=pane;
@@ -107,6 +169,7 @@ function nacPane(pane,index=0){
 }
 function nacRows(){
   const s=nacState;
+  if(s.pane==='posture')return s.posture?.items||[];
   if(s.pane==='sessions')return s.report.review?.items||[];
   return s.pane==='observed'?s.report.items:configuration()[s.pane];
 }
@@ -116,7 +179,11 @@ function nacList(){
   let html='';
   for(const [i,r] of items.entries()){
     let title,sub,state;
-    if(s.pane==='sessions'){
+    if(s.pane==='posture'){
+      title=postureAsset(r)?.name||'Unregistered asset';
+      state=r.binding==='matched'?r.compliance:r.binding.replaceAll('_',' ');
+      sub=r.management+' / '+r.asset.slice(0,8);
+    }else if(s.pane==='sessions'){
       title=nacAsset(r)?.name||r.session||'Unregistered';
       sub=r.session?r.port+' / '+r.session:'No session';
       state=r.comparison;
@@ -128,10 +195,10 @@ function nacList(){
     }else{
       title=r.group;state='rule '+(i+1);sub=r.site+' → '+r.role;
     }
-    if(q && ![title,sub,state,r.name,r.owner,r.mac,r.service,r.address,...Object.keys(r.addresses||{})]
+    if(q && ![title,sub,state,r.asset,r.name,r.owner,r.mac,r.service,r.address,...Object.keys(r.addresses||{})]
         .join(' ').toLowerCase().includes(q))continue;
     html+='<button data-index="'+i+'" aria-pressed="'+(s.selected===i)+'"><span class="nacHead"><b>'+
-      esc(title)+'</b><span class="state '+(['candidate','agree'].includes(state)?'yes':['DNS alert','differ','conflict'].includes(state)?'bad':'')+'">'+
+      esc(title)+'</b><span class="state '+(['candidate','agree','compliant'].includes(state)?'yes':['DNS alert','differ','conflict','binding conflict','lifecycle conflict','noncompliant'].includes(state)?'bad':'')+'">'+
       esc(state)+'</span></span><span class="sub">'+esc(sub)+'</span></button>';
   }
   $('nacList').innerHTML=html||'<div class="empty">'+(q?'No matches.':'No entries yet.')+'</div>';
@@ -142,31 +209,37 @@ function nacRender(){
   if(s.lab)$('nacStory').innerHTML=capture.quarantineLab?
     '<b>QUARANTINE LAB</b><br>WS-14 has a burst of failed lookups. Inspect the queries, compare the session and preview a restricted zone.':
     '<b>PRINTER LAB</b><br>PR-01 moved to .41. A guest now uses .10. Try a device certificate for PR-01, then compare the guest.';
-  const sessions=s.pane==='sessions';
+  const sessions=s.pane==='sessions',posture=s.pane==='posture';
+  $('postureTab').hidden=!!s.lab || !document.body.hasAttribute('data-inventory');
   const watching=sessions && s.report.review?.watch;
   $('watchLog').hidden=!watching;
   if(watching)renderWatch(watching);
   else $('watchLog').replaceChildren();
-  $('nacMode').textContent=sessions?(s.lab?'TRAINING ONLY':'READ ONLY'):'SIMULATION ONLY';
-  $('nacAdd').hidden=sessions;
+  $('nacMode').textContent=sessions||posture?(s.lab?'TRAINING ONLY':'READ ONLY'):'SIMULATION ONLY';
+  $('nacAdd').hidden=sessions||posture;
   $('quarantineLab').textContent=capture.quarantineLab?'Reset quarantine lab':'Quarantine lab';
   $('nacStorage').textContent=(s.lab?'Isolated lab':s.persistent?'Private file':'Tab only')+' · v'+reg.version;
   $('nacSite').value=reg.site;
+  $('nacSite').readOnly=$('changeSite').hidden=posture;
+  $('nacSearch').placeholder=posture?'Filter by name, ID or status':'Filter devices or addresses';
   $('nacLab').textContent=capture.printerLab?'Reset printer lab':'Try printer lab →';
   $('nacSource').textContent=(src.live?(watching?'WATCH · 1 s':'LIVE · frozen window'):capture.snapshot?'Snapshot':'Replay')+
     ' / '+clip(src.name,32)+' / '+pad(src.first)+'–'+pad(src.last);
   $('nacHint').textContent=s.lab?'Training data only. Close and choose Demo to leave.':
     s.persistent?'Private file · edits saved locally':'Tab only · save the registry to keep registrations and rules.';
-  $('nacImport').hidden=!!s.lab;
+  if(posture)$('nacHint').textContent='Refresh to check both sources. Manual registrations stay unchanged.';
+  $('nacImport').hidden=!!s.lab || posture;
+  $('nacExport').hidden=posture;
   if(s.pin?.captureId!==capture.captureId)s.pin=null;
   $('endpointTrust').textContent=s.pin?'Clear pin':'Pin source';
-  $('endpointTrust').hidden=$('endpointOpen').hidden=!!s.lab || !!capture.snapshot || !!capture.admissionLab;
-  $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',rules:'Access policies',sessions:'Session review'})[s.pane]+'  /  '+items.length;
+  $('endpointTrust').hidden=$('endpointOpen').hidden=posture || !!s.lab || !!capture.snapshot || !!capture.admissionLab;
+  $('nacHeading').textContent=({observed:'Observed senders',assets:'Registered assets',posture:'Device posture',rules:'Access policies',sessions:'Session review'})[s.pane]+'  /  '+items.length;
   $('nacAdd').textContent=s.pane==='rules'?'+ Add policy':'+ Register device';
   for(const b of $('nacTabs').children)b.setAttribute('aria-pressed',b.dataset.pane===s.pane);
   nacList();
   if(s.report.omittedFrames)nacNotice(s.report.omittedFrames+' sender observations exceed capacity. Proposals suspended.');
   if(s.pane==='observed')nacDevice(items[s.selected]);
+  else if(posture)postureDetail(items[s.selected]);
   else if(sessions)nacSession(items[s.selected]);
   else nacEditor(items[s.selected]);
 }
@@ -284,6 +357,7 @@ function nacDevice(row){
 }
 
 async function openDevices(pane="observed"){
+  clearPosture();
   stopWatch();
   clearEndpointExpiry();
   if(capture.admissionLab)return admissionOpen();
@@ -312,19 +386,22 @@ async function openDevices(pane="observed"){
     if(!s.feed || !live || live.id!==s.source.session)nacInvalidate();
     else scheduleExpiry(review);
   }
+  if(pane==='posture' && !s.lab && document.body.hasAttribute('data-inventory')){
+    try{await readPosture()}catch(e){nacNotice(e.message)}
+  }
   const alert=s.report.items.findIndex(d=>d.alert);
   nacPane(pane,pane==='observed'?Math.max(0,alert):0);
   if(pane==='sessions' && s.report.review?.watch)startWatch();
 }
 $('devices').onclick=()=>nacAction(openDevices);
-$('nacRefresh').onclick=()=>nacAction(()=>openDevices(nacState.pane==='sessions'?'sessions':'observed'));
+$('nacRefresh').onclick=()=>nacAction(()=>openDevices(['sessions','posture'].includes(nacState.pane)?nacState.pane:'observed'));
 $('closeNac').onclick=()=>{if(!nacState.busy)nacDialog.close()};
 nacDialog.addEventListener('cancel',e=>{if(nacState.busy)e.preventDefault()});
 nacDialog.addEventListener('close',()=>{
   if(nacDialog.open)return;
   stopWatch();
   $('watchLog').replaceChildren();
-  clearTimeout(nacState.expiry);clearEndpointExpiry();nacState.feed=null;
+  clearTimeout(nacState.expiry);clearEndpointExpiry();clearPosture();nacState.feed=null;
   nacState.observations='';nacState.source=null;nacState.report=null;
   $('nacDetail').replaceChildren();$('nacList').replaceChildren();
 });
@@ -341,7 +418,9 @@ document.addEventListener('captureloaded',()=>{
   else {nacState.lab=null;if(nacDialog.open)nacDialog.close()}
 });
 $('nacTabs').onclick=e=>{
-  if(e.target.dataset.pane==='sessions' && nacState.report){nacAction(()=>openDevices('sessions'));return}
+  if(['sessions','posture'].includes(e.target.dataset.pane) && nacState.report){
+    nacAction(()=>openDevices(e.target.dataset.pane));return;
+  }
   if(e.target.dataset.pane && nacState.report){nacNotice();nacPane(e.target.dataset.pane)}
 };
 $('nacList').onclick=e=>{

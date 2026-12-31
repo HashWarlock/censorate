@@ -25,6 +25,10 @@ const std::map<string,Driver> drivers={
         {"observeSessionRole","signedReadback"}}},
     {"signed-switch-snapshot.v1",{"readback","censorate.readback.v1","authenticated-publisher",
         {"verifyObserver","pinInventory","observeSessionRole","signedReadback"}}},
+    {"asset-register.v1",{"inventory","censorate.inventory.v1","reference-exporter",
+        {"assetBinding","lifecycle","signedInventory"}}},
+    {"device-posture.v1",{"management","censorate.posture.v1","reference-exporter",
+        {"assetBinding","managementState","complianceState","signedPosture"}}},
     {"radius-role.v1",{"controller","censorate.plan.v1","offline-planner",
         {std::begin(capabilities),std::end(capabilities)}}}
 };

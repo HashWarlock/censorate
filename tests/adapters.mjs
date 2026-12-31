@@ -51,7 +51,8 @@ test('check every registered binding, driver scope and independently pinned cont
     assert.equal(spec.capabilities.maxItems,row.capabilities.length);
     assert.deepEqual([...spec.capabilities.items.enum].sort(),[...row.capabilities].sort());
   }
-  const groups={endpoint:'lab',identity:'reference-exporter',readback:'reference-exporter',controller:'offline-planner'};
+  const groups={endpoint:'lab',identity:'reference-exporter',readback:'reference-exporter',
+    inventory:'reference-exporter',management:'reference-exporter',controller:'offline-planner'};
   assert.deepEqual(new Set(report.adapters.map(r=>r.family)),new Set(Object.keys(groups)));
   for(const row of report.adapters)assert.equal(row.scope,
     ['signed-auth-accounting.v1','signed-switch-snapshot.v1'].includes(row.driver)?'authenticated-publisher':groups[row.family]);
@@ -59,6 +60,10 @@ test('check every registered binding, driver scope and independently pinned cont
   for(const item of report.adapters){
     if(item.family==='endpoint')
       assert.equal(item.contract,json('docs/endpoint-report-v1.json').properties.schema.const);
+    if(item.family==='inventory' || item.family==='management'){
+      const contract=item.family==='inventory'?'inventory':'posture';
+      assert.equal(item.contract,json('docs/inventory-v1.json').$defs[contract].properties.schema.const);
+    }
     if(item.family==='controller')
       assert(report.plans.every(plan=>plan.schema===item.contract && plan.driver===item.driver));
   }
@@ -73,7 +78,7 @@ test('check every registered binding, driver scope and independently pinned cont
   }
 });
 
-test('reference exporters sign the declared identity and readback contracts under separate pins',t=>{
+test('reference exporters sign each declared contract under separate pins',t=>{
   const dir=mkdtempSync('build/reference-');
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const file=name=>join(dir,name);
@@ -86,7 +91,11 @@ test('reference exporters sign the declared identity and readback contracts unde
       ...(schema==='switch' && {target:json(target).target})}));
   }
   const keys={};
-  for(const name of ['identity','readback']){
+  for(const mode of ['inventory','posture']){
+    save(mode,JSON.stringify({schema:'censorate.'+mode+'.v1',source:'Lab',site:'Lab',sequence:1,
+      issued:scope.issued,expires:scope.issued+60,assets:[]}));
+  }
+  for(const name of ['identity','readback','inventory','management']){
     const {publicKey,privateKey}=generateKeyPairSync('ed25519');
     keys[name]=publicKey;
     save(name+'.pem',privateKey.export({type:'pkcs8',format:'pem'}));
@@ -94,14 +103,17 @@ test('reference exporters sign the declared identity and readback contracts unde
   const references=run(command,['check']).adapters.filter(row=>row.scope==='reference-exporter');
   const cases={
     'radius-export':['identity','radius',file('auth'),file('accounting')],
-    'switch-export':['readback','readback',file('switch'),target]
+    'switch-export':['readback','readback',file('switch'),target],
+    'asset-register':['inventory','inventory',file('inventory')],
+    'device-posture':['management','posture',file('posture')]
   };
   assert.deepEqual(references.map(r=>r.id).sort(),Object.keys(cases).sort());
   for(const {id,family,contract,revision} of references){
     const [expected,mode,source,second]=cases[id];
     assert.equal(family,expected);
     assert.equal(revision,1);
-    const publish=input=>spawnSync('build/censorate-export',[mode,file(family+'.pem'),input,second,file(id)],
+    const binary=second?'build/censorate-export':'build/censorate-inventory';
+    const publish=input=>spawnSync(binary,[mode,file(family+'.pem'),input,...(second?[second]:[]),file(id)],
       {encoding:'utf8',timeout:5000});
     const r=publish(source);
     assert.equal(r.status,0,r.stderr);

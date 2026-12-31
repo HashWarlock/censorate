@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-31T00:46:14.581Z",
+    "lastGenerated": "2026-12-31T03:18:47.459Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:bd016b6a882076b9ffec04312f793c7691e7f644416012c280b0ce7fe05f8b1b"
+    "digest": "sha256:57907e52da221c8fb5ef8080168dbe1c33a1bd4422b74c5d0573cf443fc9fcfa"
   },
   "identity": {
     "name": "Censorate",
@@ -79,7 +79,7 @@
       "name": "Packet graph",
       "kind": "MCP server",
       "language": "C++23",
-      "description": "Query packet and flow evidence, recorded service outcomes, snapshots and optional incidents and failure history by citation in a read-only native session.",
+      "description": "Query packet and flow evidence, inventory and posture, recorded service outcomes, snapshots and optional incidents and failure history by citation in a read-only native session.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -167,7 +167,7 @@
       "name": "Adapter catalog",
       "kind": "Offline integration and capability review",
       "language": "C++23",
-      "description": "Check driver, contract and capability declarations. Use the shared controller planner for pinned target inventories. Supply validated bindings to the managed lab.",
+      "description": "Check driver, contract and capability declarations. Use the shared controller planner for pinned target inventories. Supply validated bindings to the managed lab and reference contracts for separate inventory and management publishers.",
       "repoUrl": "https://github.com/HashWarlock/censorate",
       "visibility": "public",
       "lastPush": null,
@@ -204,6 +204,8 @@
       "docs/identity.md",
       "docs/identity-adapter.md",
       "docs/identity-trust-v1.json",
+      "docs/inventory-adapter.md",
+      "docs/inventory-v1.json",
       "docs/readback-adapter.md",
       "docs/readback-trust-v1.json",
       "docs/endpoint.md",
@@ -252,6 +254,7 @@
       "docs/changes/0.12.1.md",
       "docs/changes/0.12.2.md",
       "docs/changes/0.13.0.md",
+      "docs/changes/0.15.2.md",
       "docs/changes/0.15.1.md",
       "docs/changes/0.15.0.md",
       "docs/changes/0.14.3.md",
@@ -296,7 +299,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 35,
+    "count": 36,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",
@@ -396,6 +399,12 @@
       "description": "Site, policy revision, manual asset identifiers, names, owner, MAC, lifecycle state, group and role rules.",
       "classification": "Sensitive inventory",
       "retention": "Up to 512 assets, 64 rules and 256 KiB per workspace. Tab only unless saved or launched with a private Linux registry path. Files persist until removed by the operator."
+    },
+    {
+      "name": "Inventory and posture",
+      "description": "Site, source label, stable asset ID, MAC, lifecycle, management and compliance in two independently signed snapshots. Reviews omit the MAC, owner and vendor credentials.",
+      "classification": "Sensitive inventory",
+      "retention": "Up to 512 rows and 256 KiB per source. Inventory expires within one day and posture within one hour. Sequence guards last for the review process. Private publications remain with the operator."
     },
     {
       "name": "Simulation decision",

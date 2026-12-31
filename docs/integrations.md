@@ -50,6 +50,8 @@ The [JSON Schema](adapter-v1.json) describes a binding and a catalog for editors
 | Endpoint · `managed-alert.v1` | Authenticated manager alert and independently signed socket witness | `censorate.endpoint-report.v1` | Wazuh lab profile with two explicit verdict rules |
 | Identity · [`signed-auth-accounting.v1`](identity-adapter.md) | Two independently signed projections under separate pins | `censorate.radius.v2` | Source-only Linux driver. Vendor collection and certificate validation stay upstream. |
 | Identity · `auth-accounting.v1` | `censorate.auth.v1` and `censorate.accounting.v1` from one collection | `censorate.radius.v2` | Reference publisher requires trusted local inputs |
+| Inventory · [`asset-register.v1`](inventory-adapter.md) | Authenticated site inventory mapped to stable asset IDs, MACs and lifecycle | `censorate.inventory.v1` | Reference publisher. The operator controls the manual registry. |
+| Management · [`device-posture.v1`](inventory-adapter.md) | Independently sourced enrollment and compliance snapshot | `censorate.posture.v1` | Reference publisher. Unknown compliance never becomes a verified login. |
 | Readback · [`signed-switch-snapshot.v1`](readback-adapter.md) | Signed switch observation, three distinct pins, approved profile and pinned inventory | `censorate.readback.v1` | Source-only Linux driver. Effective state must come from an independent collector. |
 | Readback · `switch-snapshot.v1` | `censorate.switch.v1` and a separately approved target | `censorate.readback.v1` | Reference publisher requires an independent observation |
 | Controller · `radius-role.v1` | `censorate.controller.v1` and `censorate.target.v1` | `censorate.plan.v1` | Offline wired switch planning only |
@@ -60,7 +62,7 @@ For [identity and readback](exporters.md), use distinct source keys and collecti
 
 For [controllers](controllers.md), copy an example into the build directory. Map the logical role to the installed string. Independently record vendor, model, software, capabilities, installed roles and the exact approved profile digest in the target. Check the pair with both the checker and `build/censorate controllers check PROFILE TARGET`. Never generate the site inventory from the profile under test. Only bundled examples need an index entry and packaging review. A plan describes reversible operations. [Supervised execution](approvals.md) remains confined to the pinned lab fixture.
 
-Keep packet capture inside the existing helper. Inventory, remediation and service checks have dedicated [roadmap milestones](roadmap.md). The current fixed service fixture is limited to the lab. An integration that supplies a repair receipt must still allow independent service verification before restoration.
+Keep packet capture inside the existing helper. Remediation and service checks have dedicated [roadmap milestones](roadmap.md). The current fixed service fixture is limited to the lab. An integration that supplies a repair receipt must still allow independent service verification before restoration.
 
 ## Demonstrate conformance
 
@@ -69,8 +71,10 @@ Keep packet capture inside the existing helper. Inventory, remediation and servi
 3. For a managed provider, run `make managed-wazuh-compare` after provisioning the isolated lab. Check source rejection, signed evidence and packet citations. Compare verified restoration, failed repair and replay across providers. Run `make viewer` and `node tests/managed.mjs DIRECTORY` with the comparison directory to replay the same evidence in the offline TUI. Use `make readback-lab` for normal and ignored changes, restart and accounting disagreement. For new control mappings use `make controller-lab` with a corresponding isolated fixture and check independent outcomes.
 4. Record the exact hardware and software, failure cases, and measured scope before any physical support claim. Record separately what remains untested. Update [the code map](areas/integrations.md), [milestone](changes/unreleased.md) and tests with every change.
 
+Use `make inventory-test` to exercise both [inventory and management](inventory-adapter.md) publishers. For a new upstream vendor, verify the collector's authentication, completeness and mapping independently.
+
 Use `make identity-test` for the signed AAA publisher and packet MCP. Run `make identity-lab` for [guest EAP-TLS, accounting, quarantine and rollback](identity-adapter.md).
 
 See [ADR 0033](decisions/ADR-0033-vendor-neutrality.md) and the [coding agent guide](agent.md). Query `trait:vendor-neutrality` on the development memory graph.
 
-[[philosophy:design]] [[trait:vendor-neutrality]] [[component:Adapter catalog]] [[document:docs/adapter-v1.json]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[document:docs/evidence-provider.md]] [[document:docs/controllers.md]] [[document:docs/exporters.md]] [[rule:adapter-conformance]]
+[[philosophy:design]] [[adr:0036-inventory-posture]] [[document:docs/inventory-adapter.md]] [[data:Inventory and posture]] [[trait:vendor-neutrality]] [[component:Adapter catalog]] [[document:docs/adapter-v1.json]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[document:docs/evidence-provider.md]] [[document:docs/controllers.md]] [[document:docs/exporters.md]] [[rule:adapter-conformance]]

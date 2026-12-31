@@ -2,6 +2,10 @@
 
 Censorate discovers senders from observed packets, connects them to operator registrations and previews a role. Registration is a candidate match. The policy simulator uses hypothetical proof. **Sessions** also supports [read-only review of a signed RADIUS export](identity.md) on Linux. Censorate never changes network access.
 
+## Compare a registration with a device manager
+
+Run `make inventory-demo` on Linux and follow [the local exercise](inventory-adapter.md#try-it-locally). In **Devices → Posture**, check both source names and expiry times. A conflict hides the management verdict. The manual record, policy simulation and login checks remain separate.
+
 ## Exercise single-session admission
 
 Choose **Devices → Admission lab** to check an assignment and its reversal, then approve one fresh authentication. [Try the failed rollback and recovery](admission.md#check-failure-handling). This lab keeps a dedicated exercise registry separate from both the printer lab and operator data.
