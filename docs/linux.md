@@ -1,4 +1,4 @@
-# Censorate 0.14.3 on Linux
+# Censorate 0.15.4 on Linux
 
 Target system is Debian 13 on x86-64. This is an unsigned evaluation build. Verify its origin and compare its checksum with the copy supplied by the builder before installation. A checksum alone cannot authenticate a publisher. An administrator should review the source and package before granting access to live traffic.
 
@@ -9,9 +9,9 @@ For live role comparison, follow [the signed session guide](identity.md). Supply
 For an unprivileged trial, extract the Linux ZIP into a new folder, change into `censorate` and substitute `./bin/censorate` for `censorate` below. No root access is needed. Alternatively, install the Debian package on a test machine.
 
 ```sh
-dpkg-deb --info ./censorate_0.14.3_amd64.deb
-dpkg-deb --contents ./censorate_0.14.3_amd64.deb
-sudo apt install ./censorate_0.14.3_amd64.deb
+dpkg-deb --info ./censorate_0.15.4_amd64.deb
+dpkg-deb --contents ./censorate_0.15.4_amd64.deb
+sudo apt install ./censorate_0.15.4_amd64.deb
 censorate doctor
 censorate ui
 ```

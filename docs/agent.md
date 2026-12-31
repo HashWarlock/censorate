@@ -35,7 +35,7 @@ node tools/ask.mjs --json --changed HEAD~1
 
 With [mise](build.md#optional-development-setup-with-mise), `mise run ask -- "Where do I add a vendor profile?"` runs the same helper. Use `--json` first for machine-readable matches, paths, references, linked history, applicable rules and unmapped files.
 
-- Version questions select [changelog entries](CHANGELOG.md). Use `0.12` for the series, `0.12.2` for one milestone and `FTLC 0.5.3` for a compiler upgrade.
+- Version questions select [changelog entries](CHANGELOG.md). Use `0.12` for the series, `0.12.2` for one milestone and `FTLC 0.5.9` for a compiler upgrade.
 - Topic questions rank up to three Markdown entries by matching words. Use specific nouns or a repository-relative file path for exact matches. This is local retrieval. The coding agent interprets the evidence.
 - `--changed` compares the working tree with HEAD or a supplied commit, including staged, unstaged, deleted and non-ignored untracked paths. Moves appear as removal and addition. It uses Git filenames only. Check paths before sharing output. A match identifies a review area, never a complete call graph.
 - Exit 1 means no matching entry. A mixed diff can include unmatched paths even when the command succeeds. Inspect `unmapped`. An empty diff succeeds. Exit 2 means a command or catalog error.

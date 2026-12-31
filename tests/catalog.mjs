@@ -18,6 +18,14 @@ const milestones = entries.filter(e => e.summary);
 const index = read('docs/CHANGELOG.md');
 const guide = read('docs/agent.md');
 
+test('operator READMEs leave release tracking and plans to the project docs', () => {
+  for (const file of ['README.md', 'native/README.md']) {
+    const text = read(file);
+    assert.doesNotMatch(text, /(?<![\w.])v?\d+\.\d+\.\d+(?!\.\d|\w)/i, file);
+    assert.doesNotMatch(text, /\b(?:roadmap|upcoming release|next milestone|unreleased)\b/i, file);
+  }
+});
+
 test('reviewed catalog covers every code map, milestone, component and decision', () => {
   assert.deepEqual(product.quality, {warnings: [], missingMustFields: []});
   for (const dir of ['areas', 'changes']) {
@@ -109,7 +117,7 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/0.15.1.md');
   assert.equal(first('What changed in 0.15.2?').path, 'docs/changes/0.15.2.md');
   assert.equal(first('What changed in 0.15.3?').path, 'docs/changes/0.15.3.md');
-  assert.equal(first('What changed in 0.15.4?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('What changed in 0.15.4?').path, 'docs/changes/0.15.4.md');
   const repair=first('Where do we verify a repair independently before rollback?');
   assert.equal(repair.path,'docs/areas/recovery.md');
   assert.match(repair.verify,/make remediation-test/);
@@ -133,6 +141,7 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.equal(first('What changed in 0.14.1?').path, 'docs/changes/0.14.1.md');
   assert.equal(first('What changed in 0.13?').path, 'docs/changes/0.13.0.md');
   assert.equal(first('When did HTTP retry matching change?').path, 'docs/changes/0.9.1.md');
+  assert.equal(first('FTLC 0.5.9').path, 'docs/changes/0.15.4.md');
   assert.equal(first('FTLC 0.5.3').path, 'docs/changes/0.11.0.md');
   assert.equal(first('v0.5.0').path, 'docs/changes/0.5.0.md');
   assert.deepEqual(ask(entries, '0.12').matches.map(e => e.path), ['0.12.2','0.12.1','0.12.0'].map(v => 'docs/changes/' + v + '.md'));

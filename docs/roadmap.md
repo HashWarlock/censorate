@@ -1,14 +1,14 @@
 # Censorate network access roadmap
 
-## Where 0.14.3 stands
+## Where 0.15.4 stands
 
 | Pillar | Implemented | Evidence still needed |
 | --- | --- | --- |
-| Packet analysis | FTLC 0.5.3 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
+| Packet analysis | FTLC 0.5.9 ties admission exercises and device investigations to original frames. MCP and the TUI connect application outcomes and switch decisions to captured frames. | Validate sensor coverage and loss reporting at the pilot site. |
 | Device and endpoint detection | Site inventory, passive observations, signed RADIUS and independently signed switch readback tied to a fresh sender and an enrolled certificate. Reference exporters and watch mode track changes between reviews. | Match a real exporter to the device registration, session lifetime, physical port and independent readback. |
 | Device and endpoint control | A read-only pilot report checks the controller profile, session binding and effective role. The lab adapter requires a signed decision for each change and independently checks quarantine and rollback after restarts. | Prove the complete sequence against one supported controller on an isolated site port. |
 
-## Endpoint correlation in development
+## Endpoint correlation
 
 [Packet and endpoint comparison](endpoint.md) now links a registered sender, a TCP SYN, one recorded socket and one security verdict in the TUI and MCP. The cloud fixture adds a competing claim to the original approval scenarios. The [managed Linux lab](managed-endpoint.md) compares ClamAV, YARA and a [Wazuh manager](wazuh.md) through one signed contract, including supervised isolation, failed repair, replay and verified rollback. Wazuh also needs a signed socket witness. Measure missed connections and clock skew and exercise key revocation and reauthentication before a physical trial.
 

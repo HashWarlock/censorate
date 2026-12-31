@@ -52,7 +52,7 @@ def browser_test(p):
         assert p.evaluate('rows.map(({slot,offset,wire,untimed,httpTarget,...r})=>r)')==expected
         assert p.evaluate('rows.map(r=>Array.from({length:r.size},(_,i)=>hexByte(r,i)).join(""))')==[f.hex() for _,f in frames]
     assert p.evaluate('lab && current.id===6')
-    assert 'FTLC 0.5.3' in p.inner_text('#foot')
+    assert 'FTLC 0.5.9' in p.inner_text('#foot')
     p.screenshot(path='build/tui.png',full_page=True)
     with p.expect_file_chooser() as dialog:
         p.locator('#open').click()
@@ -287,10 +287,11 @@ def browser_test(p):
     assert 'Unavailable #003' in p.inner_text('#art')
     assert p.evaluate("flowReport(current).diagnosis.status==='incomplete'")
     assert safe['ftlc']==Path('plugin/ftlc.rev').read_text().strip()
-    previous={**safe,'ftlc':'cc98f0da2cf7b166fa86f9a00ac3aade85117304'}
-    imported(previous)
-    assert 'FTLC 0.5.0' in p.inner_text('#foot')
-    assert p.evaluate("makePin().redacted.view.ftlc")==previous['ftlc']
+    for version,revision in [('0.5.3','48c7655ab593d9dcc4db158b709341d89e688f54'),
+                             ('0.5.0','cc98f0da2cf7b166fa86f9a00ac3aade85117304')]:
+        imported({**safe,'ftlc':revision})
+        assert 'FTLC '+version in p.inner_text('#foot')
+        assert p.evaluate("makePin().redacted.view.ftlc")==revision
     old={**safe,'decoder':'0.5.0','ftlc':'2233c5577e30965c7735b2ea15bb3e5c34c0a0a5'}
     old_compiler=old['ftlc']
     imported(old)

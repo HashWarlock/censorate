@@ -1,4 +1,4 @@
-# Approve quarantine and rollback in the private lab · 0.14.3
+# Approve quarantine and rollback in the private lab
 
 One printer, PR-01, is signed in to Lab-SW on port 8. It can submit a print job and cannot access Finance. The exercise isolates that login, checks the repair service and restores only the previous Print only role. A guest on port 9 and a separate finance client on port 10 test the effect on neighbouring endpoints.
 

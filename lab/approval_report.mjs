@@ -179,7 +179,7 @@ export function report(root) {
       approvals:ids.size,frames:packets.length,checks:stages.length*5,sha256:sealed.sha256,
       captureSha256:bytes?sha(bytes):null,stages,packets};
   });
-  const summary={version:'0.14.3',labOnly:true,hardwareVerified:false,siteEnforcement:false,totals,
+  const summary={version:'0.15.4',labOnly:true,hardwareVerified:false,siteEnforcement:false,totals,
     results:records.map(({packets,stages,...summary})=>({...summary,steps:stages.map(({approval,role,stage})=>({approval,role,stage}))}))};
   save(join(root,'validation.json'),summary);
   const viewer=execFileSync('build/censorate',['viewer'],{encoding:'utf8',maxBuffer:6000000});

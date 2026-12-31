@@ -1,4 +1,4 @@
-# Device identity review · Censorate 0.14.3
+# Device identity review
 
 ## Start with the two identity labs
 

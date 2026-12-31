@@ -14,5 +14,5 @@ prepare() {
     fi
     printf '%s  %s\n' "$path" "$expected"
 }
-prepare "${FTLC_DIR:-../ftlc}" 0.5.3 https://github.com/rysana-os/ftlc.git plugin/ftlc.rev FTLC_DIR
+prepare "${FTLC_DIR:-../ftlc}" 0.5.9 https://github.com/rysana-os/ftlc.git plugin/ftlc.rev FTLC_DIR
 prepare "${LWIP_DIR:-../lwip}" STABLE-2_2_1_RELEASE https://github.com/lwip-tcpip/lwip.git lab/lwip.rev LWIP_DIR

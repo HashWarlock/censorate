@@ -1,6 +1,6 @@
 # Developing Censorate
 
-Keep the decoder small enough to run in native Linux, Windows, macOS and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/docs/plugins.md) when changing the build.
+Keep the decoder small enough to run in native Linux, Windows, macOS and WASI builds. Start with [the architecture](docs/TAD.md) and [the development rules](standards.json). The compiler revision is in [plugin/ftlc.rev](plugin/ftlc.rev). Review the upstream [agent guide](https://github.com/rysana-os/ftlc/blob/299d60406e75694077feeba827a2e2b1acdf859a/docs/agents.md) and [plugin API](https://github.com/rysana-os/ftlc/blob/299d60406e75694077feeba827a2e2b1acdf859a/docs/plugins.md) when changing the build.
 
 ## Before changing code
 

@@ -14,4 +14,4 @@ Run `make test` with [tests/test_snapshot.py](../../tests/test_snapshot.py), the
 
 ## Graph
 
-[[philosophy:design]] [[component:Viewer]] [[component:Packet graph]] [[rule:evidence]] [[data:Investigation snapshot]] [[adr:0006-investigation-snapshots]] [[ddr:0007-snapshot-disclosure]] [[adr:0016-ftlc-053]] [[document:docs/snapshot-v1.json]] [[document:docs/areas/incidents.md]]
+[[philosophy:design]] [[component:Viewer]] [[component:Packet graph]] [[rule:evidence]] [[data:Investigation snapshot]] [[adr:0006-investigation-snapshots]] [[ddr:0007-snapshot-disclosure]] [[adr:0038-ftlc-059]] [[adr:0016-ftlc-053]] [[document:docs/snapshot-v1.json]] [[document:docs/areas/incidents.md]]

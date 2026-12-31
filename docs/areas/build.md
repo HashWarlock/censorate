@@ -16,4 +16,4 @@ Run `make test`, `make smoke`, `make wasm viewer` and `python3 viewer/test.py` f
 
 ## Graph
 
-[[philosophy:design]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:native-runtime]] [[rule:capture-isolation]] [[technology:FTLC]] [[technology:Node.js]] [[technology:uv]] [[component:Decoder]] [[component:Capture helper]] [[rule:ftlc]] [[rule:architecture]] [[adr:0003-native-host]] [[adr:0009-linux-beta]] [[adr:0012-ftlc-050]] [[adr:0016-ftlc-053]] [[adr:0021-application-evidence]] [[document:docs/areas/snapshots.md]] [[document:docs/build.md]]
+[[philosophy:design]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:native-runtime]] [[rule:capture-isolation]] [[technology:FTLC]] [[technology:Node.js]] [[technology:uv]] [[component:Decoder]] [[component:Capture helper]] [[rule:ftlc]] [[rule:architecture]] [[adr:0003-native-host]] [[adr:0009-linux-beta]] [[adr:0012-ftlc-050]] [[adr:0038-ftlc-059]] [[adr:0016-ftlc-053]] [[adr:0021-application-evidence]] [[document:docs/areas/snapshots.md]] [[document:docs/build.md]]

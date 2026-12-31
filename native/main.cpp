@@ -13,7 +13,7 @@
 
 using namespace app;
 static constexpr char usage[] =
-    "Censorate 0.14.3\n"
+    "Censorate 0.15.4\n"
     "  censorate controllers segmentation DIR       Verify a service lab report and capture\n"
     "  censorate mcp --segmentation DIR             Review applications, controller and packets\n"
     "  censorate controllers recovery FILE          Review a lab recovery journal offline\n"

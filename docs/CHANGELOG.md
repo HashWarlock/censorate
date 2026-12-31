@@ -1,10 +1,11 @@
 # Censorate changelog
 
-This history tracks [project milestones](roadmap.md) on the current branch. Only **v0.5.0** has a release tag in this history. Other entries describe source revisions. Each entry links to its commits, design decisions and current code maps. See [validation results](verification.md) for test conditions and limits.
+This history tracks [project milestones](roadmap.md) on the current branch. The [published releases](https://github.com/HashWarlock/censorate/releases) are **v0.5.0** and **v0.15.4**. Other milestones describe source revisions. Each entry links to its commits, design decisions and current code maps. See [validation results](verification.md) for test conditions and limits.
 
 | Milestone | Change |
 | --- | --- |
-| [Unreleased · 0.15.4](changes/unreleased.md) | Independent verification of a reported repair before supervised rollback. |
+| [Unreleased](changes/unreleased.md) | Changes since the last release. |
+| [0.15.4](changes/0.15.4.md) | Independent verification of reported repairs before supervised rollback and an upgrade to FTLC 0.5.9. |
 | [0.15.3](changes/0.15.3.md) | Signed inventory and device posture, conflicts and packet references in the TUI and MCP. |
 | [0.15.2](changes/0.15.2.md) | Independent switch readback and detection of acknowledged but unapplied quarantine and rollback in four cloud cases. |
 | [0.15.1](changes/0.15.1.md) | Signed authentication and accounting, session continuity, guest EAP-TLS, supervised quarantine and rollback in seven cloud cases. |
@@ -35,7 +36,7 @@ Try `node tools/ask.mjs "What changed in 0.13?"` from the project root. To compa
 <details>
 <summary>Hashstack links</summary>
 
-[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.15.3.md]] [[document:docs/changes/0.15.2.md]] [[document:docs/changes/0.15.1.md]] [[document:docs/changes/0.15.0.md]] [[document:docs/changes/0.14.3.md]] [[document:docs/changes/0.14.2.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
+[[document:docs/changes/unreleased.md]] [[document:docs/changes/0.15.4.md]] [[document:docs/changes/0.15.3.md]] [[document:docs/changes/0.15.2.md]] [[document:docs/changes/0.15.1.md]] [[document:docs/changes/0.15.0.md]] [[document:docs/changes/0.14.3.md]] [[document:docs/changes/0.14.2.md]] [[document:docs/changes/0.14.1.md]] [[document:docs/changes/0.13.0.md]] [[document:docs/changes/0.12.2.md]] [[document:docs/changes/0.12.1.md]] [[document:docs/changes/0.12.0.md]] [[document:docs/changes/0.11.0.md]] [[document:docs/changes/0.10.0.md]] [[document:docs/changes/0.9.1.md]] [[document:docs/changes/0.9.0.md]] [[document:docs/changes/0.8.0.md]] [[document:docs/changes/0.7.0.md]] [[document:docs/changes/0.6.md]] [[document:docs/changes/0.5.0.md]] [[document:docs/changes/0.4.md]] [[document:docs/changes/0.3.md]] [[document:docs/changes/origins.md]]
 [[document:docs/agent.md]] [[rule:traceability]]
 
 </details>

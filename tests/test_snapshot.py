@@ -48,7 +48,7 @@ class Snapshots(unittest.TestCase):
     def test_contract_matches_compiler_and_operations(self):
         self.assertEqual(SPEC['properties']['ftlc']['default'],Path('plugin/ftlc.rev').read_text().strip())
         self.assertEqual(set(SPEC['x-ftlcVersions']),set(SPEC['properties']['ftlc']['enum']))
-        self.assertEqual(SPEC['x-ftlcVersions'][SPEC['properties']['ftlc']['default']],'0.5.3')
+        self.assertEqual(SPEC['x-ftlcVersions'][SPEC['properties']['ftlc']['default']],'0.5.9')
         self.assertEqual({r['const']:r['title'] for r in SPEC['$defs']['operation']['oneOf']},
                          {r['op']:r['title'] for r in csv.DictReader(Path('intents.csv').read_text().splitlines())})
         self.assertEqual(SPEC['properties']['frames']['maxItems'],128)
@@ -56,7 +56,8 @@ class Snapshots(unittest.TestCase):
 
     def test_read_previous_compiler_snapshot(self):
         for revision in ('2233c5577e30965c7735b2ea15bb3e5c34c0a0a5',
-                         'cc98f0da2cf7b166fa86f9a00ac3aade85117304'):
+                         'cc98f0da2cf7b166fa86f9a00ac3aade85117304',
+                         '48c7655ab593d9dcc4db158b709341d89e688f54'):
             with self.subTest(ftlc=revision):
                 doc=dict(example(),ftlc=revision)
                 summary,=self.read(doc,('capture_summary',{}))

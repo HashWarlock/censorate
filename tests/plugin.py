@@ -10,7 +10,7 @@ compiler = 'build/ftlc-censorate'
 listing = subprocess.check_output([compiler, '--plugins'], text=True)
 assert 'layout' in listing and 'censorate' in listing and '.censorate' in listing and '.csv' in listing
 
-assert subprocess.check_output([compiler,'--version'],text=True).startswith("ftlc 0.5.3 ")
+assert subprocess.check_output([compiler,'--version'],text=True).startswith("ftlc 0.5.9 ")
 if platform.system()=='Linux':
     # Both supported Linux architectures use ELF64 little endian. A static
     # PIE has type ET_DYN and runs without an ELF interpreter (PT_INTERP).
