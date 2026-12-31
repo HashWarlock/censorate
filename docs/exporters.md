@@ -6,6 +6,8 @@ The standalone `censorate-export` program publishes signed files from trusted, l
 
 For independently signed authentication and accounting snapshots, use the [0.15.1 identity adapter](identity-adapter.md). It emits the same v2 output with additional source and continuity checks.
 
+For signed observations of effective switch state, use the [0.15.2 readback adapter](readback-adapter.md). It checks a separate observer pin and the inventory digest before publishing the same readback contract.
+
 ## Deploy at the sources
 
 Use `bin/` from the Linux ZIP, `/usr/lib/censorate/bin/` on Debian or `build/` from the source checkout. Use an ordinary account for each independent publisher. Protect each input and output directory with mode 0700. Keep private inputs, output files and unencrypted PKCS#8 Ed25519 PEM keys under the owning account with mode 0600 and one link. Replace input snapshots atomically. Keep credentials and packet contents out of the snapshots. Treat the inventory as read-only.

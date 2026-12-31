@@ -23,6 +23,8 @@ const std::map<string,Driver> drivers={
         {"verifyAuthentication","verifyAccounting","reconcileSessions","trackContinuity","signedIdentity"}}},
     {"switch-snapshot.v1",{"readback","censorate.readback.v1","reference-exporter",
         {"observeSessionRole","signedReadback"}}},
+    {"signed-switch-snapshot.v1",{"readback","censorate.readback.v1","authenticated-publisher",
+        {"verifyObserver","pinInventory","observeSessionRole","signedReadback"}}},
     {"radius-role.v1",{"controller","censorate.plan.v1","offline-planner",
         {std::begin(capabilities),std::end(capabilities)}}}
 };

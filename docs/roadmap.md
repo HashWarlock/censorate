@@ -26,8 +26,8 @@ Apply [one vendor integration rule](integrations.md) across all three pillars. K
 | **0.14.4 · Hardware pending** | Supervised physical switch trial | Complete the hardware checklist below on one approved test port. Keep production writes disabled. |
 | **0.15.0 · Implemented in cloud** | [Versioned adapter catalog and conformance](integrations.md) | Check each contract and capability set. Show agreement across the three endpoint publishers and demonstrate a new data-only controller mapping. |
 | **0.15.1 · Implemented in cloud** | [Signed authentication and accounting](identity-adapter.md) | [Seven guest exercises](verification.md#0151-authentication-and-accounting) tested EAP-TLS, loss, movement, Stop, reauthentication, revocation, quarantine and rollback. |
-| **0.15.2 · Next** | Independent controller readback | Match the effective role to the fresh device, session and port. Withhold a recommendation when observations conflict or expire. |
-| **0.15.3** | Inventory and device management adapters | Reconcile registration and posture with manual inventory. Show provenance, conflict and expiry without conferring a verified login. |
+| **0.15.2 · Implemented in cloud** | [Independent controller readback](readback-adapter.md) | [Four guest exercises](verification.md#0152-independent-controller-readback) verified service changes, caught unapplied acknowledgements and held conflicting accounting. |
+| **0.15.3 · Next** | Inventory and device management adapters | Reconcile registration and posture with manual inventory. Show provenance, conflict and expiry without conferring a verified login. |
 | **0.15.4** | Remediation verification | Verify repair independently of its issuer. Keep containment when evidence is absent, stale or ambiguous. |
 | **0.16** | Supervised multi-vendor enforcement | Verify approved quarantine and restoration independently. Demonstrate that an adjacent endpoint retains its original access. |
 | **0.17** | Operational resilience | Test controller outage, host failure, operator separation and audit recovery. Measure sensor loss against a site capacity target. |

@@ -1,9 +1,10 @@
 // One disposable guest per case. Only this lab supervisor can request an
 // operator signature. The reviewer cannot start a guest or dispatch a change.
-import {readFileSync,mkdirSync,mkdtempSync,renameSync} from 'node:fs';
+import {readFileSync,mkdirSync,mkdtempSync,renameSync,unlinkSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {compare} from './compare.mjs';
+import {readbackSession} from '../readback/session.mjs';
 import {identitySession} from '../identity/session.mjs';
 import {boot} from './guest.mjs';
 import {loadProfiles,scanners} from './drivers.mjs';
@@ -18,10 +19,11 @@ const all=loadProfiles();
 const selection=process.argv[2]??Object.keys(scanners(all))[0];
 const comparison=['compare','compare-all'].includes(selection);
 const profiles=selection==='compare'?scanners(all):all;
-const authenticated=process.argv[3]==='--identity' && selection==='yara' && process.argv.length===4;
+const independent=process.argv[3]==='--readback';
+const authenticated=(independent || process.argv[3]==='--identity') && selection==='yara' && process.argv.length===4;
 assert(authenticated || process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
        'Select a supported managed lab provider or compare.');
-const stages=['initial','contained','recheck','restored'];
+const stages=independent?['initial','after-quarantine','recheck','after-rollback']:['initial','contained','recheck','restored'];
 const rejectionTests=['wrong key','changed report','wrong asset','wrong site','unsigned downgrade'];
 function negativeChecks(file,trust,bytes) {
   const path=n=>file(n==='trust.json'?'test-trust.json':n==='endpoint.signed'?'test.signed':n);
@@ -61,14 +63,20 @@ function gate(review,a,seq,images){
       review.reviewCount===0 && p.imageSha256===images.clean)return 'eligible';
   return 'repair_unverified';
 }
-async function exercise(run,provider,name,identity) {
+const readbackCases={
+  restored:['restored','restoration_verified',2,prior],
+  'ack-quarantine':['closed','quarantine_absent',1,prior],
+  'ack-rollback':['retry_required','still_quarantined',2,restricted],
+  'ack-drift':['held','role_disagreement',1,prior]
+};
+async function exercise(run,provider,name,identity,observer) {
   const profile=profiles[provider];
   const dir=join(run,name);
   mkdirSync(dir);
-  const {file,operator,publish,launch,pins}=sources(dir,identity);
+  const {file,operator,publish,launch,pins}=sources(dir,identity,observer);
   const vm=await boot(file,identity?.profile??profile,name==='unrepaired');
   const {images,trust}=vm;
-  const nas=pipe('python3',['lab/approval_fixture.py',dir,identity?'identity':'restored',vm.root]);
+  const nas=pipe('python3',['lab/approval_fixture.py',dir,observer?'readback':identity?'identity':'restored',vm.root]);
   const sent=[],checks=[],decisions=[];
   let adapter,decision,guest;
   const read=()=>nas.ask({kind:'read'});
@@ -83,7 +91,7 @@ async function exercise(run,provider,name,identity) {
     const bytes=vm.exportReport?await vm.exportReport(source,a.id,stage+1,stages[stage]):source;
     const after=await read();
     assert.deepEqual(before,after);
-    publish(after);
+    await publish(after);
     if(!guest){guest=current;save(file('guest.json'),guest)}
     assert.deepEqual(current,guest);
     assert.deepEqual(json(file('trust.json')),trust);
@@ -140,7 +148,7 @@ async function exercise(run,provider,name,identity) {
     assert.equal(intent.reason,'intent_saved',JSON.stringify(intent));
     const hold=identity && (isolate?['moved','gap','stopped'].includes(name):name==='revoked');
     if(hold)identity.inject(name);
-    publish(await read());
+    await publish(await read());
     assert.equal(gate(review,a,seq,images),'eligible');
     const {change}=await step({kind:'release'});
     if(hold){
@@ -149,14 +157,30 @@ async function exercise(run,provider,name,identity) {
       return;
     }
     assert.equal(change.id,a.id);
-    const response=await nas.ask({kind:'change',change,fault:null});
+    const ignore=isolate?name==='ack-quarantine':name==='ack-rollback';
+    const fault=ignore?'ack-no-apply':name==='ack-drift'?'ack-drift':null;
+    const response=await nas.ask({kind:'change',change,fault});
     sent.push({operation:a.operation,...response});
     assert.equal(response.result,'CoA-ACK');
     await step({kind:'reply',result:response.result});
+    assert.equal(decision.state,'unresolved');
+    assert.equal(decision.reason,'verification_required');
+    if(name==='ack-quarantine'){
+      // Lose the readback after the ACK. Restart cannot repeat the change.
+      unlinkSync(file('switch.signed'));
+      await step({kind:'verify',trials:[]});
+      assert.equal(decision.state,'unresolved');
+      assert.equal(decision.reason,'source_unavailable');
+      await adapter.end();
+      adapter=launch();
+      await step();
+      assert.equal(decision.state,'unresolved');
+      assert.equal(decision.reason,'source_unavailable');
+    }
     const proof=await sample(a,stage+1);
     assert(bound(proof.review,a,seq+1));
     await step({kind:'verify',trials:proof.trials});
-    assert.equal(decision.reason,isolate?'quarantine_verified':'restoration_verified');
+    assert.equal(decision.reason,fault?readbackCases[name][1]:isolate?'quarantine_verified':'restoration_verified',JSON.stringify(decision));
   }
   let outcome;
   try {
@@ -169,7 +193,7 @@ async function exercise(run,provider,name,identity) {
     }
     const start=await read();
     assert.equal(start.role,prior);
-    publish(start);
+    await publish(start);
     adapter=launch(start.start);
     assert.equal((await step()).state,'ready');
     await change(0);
@@ -177,14 +201,30 @@ async function exercise(run,provider,name,identity) {
     if(name==='stopped')await identity.rejoin(nas);
     const final=await read();
     assert.equal(final.session,name==='stopped'?'LAB-02':'LAB-01');
-    const held=['moved','gap','stopped','revoked'].includes(name);
-    const expected=name==='restored'?2:['unrepaired','revoked'].includes(name)?1:0;
-    assert.equal(sent.length,expected);
-    assert.equal(decision.released,expected);
-    assert.equal(decision.reason,held?'identity_unverified':expected===2?'restoration_verified':'operator_declined');
-    assert.equal(final.role,expected===1?restricted:prior);
-    assert.equal(decisions.at(-1).result,held||expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
+    if(observer){
+      assert.deepEqual([decision.state,decision.reason,sent.length,final.role],readbackCases[name]);
+      assert.equal(final.accounting,name==='ack-drift'?restricted:final.role);
+      assert(decisions.every(d=>d.result==='eligible'));
+    }else{
+      const held=['moved','gap','stopped','revoked'].includes(name);
+      const expected=name==='restored'?2:['unrepaired','revoked'].includes(name)?1:0;
+      assert.equal(sent.length,expected);
+      assert.equal(decision.reason,held?'identity_unverified':expected===2?'restoration_verified':'operator_declined');
+      assert.equal(final.role,expected===1?restricted:prior);
+      assert.equal(decisions.at(-1).result,held||expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
+    }
+    assert.equal(decision.released,sent.length);
     outcome={name,guest,final,state:decision.state,reason:decision.reason,sent,checks,decisions};
+    if(observer){
+      outcome.observations=observer.timeline();
+      for(const [index,reply] of sent.entries()){
+        const after=outcome.observations[3*(index+1)];
+        assert.equal(after.role,checks[2*index+1].role);
+        reply.requested=reply.operation==='quarantine'?restricted:prior;
+        reply.effective=after.role;
+        reply.sequence=after.sequence;
+      }
+    }
     if(identity){
       identity.archive(file);
       outcome.identity=identity.report();
@@ -205,9 +245,11 @@ async function exercise(run,provider,name,identity) {
     assert.equal(actions[104],'output:20');assert(actions[101]==='drop'||actions[105]==='drop');
   }
   const proofs=sealed.journal.events.filter(e=>e.proof).map(e=>e.proof);
-  assert.equal(proofs.length,2*sent.length+(outcome.reason==='identity_unverified'?1:0));
+  const expectedProofs=observer?checks.length-(name==='ack-drift'?1:0):
+    2*sent.length+(outcome.reason==='identity_unverified'?1:0);
+  assert.equal(proofs.length,expectedProofs);
   for(const [stage,proof] of proofs.entries()){
-    assert.equal(proof.stage,stage);
+    assert.equal(proof.stage,name==='ack-quarantine' && stage===1?3:name==='ack-rollback' && stage===3?2:stage);
     assert.equal(proof.rows[1].syn,checks[stage].frame);
     assert.equal(proof.sha256,sha(readFileSync(file(stages[stage]+'.pcap'))));
     checks[stage].services=proof.rows.map(({client,service,result,syn,reply})=>({client,service,result,syn,reply}));
@@ -217,14 +259,17 @@ async function exercise(run,provider,name,identity) {
   return outcome;
 }
 async function suite(provider) {
-  const run=mkdtempSync(join(base,authenticated?'identity-':'managed-'));
+  const run=mkdtempSync(join(base,independent?'readback-':authenticated?'identity-':'managed-'));
   console.log('Managed lab',provider,run);
   const results=[];
-  const cases=authenticated?['stopped','restored','revoked','moved','gap','unrepaired','replayed']:['restored','unrepaired','replayed'];
+  const cases=independent?Object.keys(readbackCases):authenticated?['stopped','restored','revoked','moved','gap','unrepaired','replayed']:['restored','unrepaired','replayed'];
   for(const name of cases){
     const identity=authenticated?await identitySession(profiles[provider],name==='stopped'):null;
-    try{results.push(await exercise(run,provider,name,identity))}
-    finally{await identity?.close()}
+    let observer;
+    try{
+      if(independent)observer=await readbackSession(identity);
+      results.push(await exercise(run,provider,name,identity,observer));
+    }finally{try{await observer?.close()}finally{await identity?.close()}}
   }
   const upstream={};
   if(profiles[provider].hooks.rejection){
@@ -239,7 +284,17 @@ async function suite(provider) {
     totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
       changes:results.reduce((a,r)=>a+r.sent.length,0),
       verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
-  assert.deepEqual(summary.totals,authenticated?{sessions:7,signedReports:14,changes:4,verifiedServiceChecks:60}:{sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
+  if(independent){
+    summary.readback='signed-switch';
+    summary.totals.observations=results.reduce((n,r)=>n+r.observations.length,0);
+    const changes=results.flatMap(r=>r.sent);
+    summary.totals.applied=changes.filter(c=>c.effective===c.requested).length;
+    summary.totals.unapplied=changes.length-summary.totals.applied;
+  }
+  assert.deepEqual(summary.totals,independent?
+    {sessions:4,signedReports:12,changes:6,verifiedServiceChecks:55,observations:22,applied:3,unapplied:3}:
+    authenticated?{sessions:7,signedReports:14,changes:4,verifiedServiceChecks:60}:
+    {sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
   save(join(run,'validation.json'),summary);
   return run;
 }

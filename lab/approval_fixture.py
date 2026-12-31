@@ -15,7 +15,7 @@ from virtual_switch import FALLBACK, GRANT, QUARANTINE, Switch
 
 def serve(root, test):
     nas, switch = test.radius, test.switch
-    if sys.argv[2] == 'identity':
+    if sys.argv[2] in ('identity', 'readback'):
         assert switch.read('before-identity') == FALLBACK
         started = int(time.time())
         print(json.dumps(dict(state=FALLBACK, start=started)), flush=True)
@@ -23,6 +23,11 @@ def serve(root, test):
         assert json.loads(sys.stdin.readline()) == dict(kind='admit', session='LAB-01', role='printer-filter')
         nas.session = 'LAB-01'
         switch.write_printer(GRANT)
+        if sys.argv[2] == 'readback':
+            # Bind the session on admission. The role is only in OpenFlow.
+            switch._db('set', 'Interface', 'port8', 'external_ids:session=LAB-01',
+                       f'external_ids:start={started}', 'external_ids:station=02:00:00:00:00:11',
+                       'external_ids:segment=30')
         join = dict(state=switch.read('admitted'))
     else:
         join = nas.join('LAB-01', GRANT)
@@ -50,13 +55,16 @@ def serve(root, test):
             switch.write_printer(GRANT)
             nas.role = GRANT
             row = dict(state=switch.read('readmitted'))
-        elif kind == 'replace' and sys.argv[2] != 'identity':
+        elif kind == 'replace' and sys.argv[2] not in ('identity', 'readback'):
             row = nas.join('LAB-02', GRANT)
             started = int(time.time())
             nas.role = GRANT
         elif kind == 'change':
             change, fault = msg['change'], msg['fault']
-            assert fault in (None, 'lose-ack', 'lose-request', 'reject-restore')
+            if sys.argv[2] == 'readback':
+                assert fault in (None, 'ack-no-apply', 'ack-drift')
+            else:
+                assert fault in (None, 'lose-ack', 'lose-request', 'reject-restore')
             assert change['to'] in (GRANT, QUARANTINE)
             # Reject a replay even if rollback has returned the original role.
             if change['id'] in consumed:
@@ -74,16 +82,19 @@ def serve(root, test):
 
 if __name__ == '__main__':
     os.umask(0o077)
-    if not __debug__ or len(sys.argv) not in (3, 4) or sys.argv[2] not in ('restored', 'outage', 'identity'):
+    if not __debug__ or len(sys.argv) not in (3, 4) or sys.argv[2] not in ('restored', 'outage', 'identity', 'readback'):
         raise SystemExit('Use make approval-lab.')
-    identity = sys.argv[2] == 'identity'
+    identity = sys.argv[2] in ('identity', 'readback')
     if identity and len(sys.argv) != 4:
         raise SystemExit('Use make identity-lab.')
     scenario = 'restored' if identity else sys.argv[2]
     root = Path(sys.argv[1]).resolve()
     assert root.parent.parent == Path('build/approval-lab').resolve()
-    with TemporaryDirectory(dir='build') as tmp:
+    readback = sys.argv[2] == 'readback'
+    with TemporaryDirectory(dir='build', prefix='readback-ovs-' if readback else 'tmp') as tmp:
         path = Path(tmp).resolve()
+        if readback:
+            (root/'observer-dir').write_text(path.name)
         with Switch(path, remediation=True, tcp=True, managed=len(sys.argv) == 4).running() as switch:
             radius = LabRadius(path, plan(), switch, dict(attribute='Filter-Id', provisioned=PROVISIONED))
             test = Segment('supervised', root, path, radius)

@@ -188,9 +188,12 @@ server lab {{
         elif fault == 'reject-restore':
             reply.code = packet.CoANAK
             reply['Error-Cause'] = 506  # resources unavailable
-        else:
+        elif fault != 'ack-no-apply':
             self.role = self.provisioned[req[self.attribute][0]]
-            self.switch.write_printer(self.role)
+            # Return the normal authenticated ACK but omit the switch write.
+            # In the drift case only the accounting view advances.
+            if fault != 'ack-drift':
+                self.switch.write_printer(self.role)
         return reply.ReplyPacket()
 
     def change(self, session, target, fault=None, *, approved=None):

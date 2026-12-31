@@ -18,11 +18,15 @@ For scanner comparison, the [test profiles](../../lab/managed/providers.v1.json)
 
 For [guest authentication](../identity-adapter.md), the [guest login](../../lab/identity/login.sh) and [serial relay](../../lab/identity/relay.cpp) connect the test supplicant to [FreeRADIUS](../../lab/identity/radius.mjs). The [session fixture](../../lab/identity/session.mjs) signs each projection, checks the server receipts and invokes the [identity publisher](identity.md). Inspect the [journal replay](../../lab/approval_report.mjs) for enrollment pinning.
 
+For [independent switch observations](../readback-adapter.md), the [readback session](../../lab/readback/session.mjs) launches a separate [reader](../../lab/readback/observer.mjs) and publisher. Check the exact [OpenFlow table](../../lab/readback/flows.mjs), OVSDB binding and the ignored-write and accounting-only faults in [lab/radius_fixture.py](../../lab/radius_fixture.py). Keep faults in the fixed NAS fixture.
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
 
 ## Verify
+
+Run `make readback-lab` and replay with `node tests/managed.mjs DIRECTORY` for signature, attachment, switch state, acknowledgement, service checks and packet citations.
 
 Run `make identity-lab` for guest certificate acceptance and rejection, accounting, supervised quarantine, withheld and verified rollback, session replacement and replay. Use [tests/managed.mjs](../../tests/managed.mjs) with the resulting directory to verify offline packet citations.
 
@@ -30,4 +34,4 @@ Run `make managed-wazuh-compare` for all three providers, `make managed-compare`
 
 ## Graph
 
-[[philosophy:design]] [[adr:0034-authenticated-accounting]] [[document:docs/identity-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[adr:0035-independent-readback]] [[document:docs/readback-adapter.md]] [[data:Controller readback]] [[adr:0034-authenticated-accounting]] [[document:docs/identity-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

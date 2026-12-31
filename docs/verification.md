@@ -2,6 +2,21 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## 0.15.2 independent controller readback
+
+The [readback lab](readback-adapter.md) used four disposable Linux 6.12.117 guests, FreeRADIUS 3.2.7, Open vSwitch 3.5.0 and YARA 4.5.2. Each guest received Access-Reject for an unregistered certificate and Access-Accept for the enrolled one. All six supervised commands received a CoA-ACK. Three changed the forwarding rules. Censorate detected the other three without repeating a write.
+
+| Scenario | What the independent reader and service checks found | Decision |
+| --- | --- | --- |
+| Apply both requests | Print stopped during quarantine. Remediation succeeded. After a clean recheck and separate rollback approval, printing returned and remediation closed. | `restoration_verified` |
+| Acknowledge quarantine without applying it | With readback missing, the journal stayed unresolved across restart. The next switch sample showed Print only and a second print job succeeded. | `quarantine_absent` after one dispatch |
+| Acknowledge rollback without applying it | Printing remained blocked. The remediation service still returned the original repair receipt. | `still_quarantined` and a new approval required for retry |
+| Advance accounting alone | Accounting reported Quarantine. The switch still permitted printing. The supervisor stopped before accepting the last service round. | Held for `role_disagreement` |
+
+The replay checked 22 independently signed switch observations, 26 signed authentication and accounting pairs, 12 signed endpoint reports and 55 accepted service checks. Each accepted round covered printing, Finance, a guest, an unaffected control client and repair. The terminal viewer followed every report to its cited TCP SYN. The private packet MCP fixture withheld recommendations for earlier, missing, moved and contradictory observations.
+
+The observer queried private OVSDB and OpenFlow sockets. Session metadata, the NAS, operator approvals, the test marker and failure injection were lab fixtures under one administration. These results test software forwarding and recovery. They leave physical hardware, vendor APIs and production credentials unqualified.
+
 ## 0.15.1 authentication and accounting
 
 The [identity lab](identity-adapter.md) used seven disposable Linux 6.12.117 guests with YARA 4.5.2, FreeRADIUS 3.2.7 and Open vSwitch 3.5.0. Each guest first tried an unenrolled certificate from the same CA. All seven attempts returned Access-Reject. The enrolled certificate succeeded in all seven runs and once more for the new session after Stop. The publisher checked 37 signed pairs of authentication and accounting records. The lab verified 14 signed endpoint reports, 60 service checks and four supervised changes across these seven cases.

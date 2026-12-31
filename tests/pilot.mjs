@@ -460,8 +460,38 @@ async function identityAdapter(){
   });
   console.log('PASS  Authenticated publisher to packet MCP, controller readback, credential redaction and revocation');
 }
+async function readbackAdapter(){
+  prepare();
+  rmSync(file('switch.readback'));
+  const observer=issuer();
+  publish('trust',JSON.stringify({schema:'censorate.readback-trust.v1',...scope,
+    observer:observer.pin,identity:aaa.pin,publisher:sw.pin,targetSha256:template.targetSha256}));
+  const project=(sessions,issued=now())=>{
+    const observation={schema:'censorate.switch.v1',...scope,issued,sequence:++version,target:template.target,sessions};
+    publish('observation',observer.envelope(JSON.stringify(observation)));
+    const r=spawnSync(resolve('build/censorate-readback'),['switch.pem','trust','mapping.json','target.json',
+      'observation','switch.readback'],{cwd:lab,env,timeout:5000});
+    assert.equal(r.status,0,r.stderr.toString());
+  };
+  project([active],now()-10);
+  await run(async review=>{
+    for(const [sessions,reason] of [
+      [null,'before_accounting'],[[],'switch_missing'],[[{...active,port:'Port 9'}],'attachment_mismatch'],
+      [[{...active,start:active.start+1}],'attachment_mismatch'],
+      [[{...active,roleValue:'lab-onboarding'}],'role_mismatch'],[[active],'role_confirmed']
+    ]){
+      if(sessions)project(sessions);
+      const data=await review(),row=data.items[0];
+      assert.equal(row.controller.reason,reason,JSON.stringify(row));
+      assert.equal(row.proposed,reason==='role_confirmed'?'Print only':null);
+      assert.equal(data.pilot.status,reason==='role_confirmed'?'aligned':'review');
+    }
+  });
+  console.log('PASS  Independent readback to packet MCP, older, missing, moved and conflicting observations withhold proposals');
+}
 try {
-  if(process.argv.includes('--identity'))await identityAdapter();
+  if(process.argv.includes('--readback'))await readbackAdapter();
+  else if(process.argv.includes('--identity'))await identityAdapter();
   else {
     await cases();
     prepare();

@@ -53,7 +53,7 @@ struct Sources {
         try {return approver.previousDocument(envelope);}
         catch(const std::exception&){throw std::runtime_error("invalid_signature");}
     }
-    Json read(const Json& run,const Json& plan,uint64_t when,const Json* saved=nullptr) const {
+    Json read(const Json& run,const Json& plan,uint64_t when,uint64_t after,const Json* saved=nullptr) const {
         const auto& b=run.at("binding");
         auto source=[&](const string& path,const char* key) -> string {
             if(saved)return saved->at(key);
@@ -89,12 +89,15 @@ struct Sources {
                 s.at("start")==b.at("start") && r.at("Start-Time")==b.at("start") &&
                 r.at("Expires-At")==b.at("sessionUntil"),"session_changed");
         require(when>=b.at("start") && when<b.at("sessionUntil"),"session_expired");
-        require(auth.at("issued")==r.at("Event-Timestamp") && active.at("issued")==auth.at("issued") &&
+        // Accounting and readback have independent clocks. Collect both
+        // after the preceding journal event, with the switch read last.
+        require(auth.at("issued")==r.at("Event-Timestamp") && auth.at("issued")>=after &&
+                active.at("issued")>=auth.at("issued") &&
                 when-auth.at("issued").get<uint64_t>()<10,"stale_source");
         string role=r.at("Filter-Id");
         require((role==prior || role==restricted) &&
                 plan.at("mappings").at(role).at("value")==s.at("roleValue"),"role_disagreement");
-        return {{"role",role},{"issued",auth.at("issued")},{"accounting",auth.at("sequence")},
+        return {{"role",role},{"issued",active.at("issued")},{"accounting",auth.at("sequence")},
                 {"readback",active.at("sequence")},{"aaaRecord",radius},{"switchRecord",readback}};
     }
 };
@@ -135,13 +138,13 @@ struct Adapter {
                 run.at("binding")==binding(plan,run.at("binding").at("start")) &&
                 run.at("events").is_array() && run.at("events").size()<=maxEvents,"invalid_journal");
         const auto& initial=run.at("initial");
-        require(initial.at("role")==prior && initial==sources.read(run,plan,initial.at("issued"),&initial));
+        require(initial.at("role")==prior && initial==sources.read(run,plan,initial.at("issued"),0,&initial));
         flow.sequence=initial.at("accounting");flow.observation=initial.at("readback");
         flow.issued=flow.clock=initial.at("issued");
         for(const auto& e:run.at("events")) {
             if(e.contains("source")) {
                 const auto& src=e.at("source");
-                require(src==sources.read(run,plan,e.at("at"),&src),"inconsistent_source");
+                require(src==sources.read(run,plan,e.at("at"),flow.clock,&src),"inconsistent_source");
             }
             if(e.contains("proof"))recheck(e);
             flow.apply(e,run,e.contains("approval")?sources.signature(e.at("approval")):Json(nullptr));
@@ -154,7 +157,7 @@ struct Adapter {
         require(plan==mapping(root),"mapping_changed");
         auto policy=recovery::parse(ConfigFile(root+"/policy.json").bytes(true));
         require(policy==Json{{"site","Lab"},{"version",1u},{"device","PR-01"},{"role",prior}},"policy_changed");
-        return sources.read(run,plan,now());
+        return sources.read(run,plan,now(),flow.clock);
     }
     void record(Json e) {
         require(run.at("events").size()<maxEvents,"journal_full");

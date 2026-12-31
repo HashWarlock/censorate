@@ -30,9 +30,9 @@ export function issuer(){
 export const prior='Print only',restricted='Quarantine';
 const inventory=json('lab/recovery-target.json');
 export const printer=()=>({session:'LAB-01',start:now(),accounting:prior,role:prior});
-export function sources(root,identity){
+export function sources(root,identity,observer){
   const file=name=>join(root,name);
-  const auth=identity??issuer(),sw=issuer(),operator=issuer();
+  const auth=identity??issuer(),sw=observer??issuer(),operator=issuer();
   const pins=[auth.pin,sw.pin,operator.pin];
   let sequence=0;
   save(file('mapping.json'),readFileSync('lab/recovery-switch.v1.json'));
@@ -40,6 +40,10 @@ export function sources(root,identity){
   save(file('policy.json'),{version:1,site:'Lab',device:'PR-01',role:prior});
   function publish({session,start,accounting,role},alter=()=>{}){
     const common={site:'Lab',interface:'dummy8','NAS-Identifier':'Lab-SW',issued:now(),sequence:++sequence};
+    if(observer){
+      save(file('aaa.signed'),identity.publish({session,start,accounting},common));
+      return observer.publish(file);
+    }
     const row={id:session,port:'Port 8',mac:'02:00:00:00:00:11',segment:'30',start,roleValue:inventory.roles[role]};
     const radius=identity?null:{schema:'censorate.radius.v2',...common,sessions:[{
       'Acct-Session-Id':session,'NAS-Port-Id':row.port,'Calling-Station-Id':row.mac,

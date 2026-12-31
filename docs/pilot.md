@@ -2,7 +2,7 @@
 
 **Question** · Does the switch report the same role as RADIUS for the endpoint that sent this packet? Does the local rule agree?
 
-On Linux, **Devices → Sessions** and the MCP tool `identity_review` compare the same evidence. The site supplies trusted source snapshots. Use the [reference exporters and watch mode](exporters.md) or compatible, independently signed files. No switch login, API credentials, controller command or approval is accepted. An aligned result describes a snapshot. It cannot establish service reachability, device health or permission to change access.
+On Linux, **Devices → Sessions** and the MCP tool `identity_review` compare the same evidence. The site supplies trusted source snapshots. Use the [reference exporters and watch mode](exporters.md) or the [independent readback publisher](readback-adapter.md) with compatible signed files. No switch login, API credentials, controller command or approval is accepted. An aligned result describes a snapshot. It cannot establish service reachability, device health or permission to change access.
 
 ## Start a review
 

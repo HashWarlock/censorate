@@ -25,6 +25,26 @@ const setup=async()=>{
 };
 const intent=approval=>({kind:'intent',approval,trials:[]});
 try {
+  // Exercise different source timestamps without a scheduling dependency.
+  for(const [age,lag,accepted] of [[3,2,true],[2,3,false],[11,1,false]]){
+    const s=sources(mkdtempSync(join(base,'timing-'))),sample=printer(),stamp=sample.start;
+    sample.start-=30;
+    s.publish(sample,(radius,sw)=>{
+      radius.issued=radius.sessions[0]['Event-Timestamp']=stamp-age;
+      sw.issued=stamp-lag;
+    });
+    const start=s.launch(sample.start);
+    if(accepted){
+      assert.equal((await start.ask()).state,'ready');
+      await start.end();
+      const resumed=s.launch();
+      assert.equal((await resumed.ask()).state,'ready');
+      await resumed.end();
+    }else{
+      await start.end({reject:/stale_source/});
+      checked++;
+    }
+  }
   const {root,file,adapter,operator,proposal,pins,launch,row}=await setup();
   const check=(args,re)=>{
     const r=spawnSync('build/lab-adapter',args,{encoding:'utf8',timeout:3000});

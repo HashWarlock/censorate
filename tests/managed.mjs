@@ -5,6 +5,7 @@ import {resolve,join} from 'node:path';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 
+import {effectiveRole} from '../lab/readback/flows.mjs';
 import {loadProfiles,scanners} from '../lab/managed/drivers.mjs';
 
 const root=resolve(process.argv[2]);
@@ -65,6 +66,86 @@ function verifyCollections(read,name,{issuerPins,records,enrollment}){
   for(const source of [journal.initial,...journal.events.map(e=>e.source).filter(Boolean)])
     assert(publications.has(source.aaaRecord));
 }
+function verifyReadback(read,result){
+  const {name,identity,checks,state,reason,final,sent}=result;
+  const file=n=>read(join(name,n));
+  const {trust,readings}=JSON.parse(file('readings.json'));
+  const journal=JSON.parse(file('adapter.json')).journal;
+  const {binding:b,events,pins}=journal;
+  const inventory=JSON.parse(file('inventory.json'));
+  assert.equal(trust.targetSha256,createHash('sha256').update(file('inventory.json')).digest('hex'));
+  assert.equal(trust.targetSha256,b.targetSha256);
+  assert.equal(trust.identity,pins[0]);
+  assert.equal(trust.publisher,pins[1]);
+  assert.equal(new Set([...pins,trust.observer,identity.issuerPins.authentication,identity.issuerPins.accounting]).size,6);
+  const replies=events.filter(e=>e.kind==='reply');
+  assert.equal(replies.length,sent.length);
+  assert(replies.every(e=>e.result==='CoA-ACK'));
+  assert.equal(events.filter(e=>e.kind==='release').length,replies.length);
+  const sources=[journal.initial,...events.map(e=>e.source).filter(Boolean)];
+  assert.equal(readings.length,1+3*sent.length);
+  assert.equal(sources.length,readings.length-(name==='ack-drift'?1:0));
+  if(name==='restored'){
+    const {dump}=readings[0],lines=dump.trim().split('\n');
+    assert.throws(()=>effectiveRole(lines.slice(0,-1).join('\n')));
+    assert.throws(()=>effectiveRole(dump+lines[1]));
+    assert.throws(()=>effectiveRole(dump.replace('tp_dst=9030 actions=drop','tp_dst=9030 actions=output:20')));
+    assert.throws(()=>effectiveRole(dump.replace('tp_dst=9010','tp_dst=9999')));
+    assert.throws(()=>effectiveRole(dump.replace('actions=FLOOD','actions=drop')));
+  }
+  const roles=[];
+  for(const [i,{dump,signed,published}] of readings.entries()){
+    const observed=signedBody(signed,trust.observer),out=signedBody(published,trust.publisher);
+    assert.equal(observed.schema,'censorate.switch.v1');
+    for(const k of ['site','interface','NAS-Identifier'])assert.equal(observed[k],trust[k]);
+    assert.deepEqual(observed.target,inventory.target);
+    assert.deepEqual(out,{...observed,schema:'censorate.readback.v1',targetSha256:trust.targetSha256});
+    const role=effectiveRole(dump);
+    assert.deepEqual(result.observations[i],{issued:out.issued,sequence:out.sequence,role});
+    roles.push(role);
+    assert.deepEqual(out.sessions,[{id:b.session,start:b.start,mac:b.mac,port:'Port '+b.port,
+      segment:b.segment,roleValue:inventory.roles[role]}]);
+    assert.equal(out.sequence,1001+i);
+    const account=identity.records[i+1]; // initial signed Start precedes the first read
+    assert(account.issued<=out.issued && out.issued-account.issued<10);
+    if(i<sources.length){
+      assert.equal(sources[i].switchRecord,published);
+      assert.equal(sources[i].accounting,account.sequence);
+      assert.equal(sources[i].role,role);
+      assert.equal(account.role,role);
+    }else assert.deepEqual([account.role,role],['Quarantine','Print only']);
+  }
+  const expected={
+    restored:['restored','restoration_verified','Print only',[0,1,2,3]],
+    'ack-quarantine':['closed','quarantine_absent','Print only',[0,3]],
+    'ack-rollback':['retry_required','still_quarantined','Quarantine',[0,1,2,2]],
+    'ack-drift':['held','role_disagreement','Print only',[0]]
+  };
+  const proofs=events.filter(e=>e.proof).map(e=>e.proof);
+  assert.deepEqual([state,reason,final.role,proofs.map(p=>p.stage)],expected[name]);
+  for(const [i,entry] of sent.entries()){
+    assert.equal(entry.requested,i===0?'Quarantine':'Print only');
+    assert.equal(entry.value,inventory.roles[entry.requested]);
+    const after=result.observations[3*(i+1)];
+    assert.equal(entry.sequence,after.sequence);
+    assert.equal(entry.effective,after.role);
+  }
+  assert.equal(roles.at(-1),final.role);
+  assert.equal(final.accounting,identity.records.at(-1).role);
+  if(name==='ack-quarantine')assert.equal(events.at(-2).reason,'source_unavailable');
+  if(name==='ack-drift')assert.equal(events.at(-1).reason,reason);
+  for(const [i,proof] of proofs.entries()){
+    assert.equal(proof.sha256,createHash('sha256').update(file(checks[i].stage+'.pcap')).digest('hex'));
+    const {stage,rows}=proof;
+    const print=['job-1 queued','drop','drop','job-2 queued'][stage];
+    const fix=['drop','completed PR-01/LAB-01/fix-01','verified PR-01/LAB-01/fix-01','drop'][stage];
+    assert.deepEqual(rows.map(r=>r.result),[print,'drop','drop','invoice-42 open',fix]);
+    assert.equal(rows[1].syn,checks[i].frame);
+    assert.deepEqual(checks[i].services,rows.map(({client,service,result,syn,reply})=>
+      ({client,service,result,syn,...(reply && {reply})})));
+  }
+  console.log('PASS',name,readings.length,'independent observations',reason);
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 async function replay(id) {
   const read=name=>readFileSync(join(root,id,name));
@@ -72,10 +153,17 @@ async function replay(id) {
   assert.equal(results.schema,'censorate.managed-lab.v1');
   if(id)assert.equal(results.provider,id);
   const identity=results.results.some(r=>r.identity);
-  const expected=[['restored',4],['unrepaired',3],['replayed',1]];
+  const independent=results.readback==='signed-switch';
+  if(independent){
+    assert(identity);
+    assert.deepEqual(results.totals,{sessions:4,signedReports:12,changes:6,verifiedServiceChecks:55,
+      observations:22,applied:3,unapplied:3});
+    for(const result of results.results)verifyReadback(read,result);
+  }
+  const expected=independent?[['restored',4],['ack-quarantine',2],['ack-rollback',4],['ack-drift',2]]:[['restored',4],['unrepaired',3],['replayed',1]];
   if(identity){
     assert(!id && results.provider==='yara');
-    expected.push(['stopped',1],['revoked',3],['moved',1],['gap',1]);
+    if(!independent)expected.push(['stopped',1],['revoked',3],['moved',1],['gap',1]);
     for(const {name,identity:session,final,sent,reason} of results.results){
       verifyCollections(read,name,session);
       const {adapter,revision,method,supplicant,results:replies,records}=session;
@@ -103,7 +191,7 @@ async function replay(id) {
   assert.deepEqual(results.results.map(r=>[r.name,r.checks.length]).sort(),expected.sort());
   const body=readFileSync('Censorate.html'),registry=readFileSync('sample/printer.nac.json');
   for(const {name,checks} of results.results)for(const {stage,frame,reportSha256,engine,rule,reason} of checks){
-    assert(['initial','contained','recheck','restored'].includes(stage));
+    assert((independent?['initial','after-quarantine','recheck','after-rollback']:['initial','contained','recheck','restored']).includes(stage));
     const page=await browser.newPage({offline:true,viewport:{width:1440,height:960}});
     const errors=[],url='https://censorate.test/';
     page.on('pageerror',e=>errors.push(e.message));

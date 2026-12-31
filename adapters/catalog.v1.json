@@ -38,6 +38,12 @@
       "capabilities": ["observeSessionRole", "signedReadback"]
     },
     {
+      "id": "signed-switch", "revision": 1,
+      "family": "readback", "driver": "signed-switch-snapshot.v1",
+      "contract": "censorate.readback.v1",
+      "capabilities": ["verifyObserver", "pinInventory", "observeSessionRole", "signedReadback"]
+    },
+    {
       "id": "wired-access", "revision": 1,
       "family": "controller", "driver": "radius-role.v1",
       "contract": "censorate.plan.v1",

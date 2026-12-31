@@ -52,6 +52,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
     'docs/identity-adapter.md', 'docs/decisions/ADR-0034-authenticated-accounting.md',
+    'docs/readback-adapter.md', 'docs/readback-trust-v1.json', 'docs/decisions/ADR-0035-independent-readback.md',
     'docs/integrations.md', 'docs/decisions/ADR-0033-vendor-neutrality.md',
     'docs/wazuh.md', 'docs/decisions/ADR-0032-wazuh.md',
     'docs/design-review.md', 'docs/evidence-provider.md', 'docs/decisions/ADR-0031-evidence-provider.md',
@@ -103,7 +104,13 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.match(approval.verify, /make approval-check/);
   assert(approval.refs.includes('adr:0027-supervised-approval'));
   assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/0.15.0.md');
-  assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/0.15.1.md');
+  assert.equal(first('What changed in 0.15.2?').path, 'docs/changes/unreleased.md');
+  const readback=first('Where do we verify independent controller readback?');
+  assert.equal(readback.path,'docs/areas/controllers.md');
+  assert.match(readback.change,/adapters\/readback\/main.cpp/);
+  assert.match(readback.verify,/make readback-lab/);
+  assert(readback.refs.includes('adr:0035-independent-readback'));
   const identity=first('Where do we verify signed authentication and accounting?');
   assert.equal(identity.path,'docs/areas/identity.md');
   assert.match(identity.change,/adapters\/identity\/main.cpp/);

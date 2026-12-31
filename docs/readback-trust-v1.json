@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate readback publisher trust v1",
+  "description": "Provision one scope, an inventory digest and three distinct public keys outside the source feeds. The native publisher also checks distinctness and the private signing key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "site", "interface", "NAS-Identifier", "targetSha256", "observer", "identity", "publisher"],
+  "properties": {
+    "schema": {"const": "censorate.readback-trust.v1"},
+    "site": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "interface": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "NAS-Identifier": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "targetSha256": {"$ref": "#/$defs/pin"},
+    "observer": {"$ref": "#/$defs/pin"},
+    "identity": {"$ref": "#/$defs/pin"},
+    "publisher": {"$ref": "#/$defs/pin"}
+  },
+  "$defs": {
+    "pin": {"type": "string", "pattern": "^(?!0{64}$)[0-9a-f]{64}$"}
+  }
+}

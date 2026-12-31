@@ -217,6 +217,16 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
 # Source-only compatibility checks. No driver loading or device access.
+.PHONY: readback-provider readback-test readback-lab
+build/censorate-readback: adapters/readback/main.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+readback-provider: build/censorate-readback
+readback-test: readback-provider build/censorate-export build/censorate-adapters build/censorate build/capture-fixture build/analyze
+	node tests/readback.mjs
+	node tests/pilot.mjs --readback
+readback-lab: private SELECTION = yara --readback
+readback-lab: readback-provider identity-provider build/guest-radius build/managed-agent-yara yara-provider
+
 .PHONY: identity-provider identity-test identity-lab adapters adapter-test adapter-conformance
 build/censorate-identity: adapters/identity/main.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
@@ -234,7 +244,7 @@ adapters: build/censorate-adapters
 	build/censorate-adapters check
 adapter-test: build/censorate-adapters build/censorate build/censorate-export
 	node tests/adapters.mjs
-adapter-conformance: adapter-test identity-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
+adapter-conformance: adapter-test identity-test readback-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
 
 # Optional exporters and isolated Linux guests. Link exactly one engine into
 # each producer. The packet reviewer has no dependency on either scanner.
@@ -293,6 +303,6 @@ managed-compare: private SELECTION = compare
 managed-lab: build/managed-agent-clamav clamav-provider
 managed-yara-lab: build/managed-agent-yara yara-provider
 managed-compare: $(AGENTS) $(EXPORTERS)
-identity-lab managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
+readback-lab identity-lab managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh managed $(SELECTION)
