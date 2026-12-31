@@ -2,6 +2,24 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## 0.15.1 authentication and accounting
+
+The [identity lab](identity-adapter.md) used seven disposable Linux 6.12.117 guests with YARA 4.5.2, FreeRADIUS 3.2.7 and Open vSwitch 3.5.0. Each guest first tried an unenrolled certificate from the same CA. All seven attempts returned Access-Reject. The enrolled certificate succeeded in all seven runs and once more for the new session after Stop. The publisher checked 37 signed pairs of authentication and accounting records. The lab verified 14 signed endpoint reports, 60 service checks and four supervised changes across these seven cases.
+
+| Scenario | Observed control result | Effective role at the end |
+| --- | --- | --- |
+| Verified repair | Quarantine and separately approved rollback both verified. Printing returned and remediation closed. | Print only |
+| Revoked before rollback | A clean scan and a saved approval could not override revocation. One dispatch. | Quarantine |
+| Port moved | Accounting changed to port 9. The approval for port 8 was blocked. | Print only |
+| Missing collection | An interim update skipped a sequence. No dispatch. | Print only |
+| Stop and new login | LAB-01 stopped. The switch returned to Onboarding. The guest authenticated as LAB-02. No old approval carried over. | Print only |
+| Failed repair | The remediation service replied but the marked image remained. One dispatch. | Quarantine |
+| Replayed evidence | A real signed report for another challenge was refused. No dispatch. | Print only |
+
+In the restored run the marked process attempted Finance at SYN **15**. SYN **32** confirmed the attempt remained blocked in quarantine. The repair receipt appeared at **47**. The clean recheck cited **53** and the post-rollback check cited **82**. The guest's Finance connection stayed blocked while a separate control client retained access. The replay checked all three signatures for every collection and matched the journal records to the published bytes. The offline TUI opened the cited packet for every signed endpoint report. The independent packet MCP fixture changed from a verified role match to a withheld recommendation on revocation.
+
+Only the private lab changed access. Approvals, issuer administration, revocation, port movement and collection loss were controlled fixtures. The test used EAP-TLS through a virtual serial relay, emulated NAS accounting and a software datapath. Physical 802.1X, production certificate management and switch hardware remain unverified.
+
 ## 0.15.0 integration checks
 
 The [catalog](integrations.md) checked six bindings across four families and three pinned controller plans. A fourth synthetic profile changed the model, revision and role mapping. The existing host and the new checker produced identical plans. A changed digest, incompatible software, missing readback or missing restoration blocked planning. The tests also rejected executable selectors, undeclared capabilities and cross-family contracts.

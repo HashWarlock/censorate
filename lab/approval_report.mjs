@@ -21,7 +21,7 @@ function decode(raw){
   assert.equal(pos,raw.length);
   return records;
 }
-export function review(snapshot,pcap,expect){
+export function review(snapshot,pcap,expect,enrollment){
   // Copy only known lab files. Replay even drifted cases against the original
   // reviewed profile. No active session or input channel can be supplied.
   const tmp=mkdtempSync('build/approval-replay-');
@@ -32,7 +32,7 @@ export function review(snapshot,pcap,expect){
     const run=(doc,bytes,ok)=>{
       save(file('adapter.json'),doc);
       if(bytes)save(file('services.pcap'),bytes);
-      const r=spawnSync('build/lab-adapter',['resume',tmp,...snapshot.journal.pins],
+      const r=spawnSync('build/lab-adapter',['resume',tmp,...snapshot.journal.pins,...(enrollment?[enrollment]:[])],
         {stdio:['ignore','pipe','pipe'],encoding:'utf8',timeout:10000});
       assert.equal(r.status,ok?0:1,r.stderr);
       if(!ok){assert.equal(r.stdout,'');return}

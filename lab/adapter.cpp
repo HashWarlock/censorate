@@ -111,13 +111,13 @@ struct Adapter {
     string hash;
     std::set<unsigned> flows;
 
-    Adapter(string path,int fd,Sources& keys,bool create,uint64_t start):
+    Adapter(string path,int fd,Sources& keys,bool create,uint64_t start,const string& enrollment):
         root(std::move(path)),dir(fd),sources(keys),plan(mapping(root)) {
         if(create) {
             struct stat st{};
             require(fstatat(dir,filename,&st,AT_SYMLINK_NOFOLLOW) && errno==ENOENT,"journal_exists");
             run={{"schema","censorate.supervised.v1"},{"id",uniqueId()},{"pins",sources.pins},
-                 {"binding",binding(plan,start)},{"enrollment",digest("synthetic PR-01 enrollment")},
+                 {"binding",binding(plan,start)},{"enrollment",enrollment},
                  {"events",Json::array()}};
             auto initial=current();
             require(initial.at("role")==prior,"unexpected_role");
@@ -131,7 +131,7 @@ struct Adapter {
         }
         shape(run,{"schema","id","pins","binding","enrollment","initial","events"});
         require(run.at("schema")=="censorate.supervised.v1" && run.at("pins")==sources.pins &&
-                run.at("enrollment")==digest("synthetic PR-01 enrollment") && nac::hex64(run.at("id")) &&
+                nac::hex64(enrollment) && run.at("enrollment")==enrollment && nac::hex64(run.at("id")) &&
                 run.at("binding")==binding(plan,run.at("binding").at("start")) &&
                 run.at("events").is_array() && run.at("events").size()<=maxEvents,"invalid_journal");
         const auto& initial=run.at("initial");
@@ -321,14 +321,17 @@ int main(int argc,char** argv) {
     using namespace supervised;
     try {
         require(geteuid()!=0 && getuid()==geteuid() && getgid()==getegid(),"Use an ordinary account.");
-        bool create=argc==7 && string(argv[1])=="create";
-        require(create || (argc==6 && string(argv[1])=="resume"),"Use make approval-lab.");
+        bool create=argc>=7 && string(argv[1])=="create";
+        int expected=create?7:6;
+        require((argc==expected || argc==expected+1) && (create || string(argv[1])=="resume"),"Use make approval-lab.");
+        const string enrollment=argc>expected?string(argv[expected]):digest("synthetic PR-01 enrollment");
+        require(nac::hex64(enrollment),"invalid_enrollment");
         journal::File dir(open(argv[2],O_DIRECTORY|O_NOFOLLOW|O_RDONLY|O_CLOEXEC));
         journal::safe(dir.fd,true);
         require(!flock(dir.fd,LOCK_EX|LOCK_NB),"journal_busy");
         const string path="/proc/self/fd/"+std::to_string(dir.fd);
         Sources keys(path,argv[3],argv[4],argv[5]);
-        Adapter adapter(path,dir.fd,keys,create,create?SignedFeed::num(parse(argv[6])):0);
+        Adapter adapter(path,dir.fd,keys,create,create?SignedFeed::num(parse(argv[6])):0,enrollment);
         std::cout<<adapter.result().dump()<<std::endl;
         string line;
         while(journal::next(line)){

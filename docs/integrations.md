@@ -48,6 +48,7 @@ The [JSON Schema](adapter-v1.json) describes a binding and a catalog for editors
 | --- | --- | --- | --- |
 | Endpoint · `linux-scanner.v1` | Observed socket owner and a scan of the same executable | `censorate.endpoint-report.v1` | ClamAV and YARA in disposable Linux guests |
 | Endpoint · `managed-alert.v1` | Authenticated manager alert and independently signed socket witness | `censorate.endpoint-report.v1` | Wazuh lab profile with two explicit verdict rules |
+| Identity · [`signed-auth-accounting.v1`](identity-adapter.md) | Two independently signed projections under separate pins | `censorate.radius.v2` | Source-only Linux driver. Vendor collection and certificate validation stay upstream. |
 | Identity · `auth-accounting.v1` | `censorate.auth.v1` and `censorate.accounting.v1` from one collection | `censorate.radius.v2` | Reference publisher requires trusted local inputs |
 | Readback · `switch-snapshot.v1` | `censorate.switch.v1` and a separately approved target | `censorate.readback.v1` | Reference publisher requires an independent observation |
 | Controller · `radius-role.v1` | `censorate.controller.v1` and `censorate.target.v1` | `censorate.plan.v1` | Offline wired switch planning only |
@@ -63,9 +64,11 @@ Keep packet capture inside the existing helper. Inventory, remediation and servi
 ## Demonstrate conformance
 
 1. Run `make adapter-test` for a fourth synthetic profile, planner parity, independently signed publisher outputs, input rejection and managed driver coverage. The synthetic inventory is test data.
-2. Run `make adapter-conformance` with the [development dependencies](build.md), [scanner libraries](managed-endpoint.md) and [Wazuh build inputs](wazuh.md). It includes the provider, endpoint, publisher, pilot, controller and approval suites. It runs locally without an attached switch.
+2. Run `make adapter-conformance` with the [development dependencies](build.md), [scanner libraries](managed-endpoint.md) and [Wazuh build inputs](wazuh.md). It includes the provider, endpoint, publisher, identity, pilot, controller and approval suites. It runs locally without an attached switch.
 3. For a managed provider, run `make managed-wazuh-compare` after provisioning the isolated lab. Check source rejection, signed evidence and packet citations. Compare verified restoration, failed repair and replay across providers. Run `make viewer` and `node tests/managed.mjs DIRECTORY` with the comparison directory to replay the same evidence in the offline TUI. For new control mappings use `make controller-lab` with a corresponding isolated fixture and check independent outcomes.
 4. Record the exact hardware and software, failure cases, and measured scope before any physical support claim. Record separately what remains untested. Update [the code map](areas/integrations.md), [milestone](changes/unreleased.md) and tests with every change.
+
+Use `make identity-test` for the signed AAA publisher and packet MCP. Run `make identity-lab` for [guest EAP-TLS, accounting, quarantine and rollback](identity-adapter.md).
 
 See [ADR 0033](decisions/ADR-0033-vendor-neutrality.md) and the [coding agent guide](agent.md). Query `trait:vendor-neutrality` on the development memory graph.
 

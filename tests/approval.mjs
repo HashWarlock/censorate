@@ -32,6 +32,7 @@ try {
   };
   const resume=['resume',root,...pins];
   check(resume,/journal_busy/);
+  check([...resume,'invalid'],/invalid_enrollment/);
   const old=operator.sign(proposal);
   await adapter.end({msg:{kind:'release'},reject:/release_blocked/});
   const before=readFileSync(file('adapter.json'));
@@ -62,6 +63,7 @@ try {
     a=>a.until=a.issued,a=>a.schema='other',a=>a.address='example.invalid',a=>delete a.binding
   ])await reject(a=>{edit(a);return intent(operator.sign(a))},/approval_mismatch/);
   check(['create',root,...pins,String(row.start)],/journal_exists/);
+  check([...resume,'ab'.repeat(32)],/invalid_journal/);
   check(['resume',root,pins[0],pins[0],pins[2]],/distinct_issuers/);
   check(['resume',root,pins[0],pins[1],issuer().pin],/invalid_journal/);
   chmodSync(root,0o755);check(resume,/private/);chmodSync(root,0o700);

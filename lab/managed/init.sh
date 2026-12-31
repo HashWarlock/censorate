@@ -11,6 +11,7 @@ insmod /net_failover.ko
 insmod /virtio_net.ko
 ip addr add 192.0.2.41/24 dev eth0
 ip link set eth0 up
+if [ -x /login ]; then /login; fi
 # The hypervisor owns this dedicated management channel.
 exec 3<>/dev/hvc0
 stty raw -echo <&3

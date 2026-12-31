@@ -51,6 +51,7 @@ test('reviewed catalog covers every code map, milestone, component and decision'
 
 test('review links resolve in the checkout and cover the native sources', () => {
   const docs = ['README.md', 'AGENTS.md', 'docs/CHANGELOG.md', 'docs/agent.md',
+    'docs/identity-adapter.md', 'docs/decisions/ADR-0034-authenticated-accounting.md',
     'docs/integrations.md', 'docs/decisions/ADR-0033-vendor-neutrality.md',
     'docs/wazuh.md', 'docs/decisions/ADR-0032-wazuh.md',
     'docs/design-review.md', 'docs/evidence-provider.md', 'docs/decisions/ADR-0031-evidence-provider.md',
@@ -101,7 +102,13 @@ test('questions point to the relevant history, source, constraint and checks', (
   assert.match(approval.change, /controller\/approval.hpp/);
   assert.match(approval.verify, /make approval-check/);
   assert(approval.refs.includes('adr:0027-supervised-approval'));
-  assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/unreleased.md');
+  assert.equal(first('What changed in 0.15.0?').path, 'docs/changes/0.15.0.md');
+  assert.equal(first('What changed in 0.15.1?').path, 'docs/changes/unreleased.md');
+  const identity=first('Where do we verify signed authentication and accounting?');
+  assert.equal(identity.path,'docs/areas/identity.md');
+  assert.match(identity.change,/adapters\/identity\/main.cpp/);
+  assert.match(identity.verify,/make identity-lab/);
+  assert(identity.refs.includes('adr:0034-authenticated-accounting'));
   assert.equal(first('What changed in 0.14.2?').path, 'docs/changes/0.14.2.md');
   assert.equal(first('Where do we handle certificate revocation and session movement?').path, 'docs/areas/identity.md');
   assert.equal(first('What changed in 0.14.1?').path, 'docs/changes/0.14.1.md');

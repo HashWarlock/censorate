@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-30T20:15:50.206Z",
+    "lastGenerated": "2026-12-31T00:06:58.426Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/48c7655ab593d9dcc4db158b709341d89e688f54"
     ],
-    "digest": "sha256:e2403220d9cf7c7382f378c05f82d16a66cd21ad1ac7521732a7c5936dd0fbcf"
+    "digest": "sha256:24e59a58d4985a0e595556b124973c592c6c68ab3a693751f19a9909fb00a891"
   },
   "identity": {
     "name": "Censorate",
@@ -202,6 +202,8 @@
       "docs/linux.md",
       "docs/nac.md",
       "docs/identity.md",
+      "docs/identity-adapter.md",
+      "docs/identity-trust-v1.json",
       "docs/endpoint.md",
       "docs/endpoint-v1.json",
       "docs/managed-endpoint.md",
@@ -248,6 +250,7 @@
       "docs/changes/0.12.1.md",
       "docs/changes/0.12.2.md",
       "docs/changes/0.13.0.md",
+      "docs/changes/0.15.0.md",
       "docs/changes/0.14.3.md",
       "docs/changes/0.14.2.md",
       "docs/changes/0.14.1.md",
@@ -290,7 +293,7 @@
   "integrations": [],
   "decisions": {
     "location": "docs/decisions",
-    "count": 33,
+    "count": 34,
     "examples": [
       "docs/decisions/ADR-0001-compile-readers.md",
       "docs/decisions/ADR-0003-native-host.md",

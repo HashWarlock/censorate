@@ -26,6 +26,12 @@
       "capabilities": ["reconcileSessions", "signedIdentity"]
     },
     {
+      "id": "signed-radius", "revision": 1,
+      "family": "identity", "driver": "signed-auth-accounting.v1",
+      "contract": "censorate.radius.v2",
+      "capabilities": ["verifyAuthentication", "verifyAccounting", "reconcileSessions", "trackContinuity", "signedIdentity"]
+    },
+    {
       "id": "switch-export", "revision": 1,
       "family": "readback", "driver": "switch-snapshot.v1",
       "contract": "censorate.readback.v1",

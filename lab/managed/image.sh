@@ -50,7 +50,19 @@ for f in "$base"/usr/lib/modules/*/kernel/net/core/failover.ko.xz "$base"/usr/li
     xz -dc "$f" > "$r/$(basename "$f" .xz)"
 done
 export LD_LIBRARY_PATH="$base/usr/lib/x86_64-linux-gnu"
-ldd "$agent" build/managed-client > "$d/libraries"
+set -- "$agent" build/managed-client
+if [ -f "$d/printer.conf" ]; then
+    install -m 755 lab/identity/login.sh "$r/login"
+    if [ -f "$d/rejoin" ]; then touch "$r/rejoin"; fi
+    for file in printer.conf visitor.conf ca.crt printer.crt printer.key visitor.crt visitor.key secret; do
+        install -m 600 "$d/$file" "$r/$file"
+    done
+    install -m 755 "$(command -v eapol_test)" "$r/bin/eapol_test"
+    install -m 755 /usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so "$r/lib/legacy.so"
+    install -m 755 build/guest-radius "$r/bin/guest-radius"
+    set -- "$@" "$r/bin/eapol_test" "$r/bin/guest-radius"
+fi
+ldd "$@" > "$d/libraries"
 if grep -q 'not found' "$d/libraries"; then exit 1; fi
 awk '$2=="=>" && $3~/^\// {print $3}' "$d/libraries" | sort -u | while read -r f; do
     install -m 755 "$f" "$r/lib/"

@@ -16,14 +16,18 @@ Before starting guests, the [driver registry](../../lab/managed/drivers.mjs) che
 
 For scanner comparison, the [test profiles](../../lab/managed/providers.v1.json) name each expected engine, policy and rule. Inspect the [ClamAV signature](../../lab/managed/marker.ndb), [YARA rule](../../lab/managed/marker.yar) and [outcome comparison](../../lab/managed/compare.mjs). Each guest receives a separate pin. Compare service results and approvals across runs while preserving each capture’s own packet numbers.
 
+For [guest authentication](../identity-adapter.md), the [guest login](../../lab/identity/login.sh) and [serial relay](../../lab/identity/relay.cpp) connect the test supplicant to [FreeRADIUS](../../lab/identity/radius.mjs). The [session fixture](../../lab/identity/session.mjs) signs each projection, checks the server receipts and invokes the [identity publisher](identity.md). Inspect the [journal replay](../../lab/approval_report.mjs) for enrollment pinning.
+
 ## Preserve
 
 Keep fixtures independent from host interfaces, site controllers and customer traces. Preserve the guest and the independent control when altering policy exercises. Demo delays and virtual forwarding cannot establish site latency or physical enforcement.
 
 ## Verify
 
+Run `make identity-lab` for guest certificate acceptance and rejection, accounting, supervised quarantine, withheld and verified rollback, session replacement and replay. Use [tests/managed.mjs](../../tests/managed.mjs) with the resulting directory to verify offline packet citations.
+
 Run `make managed-wazuh-compare` for all three providers, `make managed-compare` for both scanners, `make managed-lab` for ClamAV or `make managed-yara-lab` for YARA. Use [tests/managed.mjs](../../tests/managed.mjs) to replay the resulting captures in the TUI and check exchanged pins and packet links. Run `make test` for the public fixture. Follow the [demo check](../../live/README.md#verify-or-record) with [live/test.py](../../live/test.py) or the relevant private `make controller-lab`, `make recovery-lab` or `make segmentation-test` suite. Inspect independent endpoint outcomes and packet counts.
 
 ## Graph
 
-[[philosophy:design]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]
+[[philosophy:design]] [[adr:0034-authenticated-accounting]] [[document:docs/identity-adapter.md]] [[trait:vendor-neutrality]] [[adr:0033-vendor-neutrality]] [[document:docs/areas/integrations.md]] [[adr:0032-wazuh]] [[document:docs/wazuh.md]] [[adr:0030-scanner-parity]] [[component:Lab adapter]] [[adr:0029-managed-endpoint]] [[document:docs/managed-endpoint.md]] [[adr:0027-supervised-approval]] [[document:docs/approvals.md]] [[adr:0026-session-watch]] [[document:docs/exporters.md]] [[rule:reversible-control]] [[technology:lwIP]] [[component:Service fixtures]] [[component:Admission lab]] [[rule:architecture]] [[rule:evidence]] [[adr:0017-admission-lab]] [[adr:0018-controller-profiles]] [[adr:0021-application-evidence]] [[document:docs/areas/segmentation.md]] [[document:docs/areas/controllers.md]]

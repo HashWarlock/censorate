@@ -1,5 +1,5 @@
-// Synthetic, independently signed projections for the private test harness.
-// Private keys stay in this process. No site inputs or persistent credentials.
+// Private lab inputs. The optional EAP fixture replaces the synthetic AAA
+// source. No site inputs or persistent credentials.
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync,writeFileSync,renameSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {join} from 'node:path';
@@ -30,9 +30,9 @@ export function issuer(){
 export const prior='Print only',restricted='Quarantine';
 const inventory=json('lab/recovery-target.json');
 export const printer=()=>({session:'LAB-01',start:now(),accounting:prior,role:prior});
-export function sources(root){
+export function sources(root,identity){
   const file=name=>join(root,name);
-  const auth=issuer(),sw=issuer(),operator=issuer();
+  const auth=identity??issuer(),sw=issuer(),operator=issuer();
   const pins=[auth.pin,sw.pin,operator.pin];
   let sequence=0;
   save(file('mapping.json'),readFileSync('lab/recovery-switch.v1.json'));
@@ -41,7 +41,7 @@ export function sources(root){
   function publish({session,start,accounting,role},alter=()=>{}){
     const common={site:'Lab',interface:'dummy8','NAS-Identifier':'Lab-SW',issued:now(),sequence:++sequence};
     const row={id:session,port:'Port 8',mac:'02:00:00:00:00:11',segment:'30',start,roleValue:inventory.roles[role]};
-    const radius={schema:'censorate.radius.v2',...common,sessions:[{
+    const radius=identity?null:{schema:'censorate.radius.v2',...common,sessions:[{
       'Acct-Session-Id':session,'NAS-Port-Id':row.port,'Calling-Station-Id':row.mac,
       'Tunnel-Private-Group-Id':row.segment,'Acct-Status-Type':'Interim-Update','Filter-Id':accounting,
       'EAP-Type':'TLS','Auth-Status':'verified','Cert-Verified':true,
@@ -51,11 +51,11 @@ export function sources(root){
     const readback={schema:'censorate.readback.v1',...common,target:inventory.target,
       targetSha256:sha(readFileSync('lab/recovery-target.json')),sessions:[row]};
     alter(radius,readback);
-    save(file('aaa.signed'),auth.sign(radius));
+    save(file('aaa.signed'),identity?identity.publish({session,start,accounting},common):auth.sign(radius));
     save(file('switch.signed'),sw.sign(readback));
   }
   return {file,operator,pins,publish,launch:start=>pipe('build/lab-adapter',
-    [start?'create':'resume',root,...pins,...(start?[String(start)]:[])])};
+    [start?'create':'resume',root,...pins,...(start?[String(start)]:[]),...(identity?[identity.enrollment]:[])])};
 }
 export function pipe(exe,args) {
   const child=spawn(exe,args,{stdio:['pipe','pipe','pipe'],timeout:120000});

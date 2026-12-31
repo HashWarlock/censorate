@@ -10,13 +10,23 @@ from tempfile import TemporaryDirectory
 from radius_fixture import LabRadius
 from recovery import plan, PROVISIONED, save
 from segmentation import Segment
-from virtual_switch import GRANT, QUARANTINE, Switch
+from virtual_switch import FALLBACK, GRANT, QUARANTINE, Switch
 
 
 def serve(root, test):
     nas, switch = test.radius, test.switch
-    join = nas.join('LAB-01', GRANT)
-    started = int(time.time())
+    if sys.argv[2] == 'identity':
+        assert switch.read('before-identity') == FALLBACK
+        started = int(time.time())
+        print(json.dumps(dict(state=FALLBACK, start=started)), flush=True)
+        # Only the private supervisor can admit the one fixed EAP session.
+        assert json.loads(sys.stdin.readline()) == dict(kind='admit', session='LAB-01', role='printer-filter')
+        nas.session = 'LAB-01'
+        switch.write_printer(GRANT)
+        join = dict(state=switch.read('admitted'))
+    else:
+        join = nas.join('LAB-01', GRANT)
+        started = int(time.time())
     nas.role = GRANT
     consumed = set()
     print(json.dumps(join), flush=True)
@@ -27,7 +37,20 @@ def serve(root, test):
             row = dict(session=nas.session, start=started, accounting=nas.role, role=switch.read('readback'))
         elif kind == 'sample':
             row = test.relay(msg)
-        elif kind == 'replace':
+        elif kind == 'rejoin' and sys.argv[2] == 'identity':
+            assert nas.session == 'LAB-01'
+            nas.session = None
+            switch.write_printer(FALLBACK)
+            print(json.dumps(dict(state=switch.read('stopped'))), flush=True)
+            request = json.loads(sys.stdin.readline())
+            started = request['start']
+            assert request == dict(kind='admit', session='LAB-02', role='printer-filter', start=started)
+            assert 0 <= int(time.time()) - started < 10
+            nas.session = 'LAB-02'
+            switch.write_printer(GRANT)
+            nas.role = GRANT
+            row = dict(state=switch.read('readmitted'))
+        elif kind == 'replace' and sys.argv[2] != 'identity':
             row = nas.join('LAB-02', GRANT)
             started = int(time.time())
             nas.role = GRANT
@@ -51,8 +74,12 @@ def serve(root, test):
 
 if __name__ == '__main__':
     os.umask(0o077)
-    if not __debug__ or len(sys.argv) not in (3, 4) or sys.argv[2] not in ('restored', 'outage'):
+    if not __debug__ or len(sys.argv) not in (3, 4) or sys.argv[2] not in ('restored', 'outage', 'identity'):
         raise SystemExit('Use make approval-lab.')
+    identity = sys.argv[2] == 'identity'
+    if identity and len(sys.argv) != 4:
+        raise SystemExit('Use make identity-lab.')
+    scenario = 'restored' if identity else sys.argv[2]
     root = Path(sys.argv[1]).resolve()
     assert root.parent.parent == Path('build/approval-lab').resolve()
     with TemporaryDirectory(dir='build') as tmp:
@@ -61,7 +88,7 @@ if __name__ == '__main__':
             radius = LabRadius(path, plan(), switch, dict(attribute='Filter-Id', provisioned=PROVISIONED))
             test = Segment('supervised', root, path, radius)
             ports = {n: s.fileno() for n, s in switch.ports.items()}
-            with subprocess.Popen(['build/services', root, path, *sys.argv[2:]], pass_fds=tuple(ports.values()),
+            with subprocess.Popen(['build/services', root, path, scenario, *sys.argv[3:]], pass_fds=tuple(ports.values()),
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as worker:
                 test.service = worker
                 assert test.relay(ports)['started']

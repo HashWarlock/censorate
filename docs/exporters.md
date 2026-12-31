@@ -4,6 +4,8 @@ Use this Linux pilot to answer two questions. Did the evidence change while nobo
 
 The standalone `censorate-export` program publishes signed files from trusted, local source snapshots. The site must supply authenticated facts from its authentication and accounting systems and a separate observation of switch state. The program does not perform EAP-TLS, validate certificates itself, poll a vendor API or change access. Only the two publisher processes need private keys. The viewer and MCP read the signed files using public pins.
 
+For independently signed authentication and accounting snapshots, use the [0.15.1 identity adapter](identity-adapter.md). It emits the same v2 output with additional source and continuity checks.
+
 ## Deploy at the sources
 
 Use `bin/` from the Linux ZIP, `/usr/lib/censorate/bin/` on Debian or `build/` from the source checkout. Use an ordinary account for each independent publisher. Protect each input and output directory with mode 0700. Keep private inputs, output files and unencrypted PKCS#8 Ed25519 PEM keys under the owning account with mode 0600 and one link. Replace input snapshots atomically. Keep credentials and packet contents out of the snapshots. Treat the inventory as read-only.

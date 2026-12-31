@@ -19,6 +19,8 @@ const std::map<string,Driver> drivers={
         {"authenticatedAlert","socketWitness","imageVerdict","signedReport"}}},
     {"auth-accounting.v1",{"identity","censorate.radius.v2","reference-exporter",
         {"reconcileSessions","signedIdentity"}}},
+    {"signed-auth-accounting.v1",{"identity","censorate.radius.v2","authenticated-publisher",
+        {"verifyAuthentication","verifyAccounting","reconcileSessions","trackContinuity","signedIdentity"}}},
     {"switch-snapshot.v1",{"readback","censorate.readback.v1","reference-exporter",
         {"observeSessionRole","signedReadback"}}},
     {"radius-role.v1",{"controller","censorate.plan.v1","offline-planner",

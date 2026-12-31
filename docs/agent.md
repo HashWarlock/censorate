@@ -15,7 +15,8 @@ Use the pinned Node 24.22.3 from the project root. No package install, network, 
 ```sh
 node tools/ask.mjs "What is our design philosophy?"
 node tools/ask.mjs "How do I integrate a third-party vendor?"
-node tools/ask.mjs "What changed in 0.15.0?"
+node tools/ask.mjs "What changed in 0.15.1?"
+node tools/ask.mjs "Where do we verify signed authentication and accounting?"
 node tools/ask.mjs "How do I implement a new evidence provider?"
 node tools/ask.mjs "What changed in 0.13?"
 node tools/ask.mjs "Where do we handle certificate revocation and session movement?"
@@ -74,6 +75,7 @@ Hashstack exposes three read-only tools. Read the JSON in `content[0].text`. Ful
 | What principles govern this design? | `memory_get({"id":"philosophy:design"})` | Check the pillar, evidence and privilege boundaries. |
 | Which contract fits a new vendor? | `memory_neighbors({"id":"trait:vendor-neutrality"})` | Follow the [guide](integrations.md) to the [binding schema](adapter-v1.json) and [family tests](areas/integrations.md). |
 | How do I implement a new evidence provider? | `memory_neighbors({"id":"trait:evidence-provider"})` | Follow `rule:evidence-provider` to the [blueprint](evidence-provider.md), [code map](areas/providers.md) and [ADR 0031](decisions/ADR-0031-evidence-provider.md). |
+| Where do we verify signed authentication and accounting? | `memory_neighbors({"id":"adr:0034-authenticated-accounting"})` | Use the [driver guide](identity-adapter.md) and [identity map](areas/identity.md). Check both pins, continuity, fresh readback and reauthentication after a Stop. |
 | What can a Wazuh adapter publish? | `memory_get({"id":"document:docs/wazuh.md"})` | Follow [ADR 0032](decisions/ADR-0032-wazuh.md) to the [two signatures and explicit verdicts](wazuh.md). An incomplete alert stays outside signed v1. |
 | What changed in 0.13? | `memory_get({"id":"document:docs/changes/0.13.0.md"})` | Read the milestone, commits and decisions. |
 | Why can a late receipt block restore? | `memory_neighbors({"id":"document:docs/changes/0.13.0.md"})` | Follow `adr:0021-application-evidence` and `adr:0022-segmentation-review`. |

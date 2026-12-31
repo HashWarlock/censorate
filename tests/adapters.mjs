@@ -53,7 +53,8 @@ test('check every registered binding, driver scope and independently pinned cont
   }
   const groups={endpoint:'lab',identity:'reference-exporter',readback:'reference-exporter',controller:'offline-planner'};
   assert.deepEqual(new Set(report.adapters.map(r=>r.family)),new Set(Object.keys(groups)));
-  for(const row of report.adapters)assert.equal(row.scope,groups[row.family]);
+  for(const row of report.adapters)assert.equal(row.scope,
+    row.driver==='signed-auth-accounting.v1'?'authenticated-publisher':groups[row.family]);
   const profiles=managedProfiles(report);
   for(const item of report.adapters){
     if(item.family==='endpoint')

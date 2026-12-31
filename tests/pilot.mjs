@@ -429,12 +429,46 @@ async function browser(){
   console.log('PASS  Native MCP and WASI session report parity, signed refresh, stale and conflicting state, desktop and mobile');
 }
 
-try {
-  await cases();
+async function identityAdapter(){
   prepare();
-  await watchCases({sources,run,now,file,publish,cert});
-  if(process.argv.includes('--lab'))await switchLab();
-  if(process.argv.includes('--browser'))await browser();
+  const auth=issuer(),accountingSource=issuer();
+  publish('trust',JSON.stringify({schema:'censorate.identity-trust.v1',...scope,
+    authentication:auth.pin,accounting:accountingSource.pin,publisher:aaa.pin}));
+  // Start a clean v2 stream. The fixture normally seeds a legacy v1 publication.
+  rmSync(file('aaa.radius'));
+  active.start=now()-7;
+  const project=revoked=>{
+    const docs=sources.stage({
+      auth:revoked?{status:'revoked',managed:false,fingerprint:null}:{},
+      accounting:{'Acct-Status-Type':revoked?'Interim-Update':'Start','Start-Time':active.start,
+        'Event-Timestamp':revoked?now():active.start}
+    });
+    publish('auth',auth.envelope(JSON.stringify(docs.auth)));
+    publish('accounting',accountingSource.envelope(JSON.stringify(docs.accounting)));
+    const r=spawnSync(resolve('build/censorate-identity'),['radius.pem','trust','auth','accounting','aaa.radius'],
+      {cwd:lab,env,timeout:5000});
+    assert.equal(r.status,0,r.stderr.toString());
+    observe();
+  };
+  project(false);
+  await run(async review=>{
+    const item=(await review()).items[0];
+    assert(item.verified && item.reason==='role_matches' && item.proposed==='Print only',JSON.stringify(item));
+    project(true);
+    const blocked=(await review()).items[0];
+    assert(!blocked.verified && blocked.reason==='certificate_revoked' && blocked.proposed===null,JSON.stringify(blocked));
+  });
+  console.log('PASS  Authenticated publisher to packet MCP, controller readback, credential redaction and revocation');
+}
+try {
+  if(process.argv.includes('--identity'))await identityAdapter();
+  else {
+    await cases();
+    prepare();
+    await watchCases({sources,run,now,file,publish,cert});
+    if(process.argv.includes('--lab'))await switchLab();
+    if(process.argv.includes('--browser'))await browser();
+  }
 } finally {
   rmSync(lab,{recursive:true,force:true});
 }

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Censorate identity publisher trust v1",
+  "description": "Provision one scope and three distinct public keys outside the source feeds. The native publisher also checks distinctness and the private signing key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "site", "interface", "NAS-Identifier", "authentication", "accounting", "publisher"],
+  "properties": {
+    "schema": {"const": "censorate.identity-trust.v1"},
+    "site": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "interface": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "NAS-Identifier": {"$ref": "endpoint-v1.json#/$defs/label"},
+    "authentication": {"$ref": "#/$defs/pin"},
+    "accounting": {"$ref": "#/$defs/pin"},
+    "publisher": {"$ref": "#/$defs/pin"}
+  },
+  "$defs": {
+    "pin": {"type": "string", "pattern": "^(?!0{64}$)[0-9a-f]{64}$"}
+  }
+}

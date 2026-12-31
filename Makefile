@@ -52,7 +52,7 @@ HOST_FILES = native/host.hpp native/device.hpp native/process.hpp
 SESSION_FILES = native/watch.hpp native/readback.hpp native/signed_feed.hpp native/radius.hpp native/review.hpp native/registry.hpp native/nac.hpp
 .PHONY: native native-test native-live nac-test endpoint-test dist-native
 native: build/censorate build/censorate-capture $(if $(filter Linux,$(shell uname -s)),build/censorate-export)
-build/censorate-export: native/export.cpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
+build/censorate-export: native/export.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp native/digest.hpp controller/profile.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) -static-libstdc++ -static-libgcc $< -lcrypto -o $@
 build/deps/httplib.h: native/http.sh | build
 	sh native/http.sh
@@ -217,14 +217,24 @@ smoke: build/analyze build/portable
 	cmp sample/events.jsonl build/smoke-portable.jsonl
 
 # Source-only compatibility checks. No driver loading or device access.
-.PHONY: adapters adapter-test adapter-conformance
+.PHONY: identity-provider identity-test identity-lab adapters adapter-test adapter-conformance
+build/censorate-identity: adapters/identity/main.cpp native/publication.hpp native/signer.hpp native/signed_feed.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
+	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
+identity-provider: build/censorate-identity
+build/guest-radius: lab/identity/relay.cpp | build
+	$(CXX) -std=c++23 -O2 -Wall -Wextra $< -o $@
+identity-lab: private SELECTION = yara --identity
+identity-lab: identity-provider build/guest-radius build/managed-agent-yara yara-provider
+identity-test: identity-provider build/censorate-export build/censorate-adapters build/censorate build/capture-fixture build/analyze
+	node tests/identity.mjs
+	node tests/pilot.mjs --identity
 build/censorate-adapters: adapters/catalog.cpp controller/profile.hpp native/digest.hpp native/registry.hpp native/nac.hpp $(HOST_FILES) | build
 	$(CXX) $(CPPFLAGS) $(NATIVE_FLAGS) $(LDFLAGS) $< -lcrypto -o $@
 adapters: build/censorate-adapters
 	build/censorate-adapters check
 adapter-test: build/censorate-adapters build/censorate build/censorate-export
 	node tests/adapters.mjs
-adapter-conformance: adapter-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
+adapter-conformance: adapter-test identity-test provider-test wazuh-test endpoint-test pilot-test controller-test approval-test
 
 # Optional exporters and isolated Linux guests. Link exactly one engine into
 # each producer. The packet reviewer has no dependency on either scanner.
@@ -283,6 +293,6 @@ managed-compare: private SELECTION = compare
 managed-lab: build/managed-agent-clamav clamav-provider
 managed-yara-lab: build/managed-agent-yara yara-provider
 managed-compare: $(AGENTS) $(EXPORTERS)
-managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
+identity-lab managed-lab managed-yara-lab managed-compare managed-wazuh-lab managed-wazuh-compare: build/censorate-adapters build/managed-client build/services build/lab-adapter native
 	sh lab/build.sh "$(LWIP_DIR)"
 	sh lab/controller.sh managed $(SELECTION)

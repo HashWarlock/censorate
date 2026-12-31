@@ -43,6 +43,12 @@
           "capabilities":{"minItems":2,"maxItems":2,"items":{"enum":["reconcileSessions","signedIdentity"]}}
         }},
         {"properties":{
+          "driver":{"const":"signed-auth-accounting.v1"},
+          "family":{"const":"identity"},
+          "contract":{"const":"censorate.radius.v2"},
+          "capabilities":{"minItems":5,"maxItems":5,"items":{"enum":["verifyAuthentication","verifyAccounting","reconcileSessions","trackContinuity","signedIdentity"]}}
+        }},
+        {"properties":{
           "driver":{"const":"switch-snapshot.v1"},
           "family":{"const":"readback"},
           "contract":{"const":"censorate.readback.v1"},

@@ -4,6 +4,7 @@ import {readFileSync,mkdirSync,mkdtempSync,renameSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {compare} from './compare.mjs';
+import {identitySession} from '../identity/session.mjs';
 import {boot} from './guest.mjs';
 import {loadProfiles,scanners} from './drivers.mjs';
 import {sources,save,json,pipe,prior,restricted,sha,issuer} from '../approval_sources.mjs';
@@ -17,7 +18,8 @@ const all=loadProfiles();
 const selection=process.argv[2]??Object.keys(scanners(all))[0];
 const comparison=['compare','compare-all'].includes(selection);
 const profiles=selection==='compare'?scanners(all):all;
-assert(process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
+const authenticated=process.argv[3]==='--identity' && selection==='yara' && process.argv.length===4;
+assert(authenticated || process.argv.length<=3 && (comparison||Object.hasOwn(profiles,selection)),
        'Select a supported managed lab provider or compare.');
 const stages=['initial','contained','recheck','restored'];
 const rejectionTests=['wrong key','changed report','wrong asset','wrong site','unsigned downgrade'];
@@ -59,14 +61,14 @@ function gate(review,a,seq,images){
       review.reviewCount===0 && p.imageSha256===images.clean)return 'eligible';
   return 'repair_unverified';
 }
-async function exercise(run,provider,name) {
+async function exercise(run,provider,name,identity) {
   const profile=profiles[provider];
   const dir=join(run,name);
   mkdirSync(dir);
-  const {file,operator,publish,launch,pins}=sources(dir);
-  const vm=await boot(file,profile,name==='unrepaired');
+  const {file,operator,publish,launch,pins}=sources(dir,identity);
+  const vm=await boot(file,identity?.profile??profile,name==='unrepaired');
   const {images,trust}=vm;
-  const nas=pipe('python3',['lab/approval_fixture.py',dir,'restored',vm.root]);
+  const nas=pipe('python3',['lab/approval_fixture.py',dir,identity?'identity':'restored',vm.root]);
   const sent=[],checks=[],decisions=[];
   let adapter,decision,guest;
   const read=()=>nas.ask({kind:'read'});
@@ -136,9 +138,16 @@ async function exercise(run,provider,name) {
     const approval=operator.sign(a);
     const intent=await step({kind:'intent',approval,trials});
     assert.equal(intent.reason,'intent_saved',JSON.stringify(intent));
+    const hold=identity && (isolate?['moved','gap','stopped'].includes(name):name==='revoked');
+    if(hold)identity.inject(name);
     publish(await read());
     assert.equal(gate(review,a,seq,images),'eligible');
     const {change}=await step({kind:'release'});
+    if(hold){
+      assert.equal(change,null);
+      assert.equal(decision.reason,'identity_unverified');
+      return;
+    }
     assert.equal(change.id,a.id);
     const response=await nas.ask({kind:'change',change,fault:null});
     sent.push({operation:a.operation,...response});
@@ -152,9 +161,12 @@ async function exercise(run,provider,name) {
   let outcome;
   try {
     assert(!pins.includes(trust.issuer));
-    const login=await nas.ask();
-    assert.equal(login.result,'Access-Accept');
-    assert.equal(login.guest,'Access-Reject');
+    if(identity)await identity.admit(nas);
+    else {
+      const login=await nas.ask();
+      assert.equal(login.result,'Access-Accept');
+      assert.equal(login.guest,'Access-Reject');
+    }
     const start=await read();
     assert.equal(start.role,prior);
     publish(start);
@@ -162,20 +174,27 @@ async function exercise(run,provider,name) {
     assert.equal((await step()).state,'ready');
     await change(0);
     if(decision.state==='contained')await change(2);
+    if(name==='stopped')await identity.rejoin(nas);
     const final=await read();
-    const expected=name==='restored'?2:name==='unrepaired'?1:0;
+    assert.equal(final.session,name==='stopped'?'LAB-02':'LAB-01');
+    const held=['moved','gap','stopped','revoked'].includes(name);
+    const expected=name==='restored'?2:['unrepaired','revoked'].includes(name)?1:0;
     assert.equal(sent.length,expected);
     assert.equal(decision.released,expected);
-    assert.equal(decision.reason,expected===2?'restoration_verified':'operator_declined');
+    assert.equal(decision.reason,held?'identity_unverified':expected===2?'restoration_verified':'operator_declined');
     assert.equal(final.role,expected===1?restricted:prior);
-    assert.equal(decisions.at(-1).result,expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
+    assert.equal(decisions.at(-1).result,held||expected===2?'eligible':expected===1?'repair_unverified':'unbound_source');
     outcome={name,guest,final,state:decision.state,reason:decision.reason,sent,checks,decisions};
+    if(identity){
+      identity.archive(file);
+      outcome.identity=identity.report();
+    }
     save(file('outcome.json'),outcome);
   } finally {
     try{if(adapter)await adapter.end()}finally{try{await nas.end()}finally{await vm.stop()}}
   }
   const sealed=json(file('adapter.json'));
-  review(sealed,readFileSync(file('services.pcap')),outcome);
+  review(sealed,readFileSync(file('services.pcap')),outcome,identity?.enrollment);
   const approved=sealed.journal.events.filter(e=>e.approval).map(e=>JSON.parse(e.approval.slice(129)).id);
   assert.deepEqual(approved,decisions.filter(d=>d.result==='eligible').map(d=>d.id));
   const rules=json(file('rules.json'));
@@ -186,7 +205,7 @@ async function exercise(run,provider,name) {
     assert.equal(actions[104],'output:20');assert(actions[101]==='drop'||actions[105]==='drop');
   }
   const proofs=sealed.journal.events.filter(e=>e.proof).map(e=>e.proof);
-  assert.equal(proofs.length,2*sent.length);
+  assert.equal(proofs.length,2*sent.length+(outcome.reason==='identity_unverified'?1:0));
   for(const [stage,proof] of proofs.entries()){
     assert.equal(proof.stage,stage);
     assert.equal(proof.rows[1].syn,checks[stage].frame);
@@ -198,10 +217,15 @@ async function exercise(run,provider,name) {
   return outcome;
 }
 async function suite(provider) {
-  const run=mkdtempSync(join(base,'managed-'));
+  const run=mkdtempSync(join(base,authenticated?'identity-':'managed-'));
   console.log('Managed lab',provider,run);
   const results=[];
-  for(const name of ['restored','unrepaired','replayed'])results.push(await exercise(run,provider,name));
+  const cases=authenticated?['stopped','restored','revoked','moved','gap','unrepaired','replayed']:['restored','unrepaired','replayed'];
+  for(const name of cases){
+    const identity=authenticated?await identitySession(profiles[provider],name==='stopped'):null;
+    try{results.push(await exercise(run,provider,name,identity))}
+    finally{await identity?.close()}
+  }
   const upstream={};
   if(profiles[provider].hooks.rejection){
     const dir=join(run,'wrong-key');
@@ -215,7 +239,7 @@ async function suite(provider) {
     totals:{sessions:results.length,signedReports:results.reduce((a,r)=>a+r.checks.length,0),
       changes:results.reduce((a,r)=>a+r.sent.length,0),
       verifiedServiceChecks:results.flatMap(r=>r.checks).reduce((a,c)=>a+(c.services?.length||0),0)}};
-  assert.deepEqual(summary.totals,{sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
+  assert.deepEqual(summary.totals,authenticated?{sessions:7,signedReports:14,changes:4,verifiedServiceChecks:60}:{sessions:3,signedReports:8,changes:3,verifiedServiceChecks:30});
   save(join(run,'validation.json'),summary);
   return run;
 }
