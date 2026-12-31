@@ -2,12 +2,12 @@
   "meta": {
     "id": "censorate",
     "status": "draft",
-    "lastGenerated": "2026-12-31T07:24:40.416Z",
+    "lastGenerated": "2026-12-31T07:49:11.538Z",
     "sources": [
       "https://github.com/HashWarlock/censorate",
       "https://github.com/rysana-os/ftlc/tree/299d60406e75694077feeba827a2e2b1acdf859a"
     ],
-    "digest": "sha256:eef946bd6c8c6c358ebbf6491fbcb228c51acb644409e14e547e3508cae06b92"
+    "digest": "sha256:fb2f427879212221a3013da4a4358e589efbe70014505a23096fc10464aa9ecf"
   },
   "identity": {
     "name": "Censorate",

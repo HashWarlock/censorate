@@ -2,6 +2,20 @@
 
 The [test capture](../sample/traffic.pcap), [client log](../sample/clients.log) and [decoder output](../sample/events.jsonl) describe the same isolated run. Open the trace in the [offline viewer](../README.md#run-the-demo) to inspect the evidence.
 
+## FTLC 0.5.9 on Censorate 0.15.4
+
+On Linux x86-64 we rebuilt the native plugin and both WebAssembly modules at the [reviewed FTLC revision](decisions/ADR-0038-ftlc-059.md). The comparison used five sample captures, 44 captures from the YARA and ClamAV remediation lab and 11 from the Wazuh lab. Across **60 captures and 3,423 packets**, the optimized and debug builds produced byte-for-byte identical JSON lines to both the earlier FTLC 0.5.3 decoder and the portable C++ decoder.
+
+The 82 unit tests, 6,614 short frames and independent Scapy comparisons passed. The offline viewer loaded 48,000 packets without outbound HTTP requests. The viewer and MCP preserved the recorded compiler revisions for FTLC 0.4.24, 0.5.0 and 0.5.3. All 15 controller profile comparisons agreed between WebAssembly and the native host. The fresh lwIP fixture covered capture through libpcap, holding and resuming the display, PCAP export and reading a pinned failure through MCP after the live window advanced.
+
+Two clean builds of [b02bc78](https://github.com/HashWarlock/censorate/commit/b02bc782dd1c8915357626a507c2f0d6e78f938b) reproduced the Linux ZIP and Debian package byte for byte with the same toolchain. Both formats contained identical payloads. We unpacked and removed the package under a temporary root. It granted no capture permission and left the operator file in place. The Linux ARM64 decoder matched the sample and stream traces under QEMU on emulated Cortex-A53 and Cortex-A72 CPUs, respectively.
+
+The unsigned Windows x64 and macOS arm64 previews were cross-compiled with Zig 0.15.2. We checked the executable formats, ZIP contents, version strings, snapshot schema and both WebAssembly modules. We did not run those previews on Windows or macOS or test a physical NIC.
+
+The complete adapter suite passed, including 63 approval refusals. We replayed 34 signed YARA and ClamAV reports and eight Wazuh reports in the offline viewer. We also repeated the five [remediation cases](#0154-independent-remediation-verification) with each of YARA and ClamAV on fresh guests. The Linux ZIP’s MCP server verified all 34 fresh reports and matched the packet references, processes and verdicts recorded by the lab. Both scanners produced the same decisions. Each restored print-only access once and left four endpoints quarantined.
+
+**Test conditions.** Two guest starts missed the 25-second agent deadline during parallel compilation. One live browser fixture expired before its sequence check. A separate run lacked a FreeRADIUS accounting response and stopped. We separated the lab from the build load and repeated the affected tests with the original deadlines and evidence requirements. The counts below describe one complete pair of runs. They exclude incomplete attempts and repeat runs.
+
 ## 0.15.4 independent remediation verification
 
 The [remediation lab](remediation-adapter.md) ran five scenarios each with YARA 4.5.2 and ClamAV 1.4.6. Ten disposable Linux 6.12.117 guests authenticated over EAP-TLS with FreeRADIUS 3.2.7. Open vSwitch 3.5.0 provided independent forwarding observations. Each guest first used a rejected certificate, then its enrolled certificate. Each detected a harmless executable marker in the process that tried to contact Finance. All ten quarantines took effect.
